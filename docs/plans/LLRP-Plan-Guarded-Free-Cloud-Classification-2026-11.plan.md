@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Guarded Free Cloud Classification
 ticket: local://LLRP:LLRP-Plan-Guarded-Free-Cloud-Classification-2026-11
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Guarded-Free-Cloud-Classification-2026-11
 agent: Codex
+branch: feat/guarded-free-cloud-classification
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-11-28
 ---
 # Guarded Free Cloud Classification
 
@@ -54,3 +57,4 @@ Approval to proceed from the chat: “Let's get this shit working.” The user l
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-11-28 12:38 UTC, Codex (handoff): Done: Created, linted, and started the approved local plan and recorded the privacy, pricing, and quota rules in ADR-005.; Next: Write regression tests for the outbound price gate, exact label verification, and persistent daily quota, then wire the gated route into offload_llm.; Open: Live activation requires a passing zero-cost synthetic classification on a pinned free model.; Tree: 2 dirty file(s)
