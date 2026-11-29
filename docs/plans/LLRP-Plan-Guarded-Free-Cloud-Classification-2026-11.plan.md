@@ -39,13 +39,16 @@ None. A live model is eligible for activation after a zero-cost synthetic classi
 ## Acceptance criteria
 
 - [x] AC1: Ordinary traffic remains local in the deployed setup. Eligible opt-in classification uses only a configured pinned free model, the router credential with a verified zero cap, and an explicit zero-price constraint. verified(test): Mock OpenRouter received only the pinned model, server key, and explicit zero prices. Live direct canary returned shipping with cost 0 and BYOK false.
-- [x] AC2: Provider or key-check failure, rate limiting, and invalid output fall back only to local Ollama. The provider's own free-tier quota applies. verified(test): Mock provider failures, local privacy, and invalid results used Ollama. Six cloud calls succeeded in one test instance.
+- [ ] AC2: Exhausted quota, provider or key-check failure, and invalid output fall back only to local Ollama. SQLite enforces five generation attempts per UTC day, including failures and concurrent requests. deferred: Superseded by AC4 after the user removed the local attempt cap.
+- [x] AC4: Provider or key-check failure, rate limiting, and invalid output fall back only to local Ollama. The provider's own free-tier quota applies. verified(test): Mock provider failures, local privacy, and invalid results used Ollama. Six cloud calls succeeded in one test instance.
 - [x] AC3: Mock end-to-end tests verify the outbound contract and failure cases. The full Go suite and both Windows binaries pass. Live activation requires a passing synthetic zero-cost classification. verified(test): Full Go suite, both Windows builds, direct zero-cost canonical-model canary, and staged real MCP cloud/local checks passed.
 
 ## Steps
 
-- [x] Record the routing and privacy invariants in an ADR and add regression tests (AC1, AC2). verified(inspect): ADR-005 updated and focused integration cases added before the route implementation.
-- [x] Add the gated route and its MCP opt-in (AC1, AC2). verified(test): Full Go suite passed, including six guarded requests, fail-closed provider and output checks, and MCP opt-in headers.
+- [ ] Record the routing, privacy, and quota invariants in an ADR and add regression tests (AC1, AC2). deferred: Superseded by the routing and privacy step after the user removed the local quota.
+- [ ] Add the gated route, its MCP opt-in, and persistent quota (AC1, AC2). deferred: Superseded by the gated route and MCP opt-in step after the user removed the local quota.
+- [x] Record the routing and privacy invariants in an ADR and add regression tests (AC1, AC4). verified(inspect): ADR-005 updated and focused integration cases added before the route implementation.
+- [x] Add the gated route and its MCP opt-in (AC1, AC4). verified(test): Full Go suite passed, including six guarded requests, fail-closed provider and output checks, and MCP opt-in headers.
 - [x] Document the config, run the verification gates, and check live model eligibility (AC3). verified(test): README and example updated. Full Go suite and both Windows binaries passed. Staged Windows MCP returned shipping through OpenRouter and local Ollama with privacy local.
 
 ## Risks
