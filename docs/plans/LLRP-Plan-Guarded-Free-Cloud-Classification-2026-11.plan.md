@@ -17,7 +17,7 @@ reviewedBy: Codex
 reviewVerdict: warn
 reviewSession: guarded_cloud_review
 baseBranch: main
-reviewFingerprint: 54199a21f327fb135e3637badb94293eadcc30a512d89c4ca5b896e8b9521f81
+reviewFingerprint: dd6357e3c2278c3ee4a239a32f27cd439f303b37990540de50dae674f907d481
 pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/12
 ---
 # Guarded Free Cloud Classification
@@ -71,3 +71,4 @@ The user removed the local attempt cap and asked to enable as many configured pr
 - 2026-11-28 12:38 UTC, Codex (handoff): Done: Created, linted, and started the approved local plan and recorded the privacy, pricing, and quota rules in ADR-005.; Next: Write regression tests for the outbound price gate, exact label verification, and persistent daily quota, then wire the gated route into offload_llm.; Open: Live activation requires a passing zero-cost synthetic classification on a pinned free model.; Tree: 2 dirty file(s)
 - 2026-11-29 12:09 UTC, Codex (handoff): Done: Implemented and verified the guarded OpenRouter classification route without a local attempt cap. Real staged MCP passed on both OpenRouter and local Ollama.; Next: Complete independent review and ship through CI, then activate the verified model in the live config.; Open: Direct providers still need verifiable zero-charge controls.; Tree: 13 dirty file(s)
 - 2026-11-29 12:13 UTC, Codex (review: warn): Independent re-review verified restored privacy-only compatibility and passed pack tests. The signed-in workspace has no upstream provider keys; adding BYOK keys would require reviewing zero-charge eligibility again. [reviewer: guarded_cloud_review]
+- 2026-11-29 19:16 UTC, Codex (review: warn): Independent re-review confirmed original quota items are explicitly superseded by completed AC4, runtime code is unchanged, and test and hygiene gates pass. Verified no-upstream-key workspace requirement stands. [reviewer: guarded_cloud_review]
