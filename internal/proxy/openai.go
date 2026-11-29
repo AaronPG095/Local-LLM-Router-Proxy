@@ -128,10 +128,9 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 
 	allowFreeCloud := r.Header.Get("X-Router-Free-Cloud") == "allow"
 	private := strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Router-Privacy")), "local")
-	localFallbackOnly := allowFreeCloud || private
 	var lookupReq cache.LookupRequest
 	var lookupRes cache.LookupResult
-	if !localFallbackOnly {
+	if !allowFreeCloud {
 		lookupReq = s.buildCacheLookupReq(r, projectID, "openai_chat", routeDec, isStream, hasTools, rawBody)
 		lookupRes, _ = s.cache.Lookup(r.Context(), lookupReq)
 		if lookupRes.Hit {
@@ -142,7 +141,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 
 	candidates := s.buildCandidates(routeDec, budgetDec)
 	client := s.client
-	if localFallbackOnly {
+	if allowFreeCloud {
 		candidates = s.localChatCandidates(candidates)
 		noRedirect := *client
 		noRedirect.CheckRedirect = refuseRedirect
@@ -181,7 +180,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 			if reqErr != nil {
 				return nil, reqErr
 			}
-			if localFallbackOnly {
+			if allowFreeCloud {
 				upReq.Header.Set("Content-Type", "application/json")
 				return upReq, nil
 			}
@@ -199,7 +198,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	defer resp.Body.Close()
-	if localFallbackOnly && resp.StatusCode >= 300 && resp.StatusCode < 400 {
+	if allowFreeCloud && resp.StatusCode >= 300 && resp.StatusCode < 400 {
 		writeJSONError(w, http.StatusBadGateway, "local upstream redirect refused")
 		return
 	}
@@ -244,7 +243,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		ttfbMs = firstByte.Sub(start).Milliseconds()
 	}
 
-	if !localFallbackOnly && resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
+	if !allowFreeCloud && resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
 		s.storeCacheResponse(r.Context(), lookupReq, lookupRes, w.Header().Get("Content-Type"), capturedBody, usage.PromptTokens, usage.CompletionTokens)
 	}
 

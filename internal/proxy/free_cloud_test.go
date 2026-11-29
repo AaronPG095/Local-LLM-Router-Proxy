@@ -12,6 +12,28 @@ import (
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
 )
 
+func TestLocalPrivacyStillAcceptsNamedLocalProvider(t *testing.T) {
+	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"local reply"}}]}`)
+	}))
+	defer local.Close()
+	srv, _, _ := newTestServer(t, "http://127.0.0.1:1", "http://127.0.0.1:1", 10000)
+	delete(srv.cfg.Providers, "openai")
+	srv.cfg.Providers["local-backend"] = config.ProviderConfig{
+		BaseURL:      strings.Replace(local.URL, "127.0.0.1", "localhost", 1),
+		Type:         "openai_compatible",
+		PricingPer1M: map[string]config.ModelPricing{"local-model": {}},
+	}
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(
+		`{"model":"gpt-4o","messages":[{"role":"user","content":"local request"}]}`))
+	req.Header.Set("X-Router-Privacy", "local")
+	result := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(result, req)
+	if result.Code != 200 || result.Header().Get("X-Router-Provider") != "local-backend" {
+		t.Fatalf("status=%d provider=%s", result.Code, result.Header().Get("X-Router-Provider"))
+	}
+}
+
 func TestGuardedFreeClassification(t *testing.T) {
 	const model = "test/model:free"
 	const body = `{"model":"router/local","messages":[{"role":"user","content":"The parcel arrived."}],"stream":false}`
