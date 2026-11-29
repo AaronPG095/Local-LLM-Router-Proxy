@@ -4,6 +4,10 @@ server:
   connect_timeout_ms: 5000
   first_byte_timeout_ms: 30000
 
+# Optional opt-in classification, with a Free-tier OpenRouter key capped at $0.
+# free_cloud:
+#   openrouter_model: "vendor/model:free"
+
 providers:
   gemini:
     type: gemini

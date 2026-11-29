@@ -19,15 +19,16 @@ import (
 
 // Server is the HTTP reverse proxy for LLM providers.
 type Server struct {
-	cfg      *config.Config
-	store    *storage.Store
-	recorder *telemetry.Recorder
-	guard    *budget.Guard
-	engine   *router.Engine
-	cache    *cache.Engine
-	tracker  *ProviderTracker
-	client   *http.Client
-	mux      *http.ServeMux
+	cfg          *config.Config
+	store        *storage.Store
+	recorder     *telemetry.Recorder
+	guard        *budget.Guard
+	engine       *router.Engine
+	cache        *cache.Engine
+	tracker      *ProviderTracker
+	client       *http.Client
+	freeCloudURL string
+	mux          *http.ServeMux
 }
 
 // NewServer constructs a proxy Server with configured timeouts, policy router, cache, and routes.
@@ -61,15 +62,16 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 	cacheEng := cache.NewEngine(store, cfg.Cache, embedder)
 
 	s := &Server{
-		cfg:      cfg,
-		store:    store,
-		recorder: recorder,
-		guard:    guard,
-		engine:   eng,
-		cache:    cacheEng,
-		tracker:  NewProviderTracker(),
-		client:   &http.Client{Transport: transport},
-		mux:      http.NewServeMux(),
+		cfg:          cfg,
+		store:        store,
+		recorder:     recorder,
+		guard:        guard,
+		engine:       eng,
+		cache:        cacheEng,
+		tracker:      NewProviderTracker(),
+		client:       &http.Client{Transport: transport},
+		freeCloudURL: "https://openrouter.ai/api/v1",
+		mux:          http.NewServeMux(),
 	}
 
 	s.mux.HandleFunc("/healthz", s.handleHealthz)

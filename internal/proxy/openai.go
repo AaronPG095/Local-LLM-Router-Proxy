@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/cache"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/telemetry"
@@ -125,43 +126,82 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Router-Budget-Warning", budgetDec.WarningMsg)
 	}
 
-	lookupReq := s.buildCacheLookupReq(r, projectID, "openai_chat", routeDec, isStream, hasTools, rawBody)
-	lookupRes, _ := s.cache.Lookup(r.Context(), lookupReq)
-	if lookupRes.Hit {
-		s.serveCacheHit(r.Context(), w, start, projectID, sessionID, "openai_chat", "openai", requestedModel, routeDec, lookupRes)
-		return
+	allowFreeCloud := r.Header.Get("X-Router-Free-Cloud") == "allow"
+	private := strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Router-Privacy")), "local")
+	var lookupReq cache.LookupRequest
+	var lookupRes cache.LookupResult
+	if !allowFreeCloud {
+		lookupReq = s.buildCacheLookupReq(r, projectID, "openai_chat", routeDec, isStream, hasTools, rawBody)
+		lookupRes, _ = s.cache.Lookup(r.Context(), lookupReq)
+		if lookupRes.Hit {
+			s.serveCacheHit(r.Context(), w, start, projectID, sessionID, "openai_chat", "openai", requestedModel, routeDec, lookupRes)
+			return
+		}
 	}
 
 	candidates := s.buildCandidates(routeDec, budgetDec)
+	client := s.client
+	if allowFreeCloud {
+		candidates = s.localChatCandidates(candidates)
+		noRedirect := *client
+		noRedirect.CheckRedirect = refuseRedirect
+		client = &noRedirect
+	}
 	preUpstreamMs := time.Since(start).Milliseconds()
 
-	resp, winner, fallbackAttempts, err := executeWithFallbackTracked(r.Context(), candidates, s.tracker, s.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
-		pCfg, exists := s.cfg.Providers[t.Provider]
-		if !exists {
-			return nil, fmt.Errorf("provider %q not configured", t.Provider)
-		}
-		bodyToSend := reqBody
-		if t.Model != requestedModel && t.Model != "" {
-			bodyToSend = rewriteOpenAIModel(reqBody, t.Model)
-		}
-		targetURL := strings.TrimRight(pCfg.BaseURL, "/") + "/chat/completions"
-		upReq, reqErr := http.NewRequestWithContext(r.Context(), http.MethodPost, targetURL, bytes.NewReader(bodyToSend))
-		if reqErr != nil {
-			return nil, reqErr
-		}
-		copyRequestHeaders(r.Header, upReq.Header)
-		if upReq.Header.Get("Authorization") == "" {
-			if key := s.cfg.ResolveAPIKey(t.Provider); key != "" {
-				upReq.Header.Set("Authorization", "Bearer "+key)
+	var resp *http.Response
+	var winner router.RouteTarget
+	if allowFreeCloud {
+		if prompt, labels, ok := classificationInput(r, rawBody); ok {
+			instruction := classificationPrompt(prompt, labels)
+			reqBody, _ = json.Marshal(map[string]any{
+				"model": requestedModel, "temperature": 0,
+				"messages": []classificationMessage{{Role: "user", Content: instruction}},
+			})
+			if !private && !routeDec.NeverDowngrade && budgetDec.Action != "downgrade" {
+				resp, winner = s.classifyViaOpenRouter(r, instruction, labels)
 			}
 		}
-		return upReq, nil
-	}, s.client)
-	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, "upstream request failed: "+err.Error())
-		return
+	}
+	handledByFreeCloud := resp != nil
+	fallbackAttempts := 0
+	if !handledByFreeCloud {
+		resp, winner, fallbackAttempts, err = executeWithFallbackTracked(r.Context(), candidates, s.tracker, s.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
+			pCfg, exists := s.cfg.Providers[t.Provider]
+			if !exists {
+				return nil, fmt.Errorf("provider %q not configured", t.Provider)
+			}
+			bodyToSend := reqBody
+			if t.Model != requestedModel && t.Model != "" {
+				bodyToSend = rewriteOpenAIModel(reqBody, t.Model)
+			}
+			targetURL := strings.TrimRight(pCfg.BaseURL, "/") + "/chat/completions"
+			upReq, reqErr := http.NewRequestWithContext(r.Context(), http.MethodPost, targetURL, bytes.NewReader(bodyToSend))
+			if reqErr != nil {
+				return nil, reqErr
+			}
+			if allowFreeCloud {
+				upReq.Header.Set("Content-Type", "application/json")
+				return upReq, nil
+			}
+			copyRequestHeaders(r.Header, upReq.Header)
+			if upReq.Header.Get("Authorization") == "" {
+				if key := s.cfg.ResolveAPIKey(t.Provider); key != "" {
+					upReq.Header.Set("Authorization", "Bearer "+key)
+				}
+			}
+			return upReq, nil
+		}, client)
+		if err != nil {
+			writeJSONError(w, http.StatusBadGateway, "upstream request failed: "+err.Error())
+			return
+		}
 	}
 	defer resp.Body.Close()
+	if allowFreeCloud && resp.StatusCode >= 300 && resp.StatusCode < 400 {
+		writeJSONError(w, http.StatusBadGateway, "local upstream redirect refused")
+		return
+	}
 
 	copyResponseHeaders(resp.Header, w.Header())
 	w.Header().Set("X-Router-Provider", winner.Provider)
@@ -203,12 +243,15 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		ttfbMs = firstByte.Sub(start).Milliseconds()
 	}
 
-	if resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
+	if !allowFreeCloud && resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
 		s.storeCacheResponse(r.Context(), lookupReq, lookupRes, w.Header().Get("Content-Type"), capturedBody, usage.PromptTokens, usage.CompletionTokens)
 	}
 
 	pricing, _ := s.cfg.LookupPricing(winner.Provider, winner.Model)
 	cost := telemetry.CalculateCost(pricing, usage.PromptTokens, usage.CompletionTokens, usage.PromptTokensDetails.CachedTokens)
+	if handledByFreeCloud {
+		cost = 0
+	}
 	baselineCost, savedCost, savedTokens := s.computeSavings("openai", requestedModel, winner.Provider, winner.Model, usage.PromptTokens, usage.CompletionTokens, usage.PromptTokensDetails.CachedTokens, cost)
 
 	_ = s.guard.Record(r.Context(), projectID, sessionID, usage.PromptTokens+usage.CompletionTokens, cost)

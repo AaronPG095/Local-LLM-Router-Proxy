@@ -31,6 +31,18 @@ Run setup again to rotate one key. Press Enter at every other prompt to keep tho
 - Cache control headers: `X-Router-Cache: bypass | force`, `X-Router-Semantic-Cache: allow`
 - Universal Antigravity MCP + Codex/Claude/Gemini CLI setup: [docs/WORKFLOW_INTEGRATION.md](./docs/WORKFLOW_INTEGRATION.md)
 
+## Free cloud classification
+
+Cloud classification is disabled until `free_cloud.openrouter_model` is set to a verified OpenRouter `:free` model in the live config. Use a Free-tier OpenRouter key with a $0 credit cap and a workspace without custom upstream provider keys. The router loads `OPENROUTER_API_KEY` from the environment or the encrypted Windows store. Keep loopback, cloud-disabled Ollama as the default route.
+
+For short, non-sensitive text, call `offload_llm` with:
+
+```json
+{"task":"classify","prompt":"The parcel arrived.","labels":["billing","shipping"],"allow_free_cloud":true}
+```
+
+HTTP clients can send `X-Router-Free-Cloud: allow`, `X-Router-Task: classify`, and `X-Router-Classify-Labels: ["billing","shipping"]` with a non-streaming `router/local` chat request containing one user message. `X-Router-Privacy: local` takes priority. The router checks the key's $0 cap and requires zero upstream prices for each cloud request. If OpenRouter rejects the request, reaches its own quota, or returns an unverifiable classification, the router uses Ollama. Check `X-Router-Provider` or the MCP result to see which one answered.
+
 ## Benchmark & Proof Harness
 Run the reproducible benchmark comparing Direct frontier calls vs. Proxied (Routed + L1/L2 Cached) calls:
 

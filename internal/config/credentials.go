@@ -28,6 +28,9 @@ func (c *Config) loadCredentialStore(path string, optional bool, decrypt func(st
 			needed[name] = true
 		}
 	}
+	if c.FreeCloud.OpenRouterModel != "" && os.Getenv(openRouterKeyEnv) == "" {
+		needed[openRouterKeyEnv] = true
+	}
 	if optional && len(needed) == 0 {
 		return nil
 	}

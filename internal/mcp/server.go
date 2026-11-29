@@ -184,6 +184,16 @@ func toolDefinitions() []map[string]any {
 						"enum":        []string{"default", "local"},
 						"description": "Set 'local' to enforce X-Router-Privacy: local (strictly stays on local Ollama).",
 					},
+					"allow_free_cloud": map[string]any{
+						"type":        "boolean",
+						"description": "Opt in to free cloud classification for non-sensitive text.",
+					},
+					"labels": map[string]any{
+						"type":     "array",
+						"items":    map[string]any{"type": "string", "maxLength": 32},
+						"minItems": 2, "maxItems": 12, "uniqueItems": true,
+						"description": "Allowed classification labels when opting in to free cloud.",
+					},
 				},
 				"required": []string{"task", "prompt"},
 			},
@@ -228,12 +238,14 @@ func (s *Server) callTool(ctx context.Context, name string, rawArgs json.RawMess
 func (s *Server) callOffloadLLM(ctx context.Context, rawArgs json.RawMessage) map[string]any {
 	_ = s.EnsureProxyRunning(ctx)
 	var args struct {
-		Task          string `json:"task"`
-		Prompt        string `json:"prompt"`
-		System        string `json:"system"`
-		Deterministic *bool  `json:"deterministic"`
-		SemanticCache bool   `json:"semantic_cache"`
-		Privacy       string `json:"privacy"`
+		Task           string   `json:"task"`
+		Prompt         string   `json:"prompt"`
+		System         string   `json:"system"`
+		Deterministic  *bool    `json:"deterministic"`
+		SemanticCache  bool     `json:"semantic_cache"`
+		Privacy        string   `json:"privacy"`
+		AllowFreeCloud bool     `json:"allow_free_cloud"`
+		Labels         []string `json:"labels"`
 	}
 	if err := json.Unmarshal(rawArgs, &args); err != nil || args.Task == "" || args.Prompt == "" {
 		return mcpError("offload_llm requires non-empty 'task' and 'prompt'")
@@ -266,6 +278,11 @@ func (s *Server) callOffloadLLM(ctx context.Context, rawArgs json.RawMessage) ma
 	}
 	if strings.EqualFold(args.Privacy, "local") {
 		req.Header.Set("X-Router-Privacy", "local")
+	}
+	if args.AllowFreeCloud {
+		labels, _ := json.Marshal(args.Labels)
+		req.Header.Set("X-Router-Free-Cloud", "allow")
+		req.Header.Set("X-Router-Classify-Labels", string(labels))
 	}
 
 	resp, err := s.client.Do(req)
