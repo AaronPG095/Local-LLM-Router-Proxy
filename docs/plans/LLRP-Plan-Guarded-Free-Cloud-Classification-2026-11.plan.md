@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Guarded Free Cloud Classification
 ticket: local://LLRP:LLRP-Plan-Guarded-Free-Cloud-Classification-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -18,6 +18,7 @@ reviewVerdict: warn
 reviewSession: guarded_cloud_review
 baseBranch: main
 reviewFingerprint: 54199a21f327fb135e3637badb94293eadcc30a512d89c4ca5b896e8b9521f81
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/12
 ---
 # Guarded Free Cloud Classification
 
