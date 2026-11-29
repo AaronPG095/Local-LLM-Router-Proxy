@@ -5,7 +5,7 @@ status: in-progress
 priority: 
 state: 
 due: 
-appetite: M
+appetite: L
 version: 
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Guarded-Free-Cloud-Classification-2026-11
@@ -24,7 +24,7 @@ Add an opt-in OpenRouter route for short, non-sensitive classification through t
 
 - `internal/mcp/server.go:228` sends offloads to the Chat Completions endpoint.
 - `internal/proxy/openai.go:80` handles routing, budget checks, caching, and normal provider fallback. The pilot needs its own outbound policy so caller credentials, price settings, and fallback models cannot reach OpenRouter.
-- `internal/config/credentials.go:13` loads credentials from the local Windows-encrypted store. `internal/storage/sqlite.go:126` manages persistent guardrail state.
+- `internal/config/credentials.go:13` loads credentials from the local Windows-encrypted store.
 
 ## Open questions
 
@@ -32,19 +32,19 @@ None. A live model is eligible for activation after a zero-cost synthetic classi
 
 ## Acceptance criteria
 
-- [ ] AC1: Ordinary traffic remains local in the deployed setup. Eligible opt-in classification uses only a configured pinned free model, the router credential with a verified zero cap, and an explicit zero-price constraint.
-- [ ] AC2: Exhausted quota, provider or key-check failure, and invalid output fall back only to local Ollama. SQLite enforces five generation attempts per UTC day, including failures and concurrent requests.
-- [ ] AC3: Mock end-to-end tests verify the outbound contract and failure cases. The full Go suite and both Windows binaries pass. Live activation requires a passing synthetic zero-cost classification.
+- [x] AC1: Ordinary traffic remains local in the deployed setup. Eligible opt-in classification uses only a configured pinned free model, the router credential with a verified zero cap, and an explicit zero-price constraint. verified(test): Mock OpenRouter received only the pinned model, server key, and explicit zero prices. Live direct canary returned shipping with cost 0 and BYOK false.
+- [x] AC2: Provider or key-check failure, rate limiting, and invalid output fall back only to local Ollama. The provider's own free-tier quota applies. verified(test): Mock provider failures, local privacy, and invalid results used Ollama. Six cloud calls succeeded in one test instance.
+- [x] AC3: Mock end-to-end tests verify the outbound contract and failure cases. The full Go suite and both Windows binaries pass. Live activation requires a passing synthetic zero-cost classification. verified(test): Full Go suite, both Windows builds, direct zero-cost canonical-model canary, and staged real MCP cloud/local checks passed.
 
 ## Steps
 
-- [ ] Record the routing, privacy, and quota invariants in an ADR and add regression tests (AC1, AC2).
-- [ ] Add the gated route, its MCP opt-in, and persistent quota (AC1, AC2).
-- [ ] Document the config, run the verification gates, and check live model eligibility (AC3).
+- [x] Record the routing and privacy invariants in an ADR and add regression tests (AC1, AC2). verified(inspect): ADR-005 updated and focused integration cases added before the route implementation.
+- [x] Add the gated route and its MCP opt-in (AC1, AC2). verified(test): Full Go suite passed, including six guarded requests, fail-closed provider and output checks, and MCP opt-in headers.
+- [x] Document the config, run the verification gates, and check live model eligibility (AC3). verified(test): README and example updated. Full Go suite and both Windows binaries passed. Staged Windows MCP returned shipping through OpenRouter and local Ollama with privacy local.
 
 ## Risks
 
-Missing pricing data, rate limits, rejected model output, and credential errors can interrupt the pilot. Verify that those cases use the local fallback. Test the hard cap across concurrent requests and reopened storage.
+Missing pricing data, rate limits, rejected model output, and credential errors can interrupt the pilot. Verify that those cases use the local fallback.
 
 ## Out of scope
 
@@ -54,7 +54,10 @@ General cloud routing, new providers, subscription changes, and off-device crede
 
 Approval to proceed from the chat: “Let's get this shit working.” The user limited separate API use to requests that cannot add charges. Credentials stay on this PC.
 
+The user removed the local attempt cap and asked to enable as many configured providers as can enforce zero additional charges. Expand provider coverage as each provider meets that requirement.
+
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-11-28 12:38 UTC, Codex (handoff): Done: Created, linted, and started the approved local plan and recorded the privacy, pricing, and quota rules in ADR-005.; Next: Write regression tests for the outbound price gate, exact label verification, and persistent daily quota, then wire the gated route into offload_llm.; Open: Live activation requires a passing zero-cost synthetic classification on a pinned free model.; Tree: 2 dirty file(s)
+- 2026-11-29 12:09 UTC, Codex (handoff): Done: Implemented and verified the guarded OpenRouter classification route without a local attempt cap. Real staged MCP passed on both OpenRouter and local Ollama.; Next: Complete independent review and ship through CI, then activate the verified model in the live config.; Open: Direct providers still need verifiable zero-charge controls.; Tree: 13 dirty file(s)

@@ -12,6 +12,7 @@ import (
 type Config struct {
 	Server      ServerConfig              `yaml:"server"`
 	Providers   map[string]ProviderConfig `yaml:"providers"`
+	FreeCloud   FreeCloudConfig           `yaml:"free_cloud"`
 	Routing     RoutingConfig             `yaml:"routing"`
 	Cache       CacheConfig               `yaml:"cache"`
 	Compression CompressionConfig         `yaml:"compression"`
@@ -58,17 +59,17 @@ type RoutingConfig struct {
 }
 
 type NeverDowngradeConfig struct {
-	Headers                  map[string]string `yaml:"headers"`
-	ModelAliases             []string          `yaml:"model_aliases"`
+	Headers                    map[string]string `yaml:"headers"`
+	ModelAliases               []string          `yaml:"model_aliases"`
 	WhenReasoningParamsPresent bool              `yaml:"when_reasoning_params_present"`
 }
 
 type RoutingRule struct {
-	Name          string     `yaml:"name"`
-	Match         MatchRule  `yaml:"match"`
-	Target        string     `yaml:"target"`
-	FallbackChain []string   `yaml:"fallback_chain"`
-	SemanticCache bool       `yaml:"semantic_cache"`
+	Name          string    `yaml:"name"`
+	Match         MatchRule `yaml:"match"`
+	Target        string    `yaml:"target"`
+	FallbackChain []string  `yaml:"fallback_chain"`
+	SemanticCache bool      `yaml:"semantic_cache"`
 }
 
 type MatchRule struct {
@@ -183,6 +184,9 @@ func applyBudgetDefaults(b *BudgetScopeConfig) {
 
 // Validate checks required configuration fields and invariants.
 func (c *Config) Validate() error {
+	if model := c.FreeCloud.OpenRouterModel; model != "" && !IsOpenRouterFreeModel(model) {
+		return fmt.Errorf("free_cloud.openrouter_model must be a pinned OpenRouter :free model")
+	}
 	if c.Server.Port < 1 || c.Server.Port > 65535 {
 		return fmt.Errorf("invalid server.port %d: must be between 1 and 65535", c.Server.Port)
 	}
@@ -227,10 +231,14 @@ func (c *Config) ResolveAPIKey(providerName string) string {
 	if !ok || p.APIKeyEnv == "" {
 		return ""
 	}
-	if key := os.Getenv(p.APIKeyEnv); key != "" {
+	return c.resolveKey(p.APIKeyEnv)
+}
+
+func (c *Config) resolveKey(name string) string {
+	if key := os.Getenv(name); key != "" {
 		return key
 	}
-	return c.desktopKeys[p.APIKeyEnv]
+	return c.desktopKeys[name]
 }
 
 // LookupPricing returns the model pricing if configured for the provider and model.

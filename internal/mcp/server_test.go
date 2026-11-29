@@ -2,12 +2,35 @@ package mcp
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
+
+func TestOffloadFreeCloudOptIn(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/healthz" {
+			return
+		}
+		if r.Header.Get("X-Router-Free-Cloud") != "allow" ||
+			r.Header.Get("X-Router-Task") != "classify" ||
+			r.Header.Get("X-Router-Classify-Labels") != `["billing","shipping"]` {
+			t.Errorf("missing classification request headers: %v", r.Header)
+		}
+		w.Header().Set("X-Router-Provider", "openrouter")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"shipping"}}]}`))
+	}))
+	defer mock.Close()
+	result := NewServer(mock.URL).callOffloadLLM(context.Background(),
+		json.RawMessage(`{"task":"classify","prompt":"The parcel arrived.","allow_free_cloud":true,"labels":["billing","shipping"]}`))
+	encoded, _ := json.Marshal(result)
+	if !strings.Contains(string(encoded), "provider=openrouter") || !strings.Contains(string(encoded), "shipping") {
+		t.Fatalf("unexpected offload result: %s", encoded)
+	}
+}
 
 func TestMCPServerInitializeListAndToolCalls(t *testing.T) {
 	proxyMock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

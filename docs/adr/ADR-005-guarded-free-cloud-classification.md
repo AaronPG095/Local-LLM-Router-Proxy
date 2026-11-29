@@ -8,6 +8,6 @@ Accepted for the classification pilot.
 
 - The route is disabled by default. An explicit per-request opt-in allows short, non-sensitive text classification against a bounded list of labels. A local privacy requirement always takes precedence.
 - The router constructs a fresh request for one pinned OpenRouter `:free` model. It uses its own locally loaded credential and the official OpenRouter API endpoint. It verifies the exact credential's free-tier status and zero key cap before submitting generation with a zero maximum prompt, completion, and request price.
-- SQLite reserves at most five generation attempts per UTC day. A failed generation consumes its reservation. Missing quota storage, an unverifiable key, rate limits, and unverified results all bypass or end the cloud attempt.
+- The provider enforces its free-tier quota. An unverifiable key, rate limits, and unverified results bypass or end the cloud attempt.
 - The router accepts a cloud result only when the model, reported zero cost, and exact classification label pass validation. Failed pilot requests can fall back only to loopback Ollama. Pilot calls bypass the shared cache so it cannot stand in for validation or attribute an old result to the current provider.
 - Live activation requires a synthetic classification pass on the pinned model. Existing subscription clients continue to use their native sign-in.
