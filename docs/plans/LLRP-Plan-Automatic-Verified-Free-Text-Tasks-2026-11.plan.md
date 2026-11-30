@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Automatic Verified Free Text Tasks
 ticket: local://LLRP:LLRP-Plan-Automatic-Verified-Free-Text-Tasks-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: guarded_cloud_review
 baseBranch: main
 reviewFingerprint: d0ce1a6fc0322408b6d190e27880619429543ff8e50be1178b20649681cddebf
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/16
 ---
 # Automatic Verified Free Text Tasks
 
