@@ -61,7 +61,7 @@ func executeWithFallbackTracked(
 			continue
 		}
 
-		if ok, _ := tracker.ReserveAttempt(target.Provider, providers[target.Provider], time.Now().UTC()); !ok {
+		if ok, _ := tracker.ReserveAttempt(target.Provider, providers[target.Provider]); !ok {
 			if req.Body != nil {
 				_ = req.Body.Close()
 			}

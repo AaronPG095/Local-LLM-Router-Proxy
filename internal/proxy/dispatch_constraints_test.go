@@ -78,10 +78,14 @@ func TestPrivateDispatchAfterBudgetDowngrade(t *testing.T) {
 
 func TestFallbackLimitsAtDispatch(t *testing.T) {
 	var calls atomic.Int32
+	var rateLimited atomic.Bool
+	rateLimited.Store(true)
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		calls.Add(1)
-		w.Header().Set("Retry-After", "60")
-		w.WriteHeader(http.StatusTooManyRequests)
+		if rateLimited.Load() {
+			w.Header().Set("Retry-After", "60")
+			w.WriteHeader(http.StatusTooManyRequests)
+		}
 	}))
 	defer upstream.Close()
 	targets := []router.RouteTarget{{Provider: "cloud", Model: "first"}, {Provider: "cloud", Model: "second"}}
@@ -112,6 +116,7 @@ func TestFallbackLimitsAtDispatch(t *testing.T) {
 	})
 
 	t.Run("concurrent reservations", func(t *testing.T) {
+		rateLimited.Store(false)
 		tracker := NewProviderTracker()
 		var group sync.WaitGroup
 		for range 16 {

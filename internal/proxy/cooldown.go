@@ -37,12 +37,14 @@ type providerState struct {
 type ProviderTracker struct {
 	mu     sync.Mutex
 	states map[string]*providerState
+	now    func() time.Time
 }
 
 // NewProviderTracker creates a thread-safe ProviderTracker.
 func NewProviderTracker() *ProviderTracker {
 	return &ProviderTracker{
 		states: make(map[string]*providerState),
+		now:    time.Now,
 	}
 }
 
@@ -72,13 +74,14 @@ func utcDayString(now time.Time) string {
 }
 
 // ReserveAttempt checks cooldown and rate limits and records the attempt atomically.
-func (t *ProviderTracker) ReserveAttempt(provider string, pCfg config.ProviderConfig, now time.Time) (bool, string) {
+func (t *ProviderTracker) ReserveAttempt(provider string, pCfg config.ProviderConfig) (bool, string) {
 	if t == nil {
 		return true, ""
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
+	now := t.now().UTC()
 	st := t.stateLocked(provider)
 	if now.Before(st.cooldownUntil) {
 		return false, "cooldown"
@@ -119,7 +122,7 @@ func (t *ProviderTracker) MarkCooldown(provider string, retryAfterHeader string,
 }
 
 // StatusSnapshot returns live health and quota counters for all configured providers.
-func (t *ProviderTracker) StatusSnapshot(providers map[string]config.ProviderConfig, now time.Time) map[string]ProviderHealth {
+func (t *ProviderTracker) StatusSnapshot(providers map[string]config.ProviderConfig) map[string]ProviderHealth {
 	out := make(map[string]ProviderHealth, len(providers))
 	if t == nil {
 		return out
@@ -127,6 +130,7 @@ func (t *ProviderTracker) StatusSnapshot(providers map[string]config.ProviderCon
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
+	now := t.now().UTC()
 	day := utcDayString(now)
 	for name, pCfg := range providers {
 		st := t.stateLocked(name)

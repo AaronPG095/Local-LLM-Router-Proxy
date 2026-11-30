@@ -122,7 +122,7 @@ func (s *Server) handleMetricsSummary(w http.ResponseWriter, r *http.Request) {
 		ProviderHealth map[string]ProviderHealth `json:"provider_health,omitempty"`
 	}{
 		MetricsSummary: sum,
-		ProviderHealth: s.tracker.StatusSnapshot(s.cfg.Providers, time.Now().UTC()),
+		ProviderHealth: s.tracker.StatusSnapshot(s.cfg.Providers),
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)

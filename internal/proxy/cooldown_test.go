@@ -14,35 +14,69 @@ import (
 
 func TestProviderTrackerCooldownAndCaps(t *testing.T) {
 	tr := NewProviderTracker()
-	now := time.Now().UTC()
+	now := time.Date(2026, 11, 30, 4, 0, 0, 0, time.UTC)
+	current := now
+	tr.now = func() time.Time { return current }
 	pCfg := config.ProviderConfig{MaxRPM: 2, MaxRPD: 3}
 
 	for _, at := range []time.Time{now, now.Add(time.Second)} {
-		if ok, reason := tr.ReserveAttempt("groq", pCfg, at); !ok {
+		current = at
+		if ok, reason := tr.ReserveAttempt("groq", pCfg); !ok {
 			t.Fatalf("expected initial reservation, got %s", reason)
 		}
 	}
 
-	if ok, reason := tr.ReserveAttempt("groq", pCfg, now.Add(2*time.Second)); ok || reason != "max_rpm" {
+	current = now.Add(2 * time.Second)
+	if ok, reason := tr.ReserveAttempt("groq", pCfg); ok || reason != "max_rpm" {
 		t.Fatalf("expected max_rpm block, got ok=%v reason=%q", ok, reason)
 	}
 
 	// After 61s, RPM resets, 3rd attempt hits max_rpd
 	later := now.Add(61 * time.Second)
-	if ok, _ := tr.ReserveAttempt("groq", pCfg, later); !ok {
+	current = later
+	if ok, _ := tr.ReserveAttempt("groq", pCfg); !ok {
 		t.Fatalf("expected groq available after minute window")
 	}
-	if ok, reason := tr.ReserveAttempt("groq", pCfg, later.Add(1*time.Second)); ok || reason != "max_rpd" {
+	current = later.Add(time.Second)
+	if ok, reason := tr.ReserveAttempt("groq", pCfg); ok || reason != "max_rpd" {
 		t.Fatalf("expected max_rpd block, got ok=%v reason=%q", ok, reason)
 	}
 
 	// MarkCooldown with Retry-After: 10
 	tr.MarkCooldown("gemini", "10", now)
-	if ok, reason := tr.ReserveAttempt("gemini", config.ProviderConfig{}, now.Add(5*time.Second)); ok || reason != "cooldown" {
+	current = now.Add(5 * time.Second)
+	if ok, reason := tr.ReserveAttempt("gemini", config.ProviderConfig{}); ok || reason != "cooldown" {
 		t.Fatalf("expected cooldown block, got ok=%v reason=%q", ok, reason)
 	}
-	if ok, _ := tr.ReserveAttempt("gemini", config.ProviderConfig{}, now.Add(11*time.Second)); !ok {
+	current = now.Add(11 * time.Second)
+	if ok, _ := tr.ReserveAttempt("gemini", config.ProviderConfig{}); !ok {
 		t.Fatalf("expected gemini available after cooldown expires")
+	}
+}
+
+func TestProviderQuotaRolloverClockRunsUnderLock(t *testing.T) {
+	tracker := NewProviderTracker()
+	now := time.Date(2026, 11, 30, 23, 59, 59, 0, time.UTC)
+	tracker.now = func() time.Time {
+		if tracker.mu.TryLock() {
+			tracker.mu.Unlock()
+			t.Error("quota clock was read outside the reservation lock")
+		}
+		return now
+	}
+	providers := map[string]config.ProviderConfig{"cloud": {MaxRPD: 1}}
+	if ok, _ := tracker.ReserveAttempt("cloud", providers["cloud"]); !ok {
+		t.Fatal("expected reservation before midnight")
+	}
+	now = now.Add(time.Second)
+	if got := tracker.StatusSnapshot(providers)["cloud"].DayRequests; got != 0 {
+		t.Fatalf("new UTC day count = %d, want 0", got)
+	}
+	if ok, _ := tracker.ReserveAttempt("cloud", providers["cloud"]); !ok {
+		t.Fatal("expected first reservation after midnight")
+	}
+	if ok, _ := tracker.ReserveAttempt("cloud", providers["cloud"]); ok {
+		t.Fatal("second reservation after midnight exceeded the provider limit")
 	}
 }
 
