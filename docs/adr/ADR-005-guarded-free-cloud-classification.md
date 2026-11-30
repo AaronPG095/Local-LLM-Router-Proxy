@@ -15,4 +15,4 @@ Accepted for the classification pilot.
 
 ## Ranked classifiers
 
-An operator can configure a ranked list of pinned free classifiers. The proxy checks the same zero-capped credential once for the chain and sends the same zero-price constraints for each model. An unavailable model or invalid label can fall through. A missing or nonzero cost, a BYOK result, or a different model ends cloud dispatch. One deadline covers the key check and all attempts. Ollama handles failure of the eligible chain.
+An operator can configure a ranked list of pinned free classifiers. The proxy checks the same zero-capped credential once for the chain and sends the same zero-price constraints for each model. A provider error such as 429 or an invalid label can fall through. An ambiguous transport failure, a missing or nonzero cost on a successful response, a BYOK result, or a different model ends cloud dispatch. One deadline covers the key check and all attempts. Ollama handles failure of the eligible chain.

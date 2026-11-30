@@ -139,7 +139,7 @@ func classifyOpenRouterModel(ctx context.Context, client *http.Client, baseURL, 
 	}
 	status, decoded := readOpenRouterJSON(ctx, client, baseURL+"/chat/completions", key, payload, &result)
 	if !decoded {
-		return nil, status == 0 || status == http.StatusNotFound ||
+		return nil, status == http.StatusNotFound ||
 			status == http.StatusInternalServerError || isRetryableStatus(status)
 	}
 	if result.Model != model || !explicitZero(result.Usage.Cost) || result.Usage.IsBYOK == nil || *result.Usage.IsBYOK {

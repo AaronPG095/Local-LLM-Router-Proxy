@@ -154,6 +154,7 @@ func TestRankedFreeClassifierFallback(t *testing.T) {
 		{"missing receipt stops chain", `{}`, "shipping", 200, 1},
 		{"upstream key stops chain", `{"cost":0,"is_byok":true}`, "shipping", 200, 1},
 		{"payment required stops chain", "", "", 402, 1},
+		{"connection lost after dispatch stops chain", "", "", 0, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("OPENROUTER_API_KEY", "test-key")
@@ -175,6 +176,15 @@ func TestRankedFreeClassifierFallback(t *testing.T) {
 				if calls.Add(1) == 1 {
 					if request.Model != first {
 						t.Errorf("first request selected %q", request.Model)
+					}
+					if tc.firstStatus == 0 {
+						conn, _, err := w.(http.Hijacker).Hijack()
+						if err != nil {
+							t.Errorf("could not simulate a dropped response: %v", err)
+							return
+						}
+						_ = conn.Close()
+						return
 					}
 					w.WriteHeader(tc.firstStatus)
 					if tc.firstStatus == 200 {
