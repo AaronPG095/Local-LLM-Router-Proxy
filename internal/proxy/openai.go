@@ -126,11 +126,22 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Router-Budget-Warning", budgetDec.WarningMsg)
 	}
 
-	allowFreeCloud := r.Header.Get("X-Router-Free-Cloud") == "allow"
 	private := localPrivacy(r)
+	task, validTask := parseFreeTextTask(r, rawBody)
+	if requestedModel == "router/local" && task.kind == "extract" && !validTask {
+		writeJSONError(w, http.StatusBadRequest, "extraction requires one bounded text input and valid field names")
+		return
+	}
+	privacyValues := r.Header.Values("X-Router-Privacy")
+	automatic := s.cfg.FreeCloud.Automatic && s.cfg.FreeCloud.VerifiedOnly && validTask &&
+		len(privacyValues) == 1 && strings.EqualFold(strings.TrimSpace(privacyValues[0]), "non-sensitive") &&
+		len(s.cfg.FreeCloud.TaskModels(task.kind)) > 0
+	allowFreeCloud := r.Header.Get("X-Router-Free-Cloud") == "allow" || automatic
+	unresolvedAlias := s.cfg.FreeCloud.VerifiedOnly && requestedModel == "router/local" && routeDec.Primary.Model == requestedModel
+	useCache := !allowFreeCloud && task.kind != "extract" && !unresolvedAlias
 	var lookupReq cache.LookupRequest
 	var lookupRes cache.LookupResult
-	if !allowFreeCloud {
+	if useCache {
 		lookupReq = s.buildCacheLookupReq(r, projectID, "openai_chat", routeDec, isStream, hasTools, rawBody)
 		lookupRes, _ = s.cache.Lookup(r.Context(), lookupReq)
 		if lookupRes.Hit {
@@ -145,6 +156,16 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		if !s.blocksCloudPrimary(routeDec) {
 			candidates = s.localChatCandidates(candidates)
 		}
+	} else if requestedModel == "router/local" && s.cfg.FreeCloud.VerifiedOnly && !routeDec.NeverDowngrade {
+		if target, ok := router.ParseTarget(s.cfg.Routing.DefaultTarget); ok && router.IsLocalProvider(s.cfg.Providers[target.Provider]) {
+			for i, candidate := range candidates {
+				if candidate.Model == requestedModel {
+					candidates[i] = target
+				}
+			}
+		}
+	}
+	if allowFreeCloud {
 		noRedirect := *client
 		noRedirect.CheckRedirect = refuseRedirect
 		client = &noRedirect
@@ -153,17 +174,14 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 
 	var resp *http.Response
 	var winner router.RouteTarget
-	if allowFreeCloud {
-		if prompt, labels, ok := classificationInput(r, rawBody); ok {
-			instruction := classificationPrompt(prompt, labels)
-			reqBody, _ = json.Marshal(map[string]any{
-				"model": requestedModel, "temperature": 0,
-				"messages": []classificationMessage{{Role: "user", Content: instruction}},
-			})
-			if !private && !routeDec.NeverDowngrade && budgetDec.Action != "downgrade" &&
-				(!s.cfg.FreeCloud.VerifiedOnly || len(candidates) > 0) {
-				resp, winner = s.classifyViaOpenRouter(r, instruction, labels)
-			}
+	if validTask && (allowFreeCloud || task.kind == "extract") {
+		reqBody, _ = json.Marshal(map[string]any{
+			"model": requestedModel, "temperature": 0,
+			"messages": []classificationMessage{{Role: "user", Content: task.instruction()}},
+		})
+		if allowFreeCloud && !private && !routeDec.NeverDowngrade && budgetDec.Action != "downgrade" &&
+			(!s.cfg.FreeCloud.VerifiedOnly || len(candidates) > 0) {
+			resp, winner = s.runFreeTextTask(r, task)
 		}
 	}
 	handledByFreeCloud := resp != nil
@@ -201,6 +219,21 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	defer resp.Body.Close()
+	if !handledByFreeCloud && validTask && task.kind == "extract" && resp.StatusCode == http.StatusOK {
+		const maxExtractionResponse = 64 << 10
+		body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxExtractionResponse+1))
+		var local struct {
+			Choices []struct {
+				Message classificationMessage `json:"message"`
+			} `json:"choices"`
+		}
+		if readErr != nil || len(body) > maxExtractionResponse || json.Unmarshal(body, &local) != nil ||
+			len(local.Choices) != 1 || !task.validOutput(local.Choices[0].Message.Content) {
+			writeJSONError(w, http.StatusBadGateway, "local extraction did not return the requested JSON fields")
+			return
+		}
+		resp.Body = io.NopCloser(bytes.NewReader(body))
+	}
 	if allowFreeCloud && resp.StatusCode >= 300 && resp.StatusCode < 400 {
 		writeJSONError(w, http.StatusBadGateway, "local upstream redirect refused")
 		return
@@ -246,7 +279,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		ttfbMs = firstByte.Sub(start).Milliseconds()
 	}
 
-	if !allowFreeCloud && resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
+	if useCache && resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
 		s.storeCacheResponse(r.Context(), lookupReq, lookupRes, w.Header().Get("Content-Type"), capturedBody, usage.PromptTokens, usage.CompletionTokens)
 	}
 

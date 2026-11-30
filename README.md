@@ -43,7 +43,13 @@ For short, non-sensitive text, call `offload_llm` with:
 
 HTTP clients can send `X-Router-Free-Cloud: allow`, `X-Router-Task: classify`, and `X-Router-Classify-Labels: ["billing","shipping"]` with a non-streaming `router/local` chat request containing one user message. `X-Router-Privacy: local` takes priority. The router checks the key's $0 cap and requires zero upstream prices for each cloud request. If OpenRouter rejects the request, reaches its own quota, or returns an unverifiable classification, the router uses Ollama. Check `X-Router-Provider` or the MCP result to see which one answered.
 
-Set `free_cloud.verified_only: true` to restrict generic generation to loopback across all protocols, even if a remote provider appears in a route or budget downgrade. The guarded OpenRouter classifier still requires explicit opt-in. This profile uses a separate exact cache namespace and disables semantic embedding requests.
+Set `free_cloud.verified_only: true` to restrict generic generation to loopback across all protocols, even if a remote provider appears in a route or budget downgrade. With automatic routing disabled, cloud tasks require explicit opt-in. This profile uses a separate exact cache namespace and disables semantic embedding requests.
+
+Set `free_cloud.automatic: true` with the verified-only profile to use eligible free models for tasks marked `privacy: "non_sensitive"` in MCP. There is no separate cloud toggle for these requests. Configure ordered model lists in `free_cloud.openrouter_task_models` for `summarize` and `extract`. Classification uses the existing ordered classifier list. Use `fields` for extraction and `labels` for classification. Mark private work `privacy: "local"`. Automatic routing is an offload call by the host client. The router leaves protected frontier work on the host's normal workflow.
+
+```json
+{"task":"extract","privacy":"non_sensitive","prompt":"The green bicycle arrives Friday.","fields":["item","delivery_day"]}
+```
 
 ## Benchmark & Proof Harness
 Run the reproducible benchmark comparing Direct frontier calls vs. Proxied (Routed + L1/L2 Cached) calls:

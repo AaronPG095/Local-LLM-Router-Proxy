@@ -184,15 +184,28 @@ func applyBudgetDefaults(b *BudgetScopeConfig) {
 
 // Validate checks required configuration fields and invariants.
 func (c *Config) Validate() error {
+	if c.FreeCloud.Automatic && !c.FreeCloud.VerifiedOnly {
+		return fmt.Errorf("free_cloud.automatic requires verified_only")
+	}
+	for task, models := range c.FreeCloud.OpenRouterTaskModels {
+		switch task {
+		case "classify":
+			if len(c.FreeCloud.ClassifyModels()) > 0 {
+				return fmt.Errorf("free_cloud: classifier models configured twice")
+			}
+		case "summarize", "extract":
+		default:
+			return fmt.Errorf("free_cloud: unsupported task %q", task)
+		}
+		if err := validateFreeModels(models); err != nil {
+			return err
+		}
+	}
 	if c.FreeCloud.OpenRouterModel != "" && len(c.FreeCloud.OpenRouterClassifyModels) > 0 {
 		return fmt.Errorf("free_cloud: configure openrouter_model or openrouter_classify_models, not both")
 	}
-	seenModels := make(map[string]bool)
-	for _, model := range c.FreeCloud.ClassifyModels() {
-		if !IsOpenRouterFreeModel(model) || seenModels[model] {
-			return fmt.Errorf("free_cloud classifiers must be distinct pinned OpenRouter :free models")
-		}
-		seenModels[model] = true
+	if err := validateFreeModels(c.FreeCloud.ClassifyModels()); err != nil {
+		return err
 	}
 	if c.Server.Port < 1 || c.Server.Port > 65535 {
 		return fmt.Errorf("invalid server.port %d: must be between 1 and 65535", c.Server.Port)
@@ -213,6 +226,17 @@ func (c *Config) Validate() error {
 	}
 	if err := validateBudgetScope("budgets.project_daily", c.Budgets.ProjectDaily); err != nil {
 		return err
+	}
+	return nil
+}
+
+func validateFreeModels(models []string) error {
+	seen := make(map[string]bool, len(models))
+	for _, model := range models {
+		if !IsOpenRouterFreeModel(model) || seen[model] {
+			return fmt.Errorf("free_cloud models must be distinct pinned OpenRouter :free models")
+		}
+		seen[model] = true
 	}
 	return nil
 }

@@ -154,13 +154,13 @@ func toolDefinitions() []map[string]any {
 	return []map[string]any{
 		{
 			"name":        "offload_llm",
-			"description": "Offload mechanical (commit_msg, log_trim, classify, summarize) or bounded code/synthesis tasks (pr_summary, explain, draft_tests, boilerplate) to the local LLM Router Proxy (Ollama + L1/L2 cache) to save frontier tokens.",
+			"description": "Offload supported tasks to the local LLM Router Proxy. Use non_sensitive for text approved for verified free cloud routing, or local for work that must stay on this machine.",
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
 					"task": map[string]any{
 						"type":        "string",
-						"enum":        []string{"commit_msg", "log_trim", "classify", "summarize", "pr_summary", "explain", "draft_tests", "boilerplate"},
+						"enum":        []string{"commit_msg", "log_trim", "classify", "summarize", "extract", "pr_summary", "explain", "draft_tests", "boilerplate"},
 						"description": "Task category used for X-Router-Task policy routing.",
 					},
 					"prompt": map[string]any{
@@ -181,18 +181,23 @@ func toolDefinitions() []map[string]any {
 					},
 					"privacy": map[string]any{
 						"type":        "string",
-						"enum":        []string{"default", "local"},
-						"description": "Set 'local' to enforce X-Router-Privacy: local (strictly stays on local Ollama).",
+						"enum":        []string{"default", "local", "non_sensitive"},
+						"description": "Use local for private inputs and non_sensitive for inputs approved for automatic verified free cloud routing.",
 					},
 					"allow_free_cloud": map[string]any{
 						"type":        "boolean",
-						"description": "Opt in to free cloud classification for non-sensitive text.",
+						"description": "Explicitly allow a configured free cloud text task.",
 					},
 					"labels": map[string]any{
 						"type":     "array",
 						"items":    map[string]any{"type": "string", "maxLength": 32},
 						"minItems": 2, "maxItems": 12, "uniqueItems": true,
 						"description": "Allowed classification labels when opting in to free cloud.",
+					},
+					"fields": map[string]any{
+						"type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": true,
+						"items":       map[string]any{"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$"},
+						"description": "Output field names for extract. Each value is a string or null.",
 					},
 				},
 				"required": []string{"task", "prompt"},
@@ -246,6 +251,7 @@ func (s *Server) callOffloadLLM(ctx context.Context, rawArgs json.RawMessage) ma
 		Privacy        string   `json:"privacy"`
 		AllowFreeCloud bool     `json:"allow_free_cloud"`
 		Labels         []string `json:"labels"`
+		Fields         []string `json:"fields"`
 	}
 	if err := json.Unmarshal(rawArgs, &args); err != nil || args.Task == "" || args.Prompt == "" {
 		return mcpError("offload_llm requires non-empty 'task' and 'prompt'")
@@ -278,11 +284,19 @@ func (s *Server) callOffloadLLM(ctx context.Context, rawArgs json.RawMessage) ma
 	}
 	if strings.EqualFold(args.Privacy, "local") {
 		req.Header.Set("X-Router-Privacy", "local")
+	} else if strings.EqualFold(args.Privacy, "non_sensitive") {
+		req.Header.Set("X-Router-Privacy", "non-sensitive")
 	}
 	if args.AllowFreeCloud {
-		labels, _ := json.Marshal(args.Labels)
 		req.Header.Set("X-Router-Free-Cloud", "allow")
+	}
+	if len(args.Labels) > 0 {
+		labels, _ := json.Marshal(args.Labels)
 		req.Header.Set("X-Router-Classify-Labels", string(labels))
+	}
+	if len(args.Fields) > 0 {
+		fields, _ := json.Marshal(args.Fields)
+		req.Header.Set("X-Router-Extract-Fields", string(fields))
 	}
 
 	resp, err := s.client.Do(req)

@@ -16,3 +16,7 @@ Accepted for the classification pilot.
 ## Ranked classifiers
 
 An operator can configure a ranked list of pinned free classifiers. The proxy checks the same zero-capped credential once for the chain and sends the same zero-price constraints for each model. A provider error such as 429 or an invalid label can fall through. An ambiguous transport failure, a missing or nonzero cost on a successful response, a BYOK result, or a different model ends cloud dispatch. One deadline covers the key check and all attempts. Ollama handles failure of the eligible chain.
+
+## Automatic bounded text tasks
+
+Automatic routing requires a configured task and an unambiguous non-sensitive data designation. Task names alone do not establish data sensitivity. Local privacy takes precedence over conflicting header values and frontier-protected work bypasses cloud offload. Classification keeps its label contract, summarization uses bounded plain text, and extraction requires exactly the requested named fields with string or null values. All supported tasks use the ranked zero-price dispatcher. Invalid cloud output falls through to the next eligible model or Ollama. An invalid local extraction returns a task error.

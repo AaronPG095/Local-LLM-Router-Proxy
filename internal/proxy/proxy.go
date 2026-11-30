@@ -304,7 +304,7 @@ func (s *Server) blocksCloudPrimary(dec router.Decision) bool {
 }
 
 func localPrivacy(r *http.Request) bool {
-	return strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Router-Privacy")), "local")
+	return router.HasLocalPrivacy(r.Header)
 }
 
 func (s *Server) loopbackOnly(r *http.Request) bool {

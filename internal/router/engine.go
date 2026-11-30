@@ -94,7 +94,7 @@ func ParseTarget(spec string) (RouteTarget, bool) {
 // Evaluate selects the primary target, fallback chain, and never_downgrade flag.
 func (e *Engine) Evaluate(rc RequestContext) Decision {
 	neverDowngrade := e.isNeverDowngrade(rc)
-	localOnly := strings.EqualFold(strings.TrimSpace(rc.Headers.Get("X-Router-Privacy")), "local")
+	localOnly := HasLocalPrivacy(rc.Headers)
 
 	var dec Decision
 	matched := false
@@ -132,6 +132,18 @@ func (e *Engine) Evaluate(rc RequestContext) Decision {
 		dec = e.enforceLocalOnly(dec)
 	}
 	return dec
+}
+
+// HasLocalPrivacy recognizes local even when it accompanies another privacy value.
+func HasLocalPrivacy(headers http.Header) bool {
+	for _, value := range headers.Values("X-Router-Privacy") {
+		for _, mode := range strings.Split(value, ",") {
+			if strings.EqualFold(strings.TrimSpace(mode), "local") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (e *Engine) isLocalProvider(providerName string) bool {
