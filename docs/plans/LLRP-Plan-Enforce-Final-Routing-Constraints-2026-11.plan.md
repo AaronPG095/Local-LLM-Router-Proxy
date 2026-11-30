@@ -1,7 +1,7 @@
 ---
 title: Plan - Fix: Enforce Final Routing Constraints
 ticket: local://LLRP:LLRP-Plan-Enforce-Final-Routing-Constraints-2026-11
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 blueprint: docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md
 devTicketKey: LLRP:LLRP-Plan-Enforce-Final-Routing-Constraints-2026-11
 agent: Codex
+branch: fix/final-routing-constraints
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-11-30
 ---
 # Enforce Final Routing Constraints
 
@@ -30,15 +33,15 @@ None.
 
 ## Acceptance criteria
 
-- [ ] AC1: The roadmap and linked blueprint cover the approved remaining work in milestone order.
-- [ ] AC2: Private generation excludes remote candidates after budget downgrade on all four endpoints, prevents redirects, and avoids remote semantic embedding.
-- [ ] AC3: Configured provider limits and cooldowns gate each dispatch atomically. A blocked chain makes no upstream attempt, and an actual upstream failure retains its status when no eligible fallback exists.
+- [x] AC1: The roadmap and linked blueprint cover the approved remaining work in milestone order. verified(inspect): Reviewed roadmap milestones and linked blueprint against the approved remaining work.
+- [x] AC2: Private generation excludes remote candidates after budget downgrade on all four endpoints, prevents redirects, and avoids remote semantic embedding. verified(test): Private requests under budget downgrade use Ollama on all four protocols and send zero remote requests, including redirect and semantic embedding cases.
+- [x] AC3: Configured provider limits and cooldowns gate each dispatch atomically. A blocked chain makes no upstream attempt, and an actual upstream failure retains its status when no eligible fallback exists. verified(test): 429 is preserved, cooled-down chains send zero further requests, and 16 parallel requests reserve one provider attempt with max_rpd 1.
 
 ## Steps
 
-- [ ] Write the roadmap, blueprint, and ADR (AC1, AC2, AC3).
-- [ ] Add regression tests and enforce final privacy and provider limits (AC2, AC3).
-- [ ] Run the full Go suite and Windows build (AC2, AC3).
+- [x] Write the roadmap, blueprint, and ADR (AC1, AC2, AC3). verified(inspect): Roadmap lists milestones 4–7; linked blueprint sequences the slices, and ADR-006 records privacy and fallback invariants.
+- [x] Add regression tests and enforce final privacy and provider limits (AC2, AC3). verified(test): Reproduced both defects before changes; integration tests now pass for all four protocols and concurrent provider limits.
+- [x] Run the full Go suite and Windows build (AC2, AC3). verified(test): go test -v ./... and Windows router build passed.
 
 ## Risks
 
@@ -55,3 +58,4 @@ Approval: “Okay, so let's extend the roadmap with everything that we want to s
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-11-30 05:57 UTC, Codex (handoff): Done: Extended roadmap and implemented and tested the first dispatch constraint slice.; Next: Review, merge and deploy. Then consolidate free-only cloud eligibility under the blueprint.; Open: No direct provider activation in this slice.; Tree: 13 dirty file(s)

@@ -71,8 +71,8 @@ func utcDayString(now time.Time) string {
 	return now.UTC().Format("2006-01-02")
 }
 
-// IsAvailable returns true if the provider is neither cooling down nor at its configured RPM/RPD cap.
-func (t *ProviderTracker) IsAvailable(provider string, pCfg config.ProviderConfig, now time.Time) (bool, string) {
+// ReserveAttempt checks cooldown and rate limits and records the attempt atomically.
+func (t *ProviderTracker) ReserveAttempt(provider string, pCfg config.ProviderConfig, now time.Time) (bool, string) {
 	if t == nil {
 		return true, ""
 	}
@@ -97,28 +97,9 @@ func (t *ProviderTracker) IsAvailable(provider string, pCfg config.ProviderConfi
 	if pCfg.MaxRPD > 0 && st.dayHits >= pCfg.MaxRPD {
 		return false, "max_rpd"
 	}
-
-	return true, ""
-}
-
-// RecordAttempt increments the sliding 60s and UTC-day request counters for provider.
-func (t *ProviderTracker) RecordAttempt(provider string, now time.Time) {
-	if t == nil {
-		return
-	}
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	st := t.stateLocked(provider)
-	st.minuteHits = pruneMinuteHits(st.minuteHits, now)
 	st.minuteHits = append(st.minuteHits, now)
-
-	day := utcDayString(now)
-	if st.dayKey != day {
-		st.dayKey = day
-		st.dayHits = 0
-	}
 	st.dayHits++
+	return true, ""
 }
 
 // MarkCooldown puts provider into cooldown based on Retry-After (seconds or HTTP-date), defaulting to 60s.

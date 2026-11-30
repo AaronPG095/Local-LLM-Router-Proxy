@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/budget"
@@ -19,16 +20,17 @@ import (
 
 // Server is the HTTP reverse proxy for LLM providers.
 type Server struct {
-	cfg          *config.Config
-	store        *storage.Store
-	recorder     *telemetry.Recorder
-	guard        *budget.Guard
-	engine       *router.Engine
-	cache        *cache.Engine
-	tracker      *ProviderTracker
-	client       *http.Client
-	freeCloudURL string
-	mux          *http.ServeMux
+	cfg           *config.Config
+	store         *storage.Store
+	recorder      *telemetry.Recorder
+	guard         *budget.Guard
+	engine        *router.Engine
+	cache         *cache.Engine
+	tracker       *ProviderTracker
+	client        *http.Client
+	privateClient *http.Client
+	freeCloudURL  string
+	mux           *http.ServeMux
 }
 
 // NewServer constructs a proxy Server with configured timeouts, policy router, cache, and routes.
@@ -36,15 +38,23 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 	dialTimeout := time.Duration(cfg.Server.ConnectTimeoutMs) * time.Millisecond
 	firstByteTimeout := time.Duration(cfg.Server.FirstByteTimeoutMs) * time.Millisecond
 
+	dialer := net.Dialer{Timeout: dialTimeout, KeepAlive: 30 * time.Second}
 	transport := &http.Transport{
-		DialContext: (&net.Dialer{
-			Timeout:   dialTimeout,
-			KeepAlive: 30 * time.Second,
-		}).DialContext,
+		DialContext:           dialer.DialContext,
 		ResponseHeaderTimeout: firstByteTimeout,
 		MaxIdleConns:          100,
 		IdleConnTimeout:       90 * time.Second,
 	}
+	privateDialer := dialer
+	privateDialer.Control = func(_, address string, _ syscall.RawConn) error {
+		host, _, err := net.SplitHostPort(address)
+		if err != nil || !net.ParseIP(host).IsLoopback() {
+			return fmt.Errorf("private upstream address is not loopback")
+		}
+		return nil
+	}
+	privateTransport := transport.Clone()
+	privateTransport.DialContext = privateDialer.DialContext
 
 	eng, err := router.NewEngine(cfg)
 	if err != nil {
@@ -62,14 +72,20 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 	cacheEng := cache.NewEngine(store, cfg.Cache, embedder)
 
 	s := &Server{
-		cfg:          cfg,
-		store:        store,
-		recorder:     recorder,
-		guard:        guard,
-		engine:       eng,
-		cache:        cacheEng,
-		tracker:      NewProviderTracker(),
-		client:       &http.Client{Transport: transport},
+		cfg:      cfg,
+		store:    store,
+		recorder: recorder,
+		guard:    guard,
+		engine:   eng,
+		cache:    cacheEng,
+		tracker:  NewProviderTracker(),
+		client:   &http.Client{Transport: transport},
+		privateClient: &http.Client{
+			Transport: privateTransport,
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return fmt.Errorf("private upstream redirect refused")
+			},
+		},
 		freeCloudURL: "https://openrouter.ai/api/v1",
 		mux:          http.NewServeMux(),
 	}
@@ -202,14 +218,21 @@ func (s *Server) buildCacheLookupReq(
 	rawBody []byte,
 ) cache.LookupRequest {
 	ns := fmt.Sprintf("%s:%s:%s", projectID, routeDec.RuleName, routeDec.Primary.Model)
+	headers := r.Header
+	semantic := routeDec.SemanticCacheAllowed
+	if localPrivacy(r) {
+		headers = headers.Clone()
+		headers.Del("X-Router-Semantic-Cache")
+		semantic = false
+	}
 	return cache.LookupRequest{
 		APIFormat:          apiFormat,
 		TargetModel:        routeDec.Primary.Model,
 		RouteNamespace:     ns,
 		IsStream:           isStream,
 		HasTools:           hasTools,
-		RouteSemanticCache: routeDec.SemanticCacheAllowed,
-		Headers:            r.Header,
+		RouteSemanticCache: semantic,
+		Headers:            headers,
 		Body:               rawBody,
 		PromptText:         cache.ExtractPromptText(apiFormat, rawBody),
 	}
@@ -237,7 +260,7 @@ func (s *Server) storeCacheResponse(
 	})
 }
 
-func (s *Server) buildCandidates(dec router.Decision, budgetDec budget.Decision) []router.RouteTarget {
+func (s *Server) buildCandidates(r *http.Request, dec router.Decision, budgetDec budget.Decision) []router.RouteTarget {
 	var candidates []router.RouteTarget
 	if budgetDec.Action == "downgrade" && budgetDec.DowngradeTarget != "" {
 		if dt, ok := router.ParseTarget(budgetDec.DowngradeTarget); ok {
@@ -246,7 +269,27 @@ func (s *Server) buildCandidates(dec router.Decision, budgetDec budget.Decision)
 	}
 	candidates = append(candidates, dec.Primary)
 	candidates = append(candidates, dec.Fallbacks...)
+	if localPrivacy(r) {
+		local := candidates[:0]
+		for _, candidate := range candidates {
+			if router.IsLocalProvider(s.cfg.Providers[candidate.Provider]) {
+				local = append(local, candidate)
+			}
+		}
+		return local
+	}
 	return candidates
+}
+
+func localPrivacy(r *http.Request) bool {
+	return strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Router-Privacy")), "local")
+}
+
+func (s *Server) upstreamClient(r *http.Request) *http.Client {
+	if localPrivacy(r) {
+		return s.privateClient
+	}
+	return s.client
 }
 
 func (s *Server) computeSavings(baselineProvider, baselineModel, routedProvider, routedModel string, promptTokens, completionTokens, cachedTokens int64, actualCost float64) (baselineCost, savedCost float64, savedTokens int64) {

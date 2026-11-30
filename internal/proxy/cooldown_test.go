@@ -17,32 +17,31 @@ func TestProviderTrackerCooldownAndCaps(t *testing.T) {
 	now := time.Now().UTC()
 	pCfg := config.ProviderConfig{MaxRPM: 2, MaxRPD: 3}
 
-	if ok, _ := tr.IsAvailable("groq", pCfg, now); !ok {
-		t.Fatalf("expected groq initially available")
+	for _, at := range []time.Time{now, now.Add(time.Second)} {
+		if ok, reason := tr.ReserveAttempt("groq", pCfg, at); !ok {
+			t.Fatalf("expected initial reservation, got %s", reason)
+		}
 	}
 
-	tr.RecordAttempt("groq", now)
-	tr.RecordAttempt("groq", now.Add(1*time.Second))
-	if ok, reason := tr.IsAvailable("groq", pCfg, now.Add(2*time.Second)); ok || reason != "max_rpm" {
+	if ok, reason := tr.ReserveAttempt("groq", pCfg, now.Add(2*time.Second)); ok || reason != "max_rpm" {
 		t.Fatalf("expected max_rpm block, got ok=%v reason=%q", ok, reason)
 	}
 
 	// After 61s, RPM resets, 3rd attempt hits max_rpd
 	later := now.Add(61 * time.Second)
-	if ok, _ := tr.IsAvailable("groq", pCfg, later); !ok {
+	if ok, _ := tr.ReserveAttempt("groq", pCfg, later); !ok {
 		t.Fatalf("expected groq available after minute window")
 	}
-	tr.RecordAttempt("groq", later)
-	if ok, reason := tr.IsAvailable("groq", pCfg, later.Add(1*time.Second)); ok || reason != "max_rpd" {
+	if ok, reason := tr.ReserveAttempt("groq", pCfg, later.Add(1*time.Second)); ok || reason != "max_rpd" {
 		t.Fatalf("expected max_rpd block, got ok=%v reason=%q", ok, reason)
 	}
 
 	// MarkCooldown with Retry-After: 10
 	tr.MarkCooldown("gemini", "10", now)
-	if ok, reason := tr.IsAvailable("gemini", config.ProviderConfig{}, now.Add(5*time.Second)); ok || reason != "cooldown" {
+	if ok, reason := tr.ReserveAttempt("gemini", config.ProviderConfig{}, now.Add(5*time.Second)); ok || reason != "cooldown" {
 		t.Fatalf("expected cooldown block, got ok=%v reason=%q", ok, reason)
 	}
-	if ok, _ := tr.IsAvailable("gemini", config.ProviderConfig{}, now.Add(11*time.Second)); !ok {
+	if ok, _ := tr.ReserveAttempt("gemini", config.ProviderConfig{}, now.Add(11*time.Second)); !ok {
 		t.Fatalf("expected gemini available after cooldown expires")
 	}
 }

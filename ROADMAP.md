@@ -58,8 +58,8 @@
 
 ## Milestone 4 — Safe Dispatch
 
-- [ ] Recheck local privacy after budget downgrade and fallback selection in all four generation protocols. Keep private redirects and embedding traffic off the network.
-- [ ] Enforce configured cooldowns and quotas at dispatch, including concurrent attempts and exhausted fallback chains.
+- [x] Recheck local privacy after budget downgrade and fallback selection in all four generation protocols. Keep private redirects and embedding traffic off the network.
+- [x] Enforce configured cooldowns and quotas at dispatch, including concurrent attempts and exhausted fallback chains.
 - [ ] Consolidate cloud eligibility into a free-only policy with explicit opt-in, provider-backed zero-charge checks, router-owned credentials, and local fallback.
 
 **Exit Criteria:** Failure tests cover paid and private routes, redirects, and exhausted providers. OpenRouter and Ollama pass deployment smoke tests.

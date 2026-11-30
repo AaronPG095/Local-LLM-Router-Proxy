@@ -31,8 +31,7 @@ func executeWithFallback(
 	return executeWithFallbackTracked(ctx, candidates, nil, nil, buildReq, client)
 }
 
-// executeWithFallbackTracked attempts candidates in order, skipping providers in cooldown or at RPM/RPD caps
-// (falling back to the last candidate if all are cooling down) and recording 429/529 cooldowns.
+// executeWithFallbackTracked reserves provider capacity immediately before dispatch.
 func executeWithFallbackTracked(
 	ctx context.Context,
 	candidates []router.RouteTarget,
@@ -45,38 +44,39 @@ func executeWithFallbackTracked(
 		return nil, router.RouteTarget{}, 0, fmt.Errorf("no upstream candidates available")
 	}
 
-	now := time.Now().UTC()
-	var active []router.RouteTarget
-	if tracker != nil {
-		for _, c := range candidates {
-			if ok, _ := tracker.IsAvailable(c.Provider, providers[c.Provider], now); ok {
-				active = append(active, c)
-			}
-		}
-	}
-	if len(active) == 0 {
-		if tracker != nil {
-			// All candidates cooling down/capped: try the last fallback as a last resort.
-			active = []router.RouteTarget{candidates[len(candidates)-1]}
-		} else {
-			active = candidates
-		}
-	}
-
 	var lastErr error
-	for i, target := range active {
+	var previous *http.Response
+	var previousTarget router.RouteTarget
+	attempts := 0
+	for _, target := range candidates {
+		if err := ctx.Err(); err != nil {
+			if previous != nil {
+				_ = previous.Body.Close()
+			}
+			return nil, target, max(0, attempts-1), err
+		}
 		req, err := buildReq(target)
 		if err != nil {
 			lastErr = err
 			continue
 		}
 
-		tracker.RecordAttempt(target.Provider, time.Now().UTC())
+		if ok, _ := tracker.ReserveAttempt(target.Provider, providers[target.Provider], time.Now().UTC()); !ok {
+			if req.Body != nil {
+				_ = req.Body.Close()
+			}
+			continue
+		}
+		if previous != nil {
+			_ = previous.Body.Close()
+			previous = nil
+		}
+		attempts++
 		resp, err := client.Do(req)
 		if err != nil {
 			lastErr = err
 			if ctx.Err() != nil {
-				return nil, target, i, err
+				return nil, target, attempts - 1, err
 			}
 			continue
 		}
@@ -85,13 +85,18 @@ func executeWithFallbackTracked(
 			tracker.MarkCooldown(target.Provider, resp.Header.Get("Retry-After"), time.Now().UTC())
 		}
 
-		if isRetryableStatus(resp.StatusCode) && i < len(active)-1 {
-			_ = resp.Body.Close()
+		if isRetryableStatus(resp.StatusCode) {
+			previous, previousTarget = resp, target
 			continue
 		}
 
-		return resp, target, i, nil
+		return resp, target, attempts - 1, nil
 	}
-
-	return nil, active[len(active)-1], len(active) - 1, lastErr
+	if previous != nil {
+		return previous, previousTarget, attempts - 1, nil
+	}
+	if lastErr == nil {
+		lastErr = fmt.Errorf("all upstream candidates are cooling down or at their configured limits")
+	}
+	return nil, router.RouteTarget{}, max(0, attempts-1), lastErr
 }
