@@ -202,7 +202,7 @@ func TestRankedFreeClassifierFallback(t *testing.T) {
 			srv.freeCloudURL = cloud.URL
 			srv.cfg.FreeCloud.OpenRouterClassifyModels = []string{first, second}
 			request := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
-			resp, winner := srv.classifyViaOpenRouter(request, "classify", []string{"shipping", "billing"})
+			resp, winner := srv.runFreeTextTask(request, freeTextTask{kind: "classify", text: "classify", names: []string{"shipping", "billing"}})
 			if resp != nil {
 				defer resp.Body.Close()
 			}
@@ -214,6 +214,66 @@ func TestRankedFreeClassifierFallback(t *testing.T) {
 			}
 			if winner.Model != want || (resp != nil) != (want != "") || calls.Load() != int32(tc.wantCalls) || keys.Load() != 1 {
 				t.Fatalf("winner=%q requests=%d key checks=%d", winner.Model, calls.Load(), keys.Load())
+			}
+		})
+	}
+}
+
+func TestAutomaticFreeTextRouting(t *testing.T) {
+	for _, tc := range []struct {
+		task, privacy, fields, output, provider string
+	}{
+		{"summarize", "non-sensitive", "", "The pool was restored.", "openrouter"},
+		{"extract", "non-sensitive", `["item","day"]`, `{"item":"bike","day":null}`, "openrouter"},
+		{"extract", "non-sensitive", `["item","day"]`, `{"item":"bike","day":null,"day":"Friday"}`, "ollama"},
+		{"extract", "non-sensitive", `["item","day"]`, `{"item":"bike","extra":"Friday"}`, "ollama"},
+		{"summarize", "", "", "The pool was restored.", "ollama"},
+		{"summarize", "local", "", "The pool was restored.", "ollama"},
+		{"summarize", "frontier", "", "The pool was restored.", "ollama"},
+	} {
+		t.Run(tc.task+"/"+tc.privacy+"/"+tc.output, func(t *testing.T) {
+			t.Setenv("OPENROUTER_API_KEY", "test-key")
+			var attempts atomic.Int32
+			cloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				attempts.Add(1)
+				if r.URL.Path == "/key" {
+					fmt.Fprint(w, `{"data":{"limit":0,"is_free_tier":true}}`)
+					return
+				}
+				fmt.Fprintf(w, `{"model":"test/model:free","choices":[{"finish_reason":"stop","message":{"content":%q}}],"usage":{"cost":0,"is_byok":false}}`, tc.output)
+			}))
+			defer cloud.Close()
+			local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				fmt.Fprint(w, `{"choices":[{"message":{"content":"local"}}]}`)
+			}))
+			defer local.Close()
+			srv, _, _ := newTestServer(t, "", "", 10000)
+			srv.cfg.Providers = map[string]config.ProviderConfig{
+				"ollama": {Type: "openai_compatible", BaseURL: local.URL},
+			}
+			srv.cfg.Routing.DefaultTarget = "ollama:test-local"
+			srv.cfg.FreeCloud.VerifiedOnly = true
+			srv.cfg.FreeCloud.Automatic = true
+			srv.cfg.FreeCloud.OpenRouterTaskModels = map[string][]string{
+				tc.task: {"test/model:free"},
+			}
+			srv.freeCloudURL = cloud.URL
+			request := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(
+				`{"model":"router/local","messages":[{"role":"user","content":"Synthetic text."}]}`))
+			request.Header.Set("X-Router-Task", tc.task)
+			request.Header.Set("X-Router-Privacy", tc.privacy)
+			if tc.privacy == "frontier" {
+				request.Header.Set("X-Router-Privacy", "non-sensitive")
+				request.Header.Set("X-Router-Tier", "frontier")
+			}
+			request.Header.Set("X-Router-Extract-Fields", tc.fields)
+			response := httptest.NewRecorder()
+			srv.Handler().ServeHTTP(response, request)
+			if response.Code != 200 || response.Header().Get("X-Router-Provider") != tc.provider {
+				t.Fatalf("wanted %s, got %d %s", tc.provider, response.Code, response.Body)
+			}
+			if tc.privacy != "non-sensitive" && attempts.Load() != 0 {
+				t.Fatal("unmarked or private request touched cloud")
 			}
 		})
 	}

@@ -126,11 +126,16 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Router-Budget-Warning", budgetDec.WarningMsg)
 	}
 
-	allowFreeCloud := r.Header.Get("X-Router-Free-Cloud") == "allow"
 	private := localPrivacy(r)
+	task, validTask := parseFreeTextTask(r, rawBody)
+	automatic := s.cfg.FreeCloud.Automatic && s.cfg.FreeCloud.VerifiedOnly && validTask &&
+		strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Router-Privacy")), "non-sensitive") &&
+		len(s.cfg.FreeCloud.TaskModels(task.kind)) > 0
+	allowFreeCloud := r.Header.Get("X-Router-Free-Cloud") == "allow" || automatic
+	useCache := !allowFreeCloud && task.kind != "extract"
 	var lookupReq cache.LookupRequest
 	var lookupRes cache.LookupResult
-	if !allowFreeCloud {
+	if useCache {
 		lookupReq = s.buildCacheLookupReq(r, projectID, "openai_chat", routeDec, isStream, hasTools, rawBody)
 		lookupRes, _ = s.cache.Lookup(r.Context(), lookupReq)
 		if lookupRes.Hit {
@@ -145,6 +150,16 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		if !s.blocksCloudPrimary(routeDec) {
 			candidates = s.localChatCandidates(candidates)
 		}
+	} else if requestedModel == "router/local" && s.cfg.FreeCloud.VerifiedOnly && !routeDec.NeverDowngrade {
+		if target, ok := router.ParseTarget(s.cfg.Routing.DefaultTarget); ok && router.IsLocalProvider(s.cfg.Providers[target.Provider]) {
+			for i, candidate := range candidates {
+				if candidate.Model == requestedModel {
+					candidates[i] = target
+				}
+			}
+		}
+	}
+	if allowFreeCloud {
 		noRedirect := *client
 		noRedirect.CheckRedirect = refuseRedirect
 		client = &noRedirect
@@ -153,17 +168,14 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 
 	var resp *http.Response
 	var winner router.RouteTarget
-	if allowFreeCloud {
-		if prompt, labels, ok := classificationInput(r, rawBody); ok {
-			instruction := classificationPrompt(prompt, labels)
-			reqBody, _ = json.Marshal(map[string]any{
-				"model": requestedModel, "temperature": 0,
-				"messages": []classificationMessage{{Role: "user", Content: instruction}},
-			})
-			if !private && !routeDec.NeverDowngrade && budgetDec.Action != "downgrade" &&
-				(!s.cfg.FreeCloud.VerifiedOnly || len(candidates) > 0) {
-				resp, winner = s.classifyViaOpenRouter(r, instruction, labels)
-			}
+	if validTask && (allowFreeCloud || task.kind == "extract") {
+		reqBody, _ = json.Marshal(map[string]any{
+			"model": requestedModel, "temperature": 0,
+			"messages": []classificationMessage{{Role: "user", Content: task.instruction()}},
+		})
+		if allowFreeCloud && !private && !routeDec.NeverDowngrade && budgetDec.Action != "downgrade" &&
+			(!s.cfg.FreeCloud.VerifiedOnly || len(candidates) > 0) {
+			resp, winner = s.runFreeTextTask(r, task)
 		}
 	}
 	handledByFreeCloud := resp != nil
@@ -246,7 +258,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		ttfbMs = firstByte.Sub(start).Milliseconds()
 	}
 
-	if !allowFreeCloud && resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
+	if useCache && resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
 		s.storeCacheResponse(r.Context(), lookupReq, lookupRes, w.Header().Get("Content-Type"), capturedBody, usage.PromptTokens, usage.CompletionTokens)
 	}
 

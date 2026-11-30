@@ -18,15 +18,23 @@ import (
 )
 
 var classificationLabel = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9 _-]{0,31}$`)
+var extractionField = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
 
 type classificationMessage struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
 }
 
-func classificationInput(r *http.Request, raw []byte) (string, []string, bool) {
-	if r.Header.Get("X-Router-Task") != "classify" || len(raw) > 8192 {
-		return "", nil, false
+type freeTextTask struct {
+	kind  string
+	text  string
+	names []string
+}
+
+func parseFreeTextTask(r *http.Request, raw []byte) (freeTextTask, bool) {
+	task := freeTextTask{kind: r.Header.Get("X-Router-Task")}
+	if len(raw) > 8192 || (task.kind != "classify" && task.kind != "summarize" && task.kind != "extract") {
+		return task, false
 	}
 	var input struct {
 		Model       string                  `json:"model"`
@@ -38,35 +46,90 @@ func classificationInput(r *http.Request, raw []byte) (string, []string, bool) {
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&input); err != nil || decoder.Decode(new(any)) != io.EOF ||
 		input.Model != "router/local" || input.Stream || len(input.Messages) != 1 {
-		return "", nil, false
+		return task, false
 	}
 	msg := input.Messages[0]
-	if msg.Role != "user" || strings.TrimSpace(msg.Content) == "" || len(msg.Content) > 2000 {
-		return "", nil, false
+	if msg.Role != "user" || strings.TrimSpace(msg.Content) == "" || len(msg.Content) > 6000 {
+		return task, false
 	}
-	var labels []string
-	if err := json.Unmarshal([]byte(r.Header.Get("X-Router-Classify-Labels")), &labels); err != nil ||
-		len(labels) < 2 || len(labels) > 12 {
-		return "", nil, false
-	}
-	seen := make(map[string]bool, len(labels))
-	for _, label := range labels {
-		if !classificationLabel.MatchString(label) || label != strings.TrimSpace(label) || seen[label] {
-			return "", nil, false
+	task.text = msg.Content
+	switch task.kind {
+	case "classify":
+		if len(task.text) > 2000 {
+			return task, false
 		}
-		seen[label] = true
+		return taskWithNames(task, r.Header.Get("X-Router-Classify-Labels"), 2, classificationLabel)
+	case "extract":
+		return taskWithNames(task, r.Header.Get("X-Router-Extract-Fields"), 1, extractionField)
+	case "summarize":
+		return task, true
+	default:
+		return task, false
 	}
-	return msg.Content, labels, true
 }
 
-func classificationPrompt(prompt string, labels []string) string {
-	encodedLabels, _ := json.Marshal(labels)
-	return "Classify the text below. Reply with exactly one of these labels and no other text: " +
-		string(encodedLabels) + "\n\nText to classify:\n" + prompt
+func taskWithNames(task freeTextTask, raw string, min int, allowed *regexp.Regexp) (freeTextTask, bool) {
+	if err := json.Unmarshal([]byte(raw), &task.names); err != nil || len(task.names) < min || len(task.names) > 12 {
+		return task, false
+	}
+	seen := make(map[string]bool, len(task.names))
+	for _, name := range task.names {
+		if !allowed.MatchString(name) || name != strings.TrimSpace(name) || seen[name] {
+			return task, false
+		}
+		seen[name] = true
+	}
+	return task, true
 }
 
-func (s *Server) classifyViaOpenRouter(r *http.Request, prompt string, labels []string) (*http.Response, router.RouteTarget) {
-	models := s.cfg.FreeCloud.ClassifyModels()
+func (t freeTextTask) instruction() string {
+	names, _ := json.Marshal(t.names)
+	switch t.kind {
+	case "classify":
+		return "Classify the text below. Reply with exactly one of these labels and no other text: " +
+			string(names) + "\n\nText to classify:\n" + t.text
+	case "extract":
+		return "Extract from the text below. Reply with one JSON object containing exactly these fields: " +
+			string(names) + ". Values must be strings or null when missing. Do not add a code fence.\n\nText:\n" + t.text
+	default:
+		return "Summarize the text below in concise plain text. Preserve key facts.\n\nText:\n" + t.text
+	}
+}
+
+func (t freeTextTask) validOutput(output string) bool {
+	switch t.kind {
+	case "classify":
+		return slices.Contains(t.names, output)
+	case "summarize":
+		return output != "" && len(output) <= 1600
+	case "extract":
+		decoder := json.NewDecoder(strings.NewReader(output))
+		first, err := decoder.Token()
+		if err != nil || first != json.Delim('{') {
+			return false
+		}
+		seen := make(map[string]bool, len(t.names))
+		for decoder.More() {
+			token, err := decoder.Token()
+			key, isKey := token.(string)
+			if err != nil || !isKey || seen[key] || !slices.Contains(t.names, key) {
+				return false
+			}
+			var value *string
+			if err := decoder.Decode(&value); err != nil || (value != nil && len(*value) > 1024) {
+				return false
+			}
+			seen[key] = true
+		}
+		last, err := decoder.Token()
+		return err == nil && last == json.Delim('}') && len(seen) == len(t.names) && decoder.Decode(new(any)) == io.EOF
+	default:
+		return false
+	}
+}
+
+func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask) (*http.Response, router.RouteTarget) {
+	models := s.cfg.FreeCloud.TaskModels(task.kind)
 	key := s.cfg.ResolveOpenRouterKey()
 	if len(models) == 0 || key == "" {
 		return nil, router.RouteTarget{}
@@ -101,7 +164,7 @@ func (s *Server) classifyViaOpenRouter(r *http.Request, prompt string, labels []
 			timeout = 5 * time.Second
 		}
 		attemptCtx, stop := context.WithTimeout(ctx, timeout)
-		resp, tryNext := classifyOpenRouterModel(attemptCtx, &client, s.freeCloudURL, key, model, prompt, labels)
+		resp, tryNext := requestFreeTextModel(attemptCtx, &client, s.freeCloudURL, key, model, task)
 		stop()
 		if resp != nil {
 			return resp, router.RouteTarget{Provider: "openrouter", Model: model}
@@ -113,14 +176,18 @@ func (s *Server) classifyViaOpenRouter(r *http.Request, prompt string, labels []
 	return nil, router.RouteTarget{}
 }
 
-func classifyOpenRouterModel(ctx context.Context, client *http.Client, baseURL, key, model, prompt string, labels []string) (*http.Response, bool) {
+func requestFreeTextModel(ctx context.Context, client *http.Client, baseURL, key, model string, task freeTextTask) (*http.Response, bool) {
+	maxTokens := 256
+	if task.kind == "classify" {
+		maxTokens = 192
+	}
 	payload, _ := json.Marshal(map[string]any{
 		"model": model,
 		"messages": []classificationMessage{{
-			Role: "user", Content: prompt,
+			Role: "user", Content: task.instruction(),
 		}},
 		"temperature": 0,
-		"max_tokens":  192,
+		"max_tokens":  maxTokens,
 		"provider": map[string]any{
 			"max_price": map[string]int{"prompt": 0, "completion": 0, "request": 0},
 		},
@@ -150,7 +217,7 @@ func classifyOpenRouterModel(ctx context.Context, client *http.Client, baseURL, 
 	}
 	choice := &result.Choices[0]
 	choice.Message.Content = strings.TrimSpace(choice.Message.Content)
-	if choice.FinishReason != "stop" || !slices.Contains(labels, choice.Message.Content) {
+	if choice.FinishReason != "stop" || !task.validOutput(choice.Message.Content) {
 		return nil, true
 	}
 	choice.Message.Role = "assistant"

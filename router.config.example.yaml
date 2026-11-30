@@ -7,9 +7,13 @@ server:
 # Optional opt-in classification, with a Free-tier OpenRouter key capped at $0.
 # free_cloud:
 #   verified_only: true
+#   automatic: true
 #   openrouter_classify_models:
 #     - "vendor/first-model:free"
 #     - "vendor/second-model:free"
+#   openrouter_task_models:
+#     summarize: ["vendor/first-model:free", "vendor/second-model:free"]
+#     extract: ["vendor/first-model:free", "vendor/second-model:free"]
 
 providers:
   gemini:
