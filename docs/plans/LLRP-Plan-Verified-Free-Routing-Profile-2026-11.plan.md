@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Verified Free Routing Profile
 ticket: local://LLRP:LLRP-Plan-Verified-Free-Routing-Profile-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: guarded_cloud_review
 baseBranch: main
 reviewFingerprint: b952ed074407640ba2146b5da92f3dda8cc3cb0f081c804c17447893e78d335d
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/14
 ---
 # Verified Free Routing Profile
 
