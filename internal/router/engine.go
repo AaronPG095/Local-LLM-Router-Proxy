@@ -133,12 +133,17 @@ func (e *Engine) Evaluate(rc RequestContext) Decision {
 }
 
 func (e *Engine) isLocalProvider(providerName string) bool {
-	p, ok := e.cfg.Providers[providerName]
-	if !ok || p.Type != "openai_compatible" {
+	return IsLocalProvider(e.cfg.Providers[providerName])
+}
+
+// IsLocalProvider identifies loopback OpenAI-compatible upstreams.
+func IsLocalProvider(p config.ProviderConfig) bool {
+	if p.Type != "openai_compatible" {
 		return false
 	}
 	u, err := url.Parse(p.BaseURL)
-	if err != nil {
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") ||
+		u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return false
 	}
 	h := strings.ToLower(u.Hostname())

@@ -53,3 +53,38 @@
 - [x] Reproducible Benchmark & Proof Harness (`bench/`): compares direct API calls vs. routed + cached workload, reporting cache hit rate, p50/p95 latency overhead (ms), and % frontier tokens/cost saved.
 
 **Exit Criteria:** Benchmark script produces reproducible markdown/JSON report demonstrating >0% frontier token savings with <5ms p50 proxy overhead on pass-through.
+
+---
+
+## Milestone 4 — Safe Dispatch
+
+- [x] Recheck local privacy after budget downgrade and fallback selection in all four generation protocols. Keep private redirects and embedding traffic off the network.
+- [x] Enforce configured cooldowns and quotas at dispatch, including concurrent attempts and exhausted fallback chains.
+- [ ] Consolidate cloud eligibility into a free-only policy with explicit opt-in, provider-backed zero-charge checks, router-owned credentials, and local fallback.
+
+**Exit Criteria:** Failure tests cover paid and private routes, redirects, and exhausted providers. OpenRouter and Ollama pass deployment smoke tests.
+
+## Milestone 5 — Providers and Model Selection
+
+- [ ] Verify Gemini billing against the project that owns the saved key, establish a verifiable free-only control for Groq, and investigate Mistral's 402 responses.
+- [ ] Record the eligibility of every configured provider. Keep direct OpenAI and Anthropic disabled until a zero-charge route is verified.
+- [ ] Rank eligible models for classification, summarization, extraction, and bounded coding. Use quality, supported features, input size, latency, and availability. Validate output and fall back to Ollama.
+
+**Exit Criteria:** Every enabled provider passes a synthetic zero-charge call and an ineligible-account or model test. Provider quotas apply without a fixed router-wide pilot cap.
+
+## Milestone 6 — Client Integration
+
+- [ ] Verify cloud opt-in, privacy, and fallback through MCP in fresh Codex and Antigravity sessions.
+- [ ] Exercise native proxy mode where needed. Add model discovery, token counting, streaming features, or WebSockets where the real client requires them.
+
+**Exit Criteria:** A client matrix records verified MCP and native protocol support. Native subscription sign-ins continue to work.
+
+## Milestone 7 — Evaluation and Operations
+
+- [ ] Benchmark approved real providers with synthetic tasks. Measure accuracy, latency, rate limits, and fallback frequency.
+- [ ] Report route skip reasons and the model that produced each result, including on cache hits.
+- [ ] Reconcile older workflow plans against their merged PRs and execution evidence.
+
+**Exit Criteria:** Real-provider measurements and telemetry explain the selected model, fallback, and zero-charge path. Older plans reflect their verified status.
+
+[Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)

@@ -37,12 +37,14 @@ type providerState struct {
 type ProviderTracker struct {
 	mu     sync.Mutex
 	states map[string]*providerState
+	now    func() time.Time
 }
 
 // NewProviderTracker creates a thread-safe ProviderTracker.
 func NewProviderTracker() *ProviderTracker {
 	return &ProviderTracker{
 		states: make(map[string]*providerState),
+		now:    time.Now,
 	}
 }
 
@@ -71,14 +73,15 @@ func utcDayString(now time.Time) string {
 	return now.UTC().Format("2006-01-02")
 }
 
-// IsAvailable returns true if the provider is neither cooling down nor at its configured RPM/RPD cap.
-func (t *ProviderTracker) IsAvailable(provider string, pCfg config.ProviderConfig, now time.Time) (bool, string) {
+// ReserveAttempt checks cooldown and rate limits and records the attempt atomically.
+func (t *ProviderTracker) ReserveAttempt(provider string, pCfg config.ProviderConfig) (bool, string) {
 	if t == nil {
 		return true, ""
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
+	now := t.now().UTC()
 	st := t.stateLocked(provider)
 	if now.Before(st.cooldownUntil) {
 		return false, "cooldown"
@@ -97,28 +100,9 @@ func (t *ProviderTracker) IsAvailable(provider string, pCfg config.ProviderConfi
 	if pCfg.MaxRPD > 0 && st.dayHits >= pCfg.MaxRPD {
 		return false, "max_rpd"
 	}
-
-	return true, ""
-}
-
-// RecordAttempt increments the sliding 60s and UTC-day request counters for provider.
-func (t *ProviderTracker) RecordAttempt(provider string, now time.Time) {
-	if t == nil {
-		return
-	}
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	st := t.stateLocked(provider)
-	st.minuteHits = pruneMinuteHits(st.minuteHits, now)
 	st.minuteHits = append(st.minuteHits, now)
-
-	day := utcDayString(now)
-	if st.dayKey != day {
-		st.dayKey = day
-		st.dayHits = 0
-	}
 	st.dayHits++
+	return true, ""
 }
 
 // MarkCooldown puts provider into cooldown based on Retry-After (seconds or HTTP-date), defaulting to 60s.
@@ -138,7 +122,7 @@ func (t *ProviderTracker) MarkCooldown(provider string, retryAfterHeader string,
 }
 
 // StatusSnapshot returns live health and quota counters for all configured providers.
-func (t *ProviderTracker) StatusSnapshot(providers map[string]config.ProviderConfig, now time.Time) map[string]ProviderHealth {
+func (t *ProviderTracker) StatusSnapshot(providers map[string]config.ProviderConfig) map[string]ProviderHealth {
 	out := make(map[string]ProviderHealth, len(providers))
 	if t == nil {
 		return out
@@ -146,6 +130,7 @@ func (t *ProviderTracker) StatusSnapshot(providers map[string]config.ProviderCon
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
+	now := t.now().UTC()
 	day := utcDayString(now)
 	for name, pCfg := range providers {
 		st := t.stateLocked(name)

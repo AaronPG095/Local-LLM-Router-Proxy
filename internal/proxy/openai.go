@@ -127,7 +127,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	allowFreeCloud := r.Header.Get("X-Router-Free-Cloud") == "allow"
-	private := strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Router-Privacy")), "local")
+	private := localPrivacy(r)
 	var lookupReq cache.LookupRequest
 	var lookupRes cache.LookupResult
 	if !allowFreeCloud {
@@ -139,8 +139,8 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	candidates := s.buildCandidates(routeDec, budgetDec)
-	client := s.client
+	candidates := s.buildCandidates(r, routeDec, budgetDec)
+	client := s.upstreamClient(r)
 	if allowFreeCloud {
 		candidates = s.localChatCandidates(candidates)
 		noRedirect := *client

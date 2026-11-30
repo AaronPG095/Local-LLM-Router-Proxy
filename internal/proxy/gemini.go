@@ -120,7 +120,7 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	candidates := s.buildCandidates(routeDec, budgetDec)
+	candidates := s.buildCandidates(r, routeDec, budgetDec)
 	preUpstreamMs := time.Since(start).Milliseconds()
 
 	resp, winner, fallbackAttempts, err := executeWithFallbackTracked(r.Context(), candidates, s.tracker, s.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
@@ -162,7 +162,7 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		return upReq, nil
-	}, s.client)
+	}, s.upstreamClient(r))
 	if err != nil {
 		writeJSONError(w, http.StatusBadGateway, "upstream request failed: "+err.Error())
 		return
