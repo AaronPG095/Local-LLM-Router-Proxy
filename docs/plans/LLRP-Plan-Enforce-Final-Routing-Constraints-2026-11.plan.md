@@ -14,6 +14,11 @@ agent: Codex
 branch: fix/final-routing-constraints
 worktree: Local-LLM-Router-Proxy
 startedAt: 2026-11-30
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: guarded_cloud_review
+baseBranch: main
+reviewFingerprint: 1bc670c351bd5739a15a554846c364539fc29af270946f0652bc7e1bc05ea084
 ---
 # Enforce Final Routing Constraints
 
@@ -59,3 +64,4 @@ Approval: “Okay, so let's extend the roadmap with everything that we want to s
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-11-30 05:57 UTC, Codex (handoff): Done: Extended roadmap and implemented and tested the first dispatch constraint slice.; Next: Review, merge and deploy. Then consolidate free-only cloud eligibility under the blueprint.; Open: No direct provider activation in this slice.; Tree: 13 dirty file(s)
+- 2026-11-30 06:01 UTC, Codex (review: pass): Independent review verified all four private protocol paths, atomic quota and UTC rollover, preserved 429, and passing test and hygiene gates. [reviewer: guarded_cloud_review]
