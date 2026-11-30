@@ -75,6 +75,18 @@ func TestLoadValidationErrors(t *testing.T) {
 			name: "downgrade without target",
 			yaml: "providers:\n  gemini:\n    type: gemini\n    base_url: http://localhost\nbudgets:\n  session:\n    hard_action: downgrade\n",
 		},
+		{
+			name: "paid model in classifier order",
+			yaml: "providers:\n  ollama: {type: openai_compatible, base_url: http://localhost}\nfree_cloud:\n  openrouter_classify_models: ['test/model:free', 'test/paid']\n",
+		},
+		{
+			name: "duplicate classifier order",
+			yaml: "providers:\n  ollama: {type: openai_compatible, base_url: http://localhost}\nfree_cloud:\n  openrouter_classify_models: ['test/model:free', 'test/model:free']\n",
+		},
+		{
+			name: "ambiguous classifier configuration",
+			yaml: "providers:\n  ollama: {type: openai_compatible, base_url: http://localhost}\nfree_cloud:\n  openrouter_model: 'test/old:free'\n  openrouter_classify_models: ['test/new:free']\n",
+		},
 	}
 
 	for _, tc := range cases {

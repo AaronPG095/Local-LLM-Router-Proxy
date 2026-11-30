@@ -66,10 +66,15 @@ func classificationPrompt(prompt string, labels []string) string {
 }
 
 func (s *Server) classifyViaOpenRouter(r *http.Request, prompt string, labels []string) (*http.Response, router.RouteTarget) {
-	model := s.cfg.FreeCloud.OpenRouterModel
+	models := s.cfg.FreeCloud.ClassifyModels()
 	key := s.cfg.ResolveOpenRouterKey()
-	if !config.IsOpenRouterFreeModel(model) || key == "" {
+	if len(models) == 0 || key == "" {
 		return nil, router.RouteTarget{}
+	}
+	for _, model := range models {
+		if !config.IsOpenRouterFreeModel(model) {
+			return nil, router.RouteTarget{}
+		}
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
@@ -82,18 +87,40 @@ func (s *Server) classifyViaOpenRouter(r *http.Request, prompt string, labels []
 			Limit json.RawMessage `json:"limit"`
 		} `json:"data"`
 	}
-	if !readOpenRouterJSON(ctx, &client, s.freeCloudURL+"/key", key, nil, &account) ||
-		!account.Data.Free || !explicitZero(account.Data.Limit) {
+	_, verified := readOpenRouterJSON(ctx, &client, s.freeCloudURL+"/key", key, nil, &account)
+	if !verified || !account.Data.Free || !explicitZero(account.Data.Limit) {
 		return nil, router.RouteTarget{}
 	}
 
+	for i, model := range models {
+		if ctx.Err() != nil {
+			break
+		}
+		timeout := 12 * time.Second
+		if i < len(models)-1 {
+			timeout = 5 * time.Second
+		}
+		attemptCtx, stop := context.WithTimeout(ctx, timeout)
+		resp, tryNext := classifyOpenRouterModel(attemptCtx, &client, s.freeCloudURL, key, model, prompt, labels)
+		stop()
+		if resp != nil {
+			return resp, router.RouteTarget{Provider: "openrouter", Model: model}
+		}
+		if !tryNext {
+			break
+		}
+	}
+	return nil, router.RouteTarget{}
+}
+
+func classifyOpenRouterModel(ctx context.Context, client *http.Client, baseURL, key, model, prompt string, labels []string) (*http.Response, bool) {
 	payload, _ := json.Marshal(map[string]any{
 		"model": model,
 		"messages": []classificationMessage{{
 			Role: "user", Content: prompt,
 		}},
 		"temperature": 0,
-		"max_tokens":  64,
+		"max_tokens":  192,
 		"provider": map[string]any{
 			"max_price": map[string]int{"prompt": 0, "completion": 0, "request": 0},
 		},
@@ -110,15 +137,21 @@ func (s *Server) classifyViaOpenRouter(r *http.Request, prompt string, labels []
 			IsBYOK *bool           `json:"is_byok"`
 		} `json:"usage"`
 	}
-	if !readOpenRouterJSON(ctx, &client, s.freeCloudURL+"/chat/completions", key, payload, &result) ||
-		result.Model != model || !explicitZero(result.Usage.Cost) || result.Usage.IsBYOK == nil ||
-		*result.Usage.IsBYOK || len(result.Choices) != 1 {
-		return nil, router.RouteTarget{}
+	status, decoded := readOpenRouterJSON(ctx, client, baseURL+"/chat/completions", key, payload, &result)
+	if !decoded {
+		return nil, status == http.StatusNotFound ||
+			status == http.StatusInternalServerError || isRetryableStatus(status)
+	}
+	if result.Model != model || !explicitZero(result.Usage.Cost) || result.Usage.IsBYOK == nil || *result.Usage.IsBYOK {
+		return nil, false
+	}
+	if len(result.Choices) != 1 {
+		return nil, true
 	}
 	choice := &result.Choices[0]
 	choice.Message.Content = strings.TrimSpace(choice.Message.Content)
 	if choice.FinishReason != "stop" || !slices.Contains(labels, choice.Message.Content) {
-		return nil, router.RouteTarget{}
+		return nil, true
 	}
 	choice.Message.Role = "assistant"
 	body, _ := json.Marshal(result)
@@ -126,7 +159,7 @@ func (s *Server) classifyViaOpenRouter(r *http.Request, prompt string, labels []
 		StatusCode: http.StatusOK,
 		Header:     http.Header{"Content-Type": {"application/json"}},
 		Body:       io.NopCloser(bytes.NewReader(body)),
-	}, router.RouteTarget{Provider: "openrouter", Model: model}
+	}, false
 }
 
 func explicitZero(raw json.RawMessage) bool {
@@ -138,14 +171,14 @@ func explicitZero(raw json.RawMessage) bool {
 	return mantissa != "" && strings.Trim(mantissa, "-0.") == ""
 }
 
-func readOpenRouterJSON(ctx context.Context, client *http.Client, endpoint, key string, body []byte, result any) bool {
+func readOpenRouterJSON(ctx context.Context, client *http.Client, endpoint, key string, body []byte, result any) (int, bool) {
 	method := http.MethodGet
 	if body != nil {
 		method = http.MethodPost
 	}
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, bytes.NewReader(body))
 	if err != nil {
-		return false
+		return 0, false
 	}
 	req.Header.Set("Authorization", "Bearer "+key)
 	if body != nil {
@@ -153,15 +186,15 @@ func readOpenRouterJSON(ctx context.Context, client *http.Client, endpoint, key 
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return false
+		return 0, false
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return false
+		return resp.StatusCode, false
 	}
 	const maxResponseBytes = 64 << 10
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
-	return err == nil && len(data) <= maxResponseBytes && json.Unmarshal(data, result) == nil
+	return resp.StatusCode, err == nil && len(data) <= maxResponseBytes && json.Unmarshal(data, result) == nil
 }
 
 func refuseRedirect(*http.Request, []*http.Request) error {

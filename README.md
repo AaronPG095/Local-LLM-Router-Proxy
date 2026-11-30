@@ -33,7 +33,7 @@ Run setup again to rotate one key. Press Enter at every other prompt to keep tho
 
 ## Free cloud classification
 
-Cloud classification is disabled until `free_cloud.openrouter_model` is set to a verified OpenRouter `:free` model in the live config. Use a Free-tier OpenRouter key with a $0 credit cap and a workspace without custom upstream provider keys. The router loads `OPENROUTER_API_KEY` from the environment or the encrypted Windows store. Keep loopback, cloud-disabled Ollama as the default route.
+Set `free_cloud.openrouter_classify_models` to an ordered list of pinned OpenRouter `:free` models. Existing single-model configurations can continue using `free_cloud.openrouter_model`. The router tries the configured candidates in order within one time limit. Use a Free-tier OpenRouter key with a $0 credit cap and a workspace without custom upstream provider keys. The router loads `OPENROUTER_API_KEY` from the environment or the encrypted Windows store. Keep loopback, cloud-disabled Ollama as the default route. See the [provider eligibility and model checks](docs/FREE_PROVIDER_ELIGIBILITY.md).
 
 For short, non-sensitive text, call `offload_llm` with:
 

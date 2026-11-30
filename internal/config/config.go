@@ -184,8 +184,15 @@ func applyBudgetDefaults(b *BudgetScopeConfig) {
 
 // Validate checks required configuration fields and invariants.
 func (c *Config) Validate() error {
-	if model := c.FreeCloud.OpenRouterModel; model != "" && !IsOpenRouterFreeModel(model) {
-		return fmt.Errorf("free_cloud.openrouter_model must be a pinned OpenRouter :free model")
+	if c.FreeCloud.OpenRouterModel != "" && len(c.FreeCloud.OpenRouterClassifyModels) > 0 {
+		return fmt.Errorf("free_cloud: configure openrouter_model or openrouter_classify_models, not both")
+	}
+	seenModels := make(map[string]bool)
+	for _, model := range c.FreeCloud.ClassifyModels() {
+		if !IsOpenRouterFreeModel(model) || seenModels[model] {
+			return fmt.Errorf("free_cloud classifiers must be distinct pinned OpenRouter :free models")
+		}
+		seenModels[model] = true
 	}
 	if c.Server.Port < 1 || c.Server.Port > 65535 {
 		return fmt.Errorf("invalid server.port %d: must be between 1 and 65535", c.Server.Port)

@@ -7,8 +7,19 @@ const openRouterKeyEnv = "OPENROUTER_API_KEY"
 var openRouterFreeModel = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*:free$`)
 
 type FreeCloudConfig struct {
-	OpenRouterModel string `yaml:"openrouter_model"`
-	VerifiedOnly    bool   `yaml:"verified_only"`
+	OpenRouterModel          string   `yaml:"openrouter_model"`
+	OpenRouterClassifyModels []string `yaml:"openrouter_classify_models"`
+	VerifiedOnly             bool     `yaml:"verified_only"`
+}
+
+func (c FreeCloudConfig) ClassifyModels() []string {
+	if len(c.OpenRouterClassifyModels) > 0 {
+		return c.OpenRouterClassifyModels
+	}
+	if c.OpenRouterModel != "" {
+		return []string{c.OpenRouterModel}
+	}
+	return nil
 }
 
 func IsOpenRouterFreeModel(model string) bool {
