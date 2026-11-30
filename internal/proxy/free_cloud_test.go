@@ -227,9 +227,12 @@ func TestAutomaticFreeTextRouting(t *testing.T) {
 		{"extract", "non-sensitive", `["item","day"]`, `{"item":"bike","day":null}`, "openrouter"},
 		{"extract", "non-sensitive", `["item","day"]`, `{"item":"bike","day":null,"day":"Friday"}`, "ollama"},
 		{"extract", "non-sensitive", `["item","day"]`, `{"item":"bike","extra":"Friday"}`, "ollama"},
+		{"extract", "invalid-local", `["item","day"]`, `{}`, "error"},
 		{"summarize", "", "", "The pool was restored.", "ollama"},
 		{"summarize", "local", "", "The pool was restored.", "ollama"},
 		{"summarize", "frontier", "", "The pool was restored.", "ollama"},
+		{"summarize", "local-first", "", "The pool was restored.", "ollama"},
+		{"summarize", "local-last", "", "The pool was restored.", "ollama"},
 	} {
 		t.Run(tc.task+"/"+tc.privacy+"/"+tc.output, func(t *testing.T) {
 			t.Setenv("OPENROUTER_API_KEY", "test-key")
@@ -244,7 +247,11 @@ func TestAutomaticFreeTextRouting(t *testing.T) {
 			}))
 			defer cloud.Close()
 			local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				fmt.Fprint(w, `{"choices":[{"message":{"content":"local"}}]}`)
+				content := "local"
+				if tc.task == "extract" && tc.privacy != "invalid-local" {
+					content = `{"item":"bike","day":null}`
+				}
+				fmt.Fprintf(w, `{"choices":[{"message":{"content":%q}}]}`, content)
 			}))
 			defer local.Close()
 			srv, _, _ := newTestServer(t, "", "", 10000)
@@ -266,9 +273,21 @@ func TestAutomaticFreeTextRouting(t *testing.T) {
 				request.Header.Set("X-Router-Privacy", "non-sensitive")
 				request.Header.Set("X-Router-Tier", "frontier")
 			}
+			if tc.privacy == "local-first" {
+				request.Header["X-Router-Privacy"] = []string{"local", "non-sensitive"}
+			}
+			if tc.privacy == "local-last" {
+				request.Header["X-Router-Privacy"] = []string{"non-sensitive", "local"}
+			}
 			request.Header.Set("X-Router-Extract-Fields", tc.fields)
 			response := httptest.NewRecorder()
 			srv.Handler().ServeHTTP(response, request)
+			if tc.provider == "error" {
+				if response.Code != http.StatusBadGateway || !strings.Contains(response.Body.String(), "local extraction") {
+					t.Fatalf("invalid local extraction should fail, got %d %s", response.Code, response.Body)
+				}
+				return
+			}
 			if response.Code != 200 || response.Header().Get("X-Router-Provider") != tc.provider {
 				t.Fatalf("wanted %s, got %d %s", tc.provider, response.Code, response.Body)
 			}

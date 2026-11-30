@@ -128,11 +128,17 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 
 	private := localPrivacy(r)
 	task, validTask := parseFreeTextTask(r, rawBody)
+	if requestedModel == "router/local" && task.kind == "extract" && !validTask {
+		writeJSONError(w, http.StatusBadRequest, "extraction requires one bounded text input and valid field names")
+		return
+	}
+	privacyValues := r.Header.Values("X-Router-Privacy")
 	automatic := s.cfg.FreeCloud.Automatic && s.cfg.FreeCloud.VerifiedOnly && validTask &&
-		strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Router-Privacy")), "non-sensitive") &&
+		len(privacyValues) == 1 && strings.EqualFold(strings.TrimSpace(privacyValues[0]), "non-sensitive") &&
 		len(s.cfg.FreeCloud.TaskModels(task.kind)) > 0
 	allowFreeCloud := r.Header.Get("X-Router-Free-Cloud") == "allow" || automatic
-	useCache := !allowFreeCloud && task.kind != "extract"
+	unresolvedAlias := s.cfg.FreeCloud.VerifiedOnly && requestedModel == "router/local" && routeDec.Primary.Model == requestedModel
+	useCache := !allowFreeCloud && task.kind != "extract" && !unresolvedAlias
 	var lookupReq cache.LookupRequest
 	var lookupRes cache.LookupResult
 	if useCache {
@@ -213,6 +219,21 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	defer resp.Body.Close()
+	if !handledByFreeCloud && validTask && task.kind == "extract" && resp.StatusCode == http.StatusOK {
+		const maxExtractionResponse = 64 << 10
+		body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxExtractionResponse+1))
+		var local struct {
+			Choices []struct {
+				Message classificationMessage `json:"message"`
+			} `json:"choices"`
+		}
+		if readErr != nil || len(body) > maxExtractionResponse || json.Unmarshal(body, &local) != nil ||
+			len(local.Choices) != 1 || !task.validOutput(local.Choices[0].Message.Content) {
+			writeJSONError(w, http.StatusBadGateway, "local extraction did not return the requested JSON fields")
+			return
+		}
+		resp.Body = io.NopCloser(bytes.NewReader(body))
+	}
 	if allowFreeCloud && resp.StatusCode >= 300 && resp.StatusCode < 400 {
 		writeJSONError(w, http.StatusBadGateway, "local upstream redirect refused")
 		return
