@@ -1,7 +1,7 @@
 ---
 title: Plan - Fix: Enforce Final Routing Constraints
 ticket: local://LLRP:LLRP-Plan-Enforce-Final-Routing-Constraints-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: guarded_cloud_review
 baseBranch: main
 reviewFingerprint: 1bc670c351bd5739a15a554846c364539fc29af270946f0652bc7e1bc05ea084
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/13
 ---
 # Enforce Final Routing Constraints
 
