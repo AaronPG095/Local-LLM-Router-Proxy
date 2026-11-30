@@ -67,7 +67,8 @@
 ## Milestone 5 — Providers and Model Selection
 
 - [ ] Verify Gemini billing against the project that owns the saved key, establish a verifiable free-only control for Groq, and investigate Mistral's 402 responses.
-- [ ] Record the eligibility of every configured provider. Keep direct OpenAI and Anthropic disabled until a zero-charge route is verified.
+- [x] Record the eligibility of every configured provider. Keep direct OpenAI and Anthropic disabled until a zero-charge route is verified. [Provider eligibility](docs/FREE_PROVIDER_ELIGIBILITY.md)
+- [x] Rank pinned free classifiers and verify ordered fallback and reported zero cost.
 - [ ] Rank eligible models for classification, summarization, extraction, and bounded coding. Use quality, supported features, input size, latency, and availability. Validate output and fall back to Ollama.
 
 **Exit Criteria:** Every enabled provider passes a synthetic zero-charge call and an ineligible-account or model test. Provider quotas apply without a fixed router-wide pilot cap.

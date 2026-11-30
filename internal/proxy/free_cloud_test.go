@@ -139,3 +139,72 @@ func TestGuardedFreeClassification(t *testing.T) {
 		})
 	}
 }
+
+func TestRankedFreeClassifierFallback(t *testing.T) {
+	const first = "test/first:free"
+	const second = "test/second:free"
+	for _, tc := range []struct {
+		name, firstUsage, firstLabel string
+		firstStatus, wantCalls       int
+	}{
+		{"provider rate limit", "", "", 429, 2},
+		{"invalid label", `{"cost":0,"is_byok":false}`, "other", 200, 2},
+		{"first accepted", `{"cost":0,"is_byok":false}`, "shipping", 200, 1},
+		{"nonzero receipt stops chain", `{"cost":0.01,"is_byok":false}`, "shipping", 200, 1},
+		{"missing receipt stops chain", `{}`, "shipping", 200, 1},
+		{"upstream key stops chain", `{"cost":0,"is_byok":true}`, "shipping", 200, 1},
+		{"payment required stops chain", "", "", 402, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("OPENROUTER_API_KEY", "test-key")
+			var keys atomic.Int32
+			var calls atomic.Int32
+			cloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/key" {
+					keys.Add(1)
+					fmt.Fprint(w, `{"data":{"is_free_tier":true,"limit":0}}`)
+					return
+				}
+				var request struct {
+					Model string `json:"model"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+					t.Errorf("could not read inference payload: %v", err)
+					return
+				}
+				if calls.Add(1) == 1 {
+					if request.Model != first {
+						t.Errorf("first request selected %q", request.Model)
+					}
+					w.WriteHeader(tc.firstStatus)
+					if tc.firstStatus == 200 {
+						fmt.Fprintf(w, `{"model":%q,"choices":[{"finish_reason":"stop","message":{"content":%q}}],"usage":%s}`, first, tc.firstLabel, tc.firstUsage)
+					}
+					return
+				}
+				if request.Model != second {
+					t.Errorf("fallback request selected %q", request.Model)
+				}
+				fmt.Fprintf(w, `{"model":%q,"choices":[{"finish_reason":"stop","message":{"content":"shipping"}}],"usage":{"cost":0,"is_byok":false}}`, second)
+			}))
+			defer cloud.Close()
+			srv, _, _ := newTestServer(t, "", "", 10000)
+			srv.freeCloudURL = cloud.URL
+			srv.cfg.FreeCloud.OpenRouterClassifyModels = []string{first, second}
+			request := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+			resp, winner := srv.classifyViaOpenRouter(request, "classify", []string{"shipping", "billing"})
+			if resp != nil {
+				defer resp.Body.Close()
+			}
+			want := ""
+			if tc.wantCalls == 2 {
+				want = second
+			} else if tc.name == "first accepted" {
+				want = first
+			}
+			if winner.Model != want || (resp != nil) != (want != "") || calls.Load() != int32(tc.wantCalls) || keys.Load() != 1 {
+				t.Fatalf("winner=%q requests=%d key checks=%d", winner.Model, calls.Load(), keys.Load())
+			}
+		})
+	}
+}
