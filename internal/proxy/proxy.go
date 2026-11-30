@@ -220,14 +220,17 @@ func (s *Server) buildCacheLookupReq(
 	ns := fmt.Sprintf("%s:%s:%s", projectID, routeDec.RuleName, routeDec.Primary.Model)
 	headers := r.Header
 	semantic := routeDec.SemanticCacheAllowed
+	exactDomain := ""
 	if s.loopbackOnly(r) {
 		headers = headers.Clone()
 		headers.Del("X-Router-Semantic-Cache")
 		semantic = false
 	}
 	if s.cfg.FreeCloud.VerifiedOnly {
-		ns = "verified-free:" + ns
-		if s.blocksCloudPrimary(routeDec) {
+		exactDomain = "verified-free"
+		ns = exactDomain + ":" + ns
+		if s.blocksCloudPrimary(routeDec) || !router.IsLocalProvider(s.cfg.Providers[routeDec.Primary.Provider]) {
+			// This route may be served by the local default. Cache attribution would name the rejected primary.
 			headers.Set("X-Router-Cache", "bypass")
 		}
 	}
@@ -235,6 +238,7 @@ func (s *Server) buildCacheLookupReq(
 		APIFormat:          apiFormat,
 		TargetModel:        routeDec.Primary.Model,
 		RouteNamespace:     ns,
+		ExactKeyDomain:     exactDomain,
 		IsStream:           isStream,
 		HasTools:           hasTools,
 		RouteSemanticCache: semantic,
@@ -296,7 +300,7 @@ func (s *Server) buildCandidates(r *http.Request, dec router.Decision, budgetDec
 }
 
 func (s *Server) blocksCloudPrimary(dec router.Decision) bool {
-	return s.cfg.FreeCloud.VerifiedOnly && dec.NeverDowngrade && !router.IsLocalProvider(s.cfg.Providers[dec.Primary.Provider])
+	return s.cfg.FreeCloud.VerifiedOnly && dec.NeverDowngrade && !router.IsLocalProvider(s.cfg.Providers[dec.PrimaryBeforePrivacy.Provider])
 }
 
 func localPrivacy(r *http.Request) bool {

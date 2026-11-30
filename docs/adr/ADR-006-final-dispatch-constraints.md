@@ -10,6 +10,6 @@ These rules apply to the shared generation fallback path. Free-cloud eligibility
 
 ## Verified-free profile
 
-When `free_cloud.verified_only` is enabled, all generic generation uses the loopback dispatch boundary. The configured local default can serve a request when no selected route is eligible and the request allows downgrade. An ineligible primary with a never-downgrade decision fails closed. Semantic embedding calls are disabled in this profile. Exact cache remains available.
+When `free_cloud.verified_only` is enabled, all generic generation uses the loopback dispatch boundary. The configured local default can serve a request when no selected route is eligible and the request allows downgrade. An ineligible primary with a never-downgrade decision fails closed. Semantic embedding calls are disabled in this profile. Exact cache remains available for local primaries. Routes with an ineligible primary bypass the cache to keep a fallback result from being attributed to that primary.
 
 Explicit cloud opt-in reaches the guarded OpenRouter classifier independently of the generic handler. The verified-free profile requires a local fallback before dispatching the cloud request. The adapter keeps its fixed official endpoint, pinned free model, router credential, zero-cap and zero-price checks, and workspace prerequisite. New cloud providers require equivalent provider-specific verification before entering the verified-free route.
