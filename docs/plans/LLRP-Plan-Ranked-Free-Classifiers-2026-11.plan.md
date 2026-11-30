@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Ranked Free Classifiers
 ticket: local://LLRP:LLRP-Plan-Ranked-Free-Classifiers-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: guarded_cloud_review
 baseBranch: main
 reviewFingerprint: f46b82046d8c7d4e5cdc18589f7971c61f182f8744e52f86370076f1f59afaff
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/15
 ---
 # Ranked Free Classifiers
 
