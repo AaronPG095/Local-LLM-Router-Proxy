@@ -8,6 +8,7 @@ var openRouterFreeModel = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z
 
 type FreeCloudConfig struct {
 	OpenRouterModel string `yaml:"openrouter_model"`
+	VerifiedOnly    bool   `yaml:"verified_only"`
 }
 
 func IsOpenRouterFreeModel(model string) bool {

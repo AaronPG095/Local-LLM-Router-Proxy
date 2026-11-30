@@ -135,3 +135,102 @@ func TestFallbackLimitsAtDispatch(t *testing.T) {
 		}
 	})
 }
+
+func TestVerifiedFreeProfileBlocksGenericCloud(t *testing.T) {
+	var remoteCalls atomic.Int32
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		remoteCalls.Add(1)
+		w.WriteHeader(http.StatusPaymentRequired)
+	}))
+	defer remote.Close()
+	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"ok"},"finish_reason":"stop"}]}`)
+	}))
+	defer local.Close()
+	srv, store, _ := newTestServer(t, remote.URL, remote.URL, 10000)
+	srv.cfg.Providers["anthropic"] = config.ProviderConfig{Type: "anthropic", BaseURL: remote.URL}
+	srv.cfg.Providers["ollama"] = config.ProviderConfig{Type: "openai_compatible", BaseURL: local.URL}
+	srv.cfg.Routing.DefaultTarget = "ollama:local-model"
+	srv.cfg.Cache.L2Semantic.Enabled = true
+	srv.cache = cache.NewEngine(store, srv.cfg.Cache, cache.NewOllamaEmbedder(remote.URL, "remote"))
+	for _, tc := range []struct{ path, body string }{
+		{"/v1/chat/completions", `{"model":"gpt-4o","messages":[{"role":"user","content":"hello"}],"temperature":0}`},
+		{"/v1/responses", `{"model":"gpt-4o","input":"hello","temperature":0}`},
+		{"/v1/messages", `{"model":"claude-test","max_tokens":8,"messages":[{"role":"user","content":"hello"}],"temperature":0}`},
+		{"/v1beta/models/gemini-test:generateContent", `{"contents":[{"role":"user","parts":[{"text":"hello"}]}]}`},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			send := func(frontier, private bool) *httptest.ResponseRecorder {
+				req := httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(tc.body))
+				req.Header.Set("X-Router-Semantic-Cache", "allow")
+				req.Header.Set("X-Router-Cache", "force")
+				if frontier {
+					req.Header.Set("X-Router-Tier", "frontier")
+				}
+				if private {
+					req.Header.Set("X-Router-Privacy", "local")
+				}
+				result := httptest.NewRecorder()
+				srv.Handler().ServeHTTP(result, req)
+				return result
+			}
+			srv.cfg.FreeCloud.VerifiedOnly = true
+			for _, private := range []bool{false, true} {
+				if got := send(true, private); got.Code != http.StatusBadGateway {
+					t.Fatalf("protected cloud route should fail closed (private=%t), got %d", private, got.Code)
+				}
+			}
+			if got := send(false, false); got.Code != 200 || got.Header().Get("X-Router-Provider") != "ollama" {
+				t.Fatalf("verified-free route should use local default, got %d %v %s", got.Code, got.Header(), got.Body)
+			}
+			if got := send(false, false); got.Code != 200 || got.Header().Get("X-Router-Provider") != "ollama" {
+				t.Fatalf("repeat should still attribute the local result to Ollama, got %d %v", got.Code, got.Header())
+			}
+			if got := remoteCalls.Swap(0); got != 0 {
+				t.Fatalf("verified-free profile dispatched %d remote calls", got)
+			}
+			srv.cfg.FreeCloud.VerifiedOnly = false
+			if got := send(false, false); got.Code != http.StatusPaymentRequired {
+				t.Fatalf("ordinary mode should retain configured pass-through, got %d", got.Code)
+			}
+			remoteCalls.Store(0)
+		})
+	}
+}
+
+func TestVerifiedFreeProfilePartitionsExactCache(t *testing.T) {
+	srv, store, _ := newTestServer(t, "", "", 10000)
+	srv.cfg.Providers["ollama"] = config.ProviderConfig{Type: "openai_compatible", BaseURL: "http://127.0.0.1:1"}
+	srv.cfg.Cache.L1Exact.Enabled = true
+	srv.cache = cache.NewEngine(store, srv.cfg.Cache, nil)
+	body := []byte(`{"model":"same-model","temperature":0}`)
+	r := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+	dec := router.Decision{Primary: router.RouteTarget{Provider: "ollama", Model: "same-model"}}
+	lookup := func() cache.LookupRequest {
+		return srv.buildCacheLookupReq(r, "project", "openai_chat", dec, false, false, body)
+	}
+	ctx := context.Background()
+	write := func(value string) {
+		t.Helper()
+		if err := srv.cache.Store(ctx, cache.StoreRequest{Lookup: lookup(), ResponseBody: []byte(value)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read := func(want string) {
+		t.Helper()
+		result, err := srv.cache.Lookup(ctx, lookup())
+		if err != nil || (want == "" && result.Hit) ||
+			(want != "" && (!result.Hit || string(result.Entry.ResponseBody) != want)) {
+			t.Fatalf("expected cached %q, got %+v, err %v", want, result, err)
+		}
+	}
+
+	write("ordinary")
+	srv.cfg.FreeCloud.VerifiedOnly = true
+	read("")
+	write("verified")
+	read("verified")
+	srv.cfg.FreeCloud.VerifiedOnly = false
+	read("ordinary")
+}

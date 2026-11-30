@@ -15,12 +15,21 @@ type LookupRequest struct {
 	APIFormat          string
 	TargetModel        string
 	RouteNamespace     string
+	ExactKeyDomain     string
 	IsStream           bool
 	HasTools           bool
 	RouteSemanticCache bool
 	Headers            http.Header
 	Body               []byte
 	PromptText         string
+}
+
+func (r LookupRequest) exactKey() string {
+	key := CanonicalKey(r.APIFormat, r.TargetModel, r.IsStream, r.Body)
+	if r.ExactKeyDomain != "" {
+		return r.ExactKeyDomain + ":" + key
+	}
+	return key
 }
 
 // LookupResult represents the outcome of a cache lookup.
@@ -81,7 +90,7 @@ func (e *Engine) Lookup(ctx context.Context, req LookupRequest) (LookupResult, e
 
 	// L1 Exact Cache
 	if e.cfg.L1Exact.Enabled && IsDeterministic(req.Body, req.Headers, e.cfg.L1Exact.RequireDeterministic) {
-		key := CanonicalKey(req.APIFormat, req.TargetModel, req.IsStream, req.Body)
+		key := req.exactKey()
 		entry, err := e.store.GetCacheEntry(ctx, key, nowMs)
 		if err != nil {
 			return LookupResult{Status: "miss"}, err
@@ -176,7 +185,7 @@ func (e *Engine) Store(ctx context.Context, sr StoreRequest) error {
 		embBytes = EncodeFloat32s(vec)
 	}
 
-	key := CanonicalKey(sr.Lookup.APIFormat, sr.Lookup.TargetModel, sr.Lookup.IsStream, sr.Lookup.Body)
+	key := sr.Lookup.exactKey()
 	return e.store.PutCacheEntry(ctx, storage.CacheEntry{
 		CacheKey:            key,
 		RouteNamespace:      sr.Lookup.RouteNamespace,

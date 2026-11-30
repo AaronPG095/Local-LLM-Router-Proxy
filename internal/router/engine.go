@@ -30,6 +30,7 @@ type RouteTarget struct {
 // Decision is the output of policy evaluation.
 type Decision struct {
 	Primary              RouteTarget
+	PrimaryBeforePrivacy RouteTarget
 	Fallbacks            []RouteTarget
 	RuleName             string
 	NeverDowngrade       bool
@@ -126,6 +127,7 @@ func (e *Engine) Evaluate(rc RequestContext) Decision {
 		}
 	}
 
+	dec.PrimaryBeforePrivacy = dec.Primary
 	if localOnly {
 		dec = e.enforceLocalOnly(dec)
 	}
