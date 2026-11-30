@@ -220,10 +220,16 @@ func (s *Server) buildCacheLookupReq(
 	ns := fmt.Sprintf("%s:%s:%s", projectID, routeDec.RuleName, routeDec.Primary.Model)
 	headers := r.Header
 	semantic := routeDec.SemanticCacheAllowed
-	if localPrivacy(r) {
+	if s.loopbackOnly(r) {
 		headers = headers.Clone()
 		headers.Del("X-Router-Semantic-Cache")
 		semantic = false
+	}
+	if s.cfg.FreeCloud.VerifiedOnly {
+		ns = "verified-free:" + ns
+		if s.blocksCloudPrimary(routeDec) {
+			headers.Set("X-Router-Cache", "bypass")
+		}
 	}
 	return cache.LookupRequest{
 		APIFormat:          apiFormat,
@@ -261,6 +267,9 @@ func (s *Server) storeCacheResponse(
 }
 
 func (s *Server) buildCandidates(r *http.Request, dec router.Decision, budgetDec budget.Decision) []router.RouteTarget {
+	if s.blocksCloudPrimary(dec) {
+		return nil
+	}
 	var candidates []router.RouteTarget
 	if budgetDec.Action == "downgrade" && budgetDec.DowngradeTarget != "" {
 		if dt, ok := router.ParseTarget(budgetDec.DowngradeTarget); ok {
@@ -269,11 +278,16 @@ func (s *Server) buildCandidates(r *http.Request, dec router.Decision, budgetDec
 	}
 	candidates = append(candidates, dec.Primary)
 	candidates = append(candidates, dec.Fallbacks...)
-	if localPrivacy(r) {
+	if s.loopbackOnly(r) {
 		local := candidates[:0]
 		for _, candidate := range candidates {
 			if router.IsLocalProvider(s.cfg.Providers[candidate.Provider]) {
 				local = append(local, candidate)
+			}
+		}
+		if len(local) == 0 && s.cfg.FreeCloud.VerifiedOnly && !dec.NeverDowngrade {
+			if target, ok := router.ParseTarget(s.cfg.Routing.DefaultTarget); ok && router.IsLocalProvider(s.cfg.Providers[target.Provider]) {
+				local = append(local, target)
 			}
 		}
 		return local
@@ -281,12 +295,20 @@ func (s *Server) buildCandidates(r *http.Request, dec router.Decision, budgetDec
 	return candidates
 }
 
+func (s *Server) blocksCloudPrimary(dec router.Decision) bool {
+	return s.cfg.FreeCloud.VerifiedOnly && dec.NeverDowngrade && !router.IsLocalProvider(s.cfg.Providers[dec.Primary.Provider])
+}
+
 func localPrivacy(r *http.Request) bool {
 	return strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Router-Privacy")), "local")
 }
 
+func (s *Server) loopbackOnly(r *http.Request) bool {
+	return s.cfg.FreeCloud.VerifiedOnly || localPrivacy(r)
+}
+
 func (s *Server) upstreamClient(r *http.Request) *http.Client {
-	if localPrivacy(r) {
+	if s.loopbackOnly(r) {
 		return s.privateClient
 	}
 	return s.client

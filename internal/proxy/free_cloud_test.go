@@ -110,6 +110,7 @@ func TestGuardedFreeClassification(t *testing.T) {
 			}
 			srv.cfg.Routing.DefaultTarget = "ollama:local-model"
 			srv.cfg.FreeCloud.OpenRouterModel = model
+			srv.cfg.FreeCloud.VerifiedOnly = true
 			srv.freeCloudURL = cloud.URL
 			wantProvider := "ollama"
 			if tc.wantCloud {

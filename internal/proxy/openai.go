@@ -142,7 +142,9 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	candidates := s.buildCandidates(r, routeDec, budgetDec)
 	client := s.upstreamClient(r)
 	if allowFreeCloud {
-		candidates = s.localChatCandidates(candidates)
+		if !s.blocksCloudPrimary(routeDec) {
+			candidates = s.localChatCandidates(candidates)
+		}
 		noRedirect := *client
 		noRedirect.CheckRedirect = refuseRedirect
 		client = &noRedirect
@@ -158,7 +160,8 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 				"model": requestedModel, "temperature": 0,
 				"messages": []classificationMessage{{Role: "user", Content: instruction}},
 			})
-			if !private && !routeDec.NeverDowngrade && budgetDec.Action != "downgrade" {
+			if !private && !routeDec.NeverDowngrade && budgetDec.Action != "downgrade" &&
+				(!s.cfg.FreeCloud.VerifiedOnly || len(candidates) > 0) {
 				resp, winner = s.classifyViaOpenRouter(r, instruction, labels)
 			}
 		}

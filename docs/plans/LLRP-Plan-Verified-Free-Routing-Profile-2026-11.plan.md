@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Verified Free Routing Profile
 ticket: local://LLRP:LLRP-Plan-Verified-Free-Routing-Profile-2026-11
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 blueprint: docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md
 devTicketKey: LLRP:LLRP-Plan-Verified-Free-Routing-Profile-2026-11
 agent: Codex
+branch: feat/verified-free-routing
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-11-30
 ---
 # Verified Free Routing Profile
 
@@ -28,13 +31,13 @@ None.
 
 ## Acceptance criteria
 
-- [ ] AC1: Verified-free mode filters generic generation to loopback targets across all supported protocols and skips semantic embedding. An explicitly protected frontier request cannot silently downgrade.
-- [ ] AC2: The existing explicit OpenRouter classifier remains available and uses its provider-backed checks. Default deployments preserve existing capabilities when the profile is unset.
+- [x] AC1: Verified-free mode filters generic generation to loopback targets across all supported protocols and skips semantic embedding. An explicitly protected frontier request cannot silently downgrade. verified(test): Four protocol tests assert zero remote generation and embedding calls in verified-only mode and block protected cloud targets.
+- [x] AC2: The existing explicit OpenRouter classifier remains available and uses its provider-backed checks. Default deployments preserve existing capabilities when the profile is unset. verified(test): OpenRouter mocks pass with the profile enabled and staged Windows returned shipping from OpenRouter at cost 0; default-mode mock pass-through passed.
 
 ## Steps
 
-- [ ] Record profile boundaries and add regression tests (AC1, AC2).
-- [ ] Implement and document the profile, then run the full Go suite and Windows build (AC1, AC2).
+- [x] Record profile boundaries and add regression tests (AC1, AC2). verified(inspect): ADR-006 documents the profile and regression coverage preceded the changes.
+- [x] Implement and document the profile, then run the full Go suite and Windows build (AC1, AC2). verified(test): README and example updated; go test -v ./... and Windows build passed.
 
 ## Risks
 
@@ -51,3 +54,4 @@ Approval: “Okay, so let's extend the roadmap with everything that we want to s
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-11-30 06:08 UTC, Codex (handoff): Done: Verified-only profile implemented and staged with real zero-cost cloud and local results.; Next: Independent review, merge on passing CI, and enable profile in the existing desktop config.; Open: Provider expansion follows profile deployment.; Tree: 10 dirty file(s)

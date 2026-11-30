@@ -6,6 +6,7 @@ server:
 
 # Optional opt-in classification, with a Free-tier OpenRouter key capped at $0.
 # free_cloud:
+#   verified_only: true
 #   openrouter_model: "vendor/model:free"
 
 providers:
