@@ -135,7 +135,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	privacyValues := r.Header.Values("X-Router-Privacy")
 	automatic := s.cfg.FreeCloud.Automatic && s.cfg.FreeCloud.VerifiedOnly && validTask &&
 		len(privacyValues) == 1 && strings.EqualFold(strings.TrimSpace(privacyValues[0]), "non-sensitive") &&
-		len(s.cfg.FreeCloud.TaskModels(task.kind)) > 0
+		s.cfg.FreeCloud.HasTaskModel(task.kind)
 	allowFreeCloud := r.Header.Get("X-Router-Free-Cloud") == "allow" || automatic
 	unresolvedAlias := s.cfg.FreeCloud.VerifiedOnly && requestedModel == "router/local" && routeDec.Primary.Model == requestedModel
 	useCache := !allowFreeCloud && task.kind != "extract" && !unresolvedAlias

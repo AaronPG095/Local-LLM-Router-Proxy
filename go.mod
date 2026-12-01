@@ -3,6 +3,7 @@ module github.com/AaronPG095/Local-LLM-Router-Proxy
 go 1.27.4
 
 require (
+	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sys v0.49.0
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.63.0

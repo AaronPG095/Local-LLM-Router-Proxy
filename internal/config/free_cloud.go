@@ -1,8 +1,13 @@
 package config
 
-import "regexp"
+import (
+	"fmt"
+	"regexp"
+)
 
 const openRouterKeyEnv = "OPENROUTER_API_KEY"
+const geminiKeyEnv = "GEMINI_API_KEY"
+const geminiOAuthCredential = "GEMINI_READONLY_OAUTH"
 
 var openRouterFreeModel = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*:free$`)
 
@@ -12,6 +17,23 @@ type FreeCloudConfig struct {
 	VerifiedOnly             bool                `yaml:"verified_only"`
 	Automatic                bool                `yaml:"automatic"`
 	OpenRouterTaskModels     map[string][]string `yaml:"openrouter_task_models"`
+	GeminiProject            string              `yaml:"gemini_project"`
+}
+
+var googleProjectID = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
+
+func (c FreeCloudConfig) validateGemini() error {
+	if c.GeminiProject == "" {
+		return nil
+	}
+	if !c.VerifiedOnly || !googleProjectID.MatchString(c.GeminiProject) {
+		return fmt.Errorf("guarded Gemini requires verified_only and a valid gemini_project ID")
+	}
+	return nil
+}
+
+func (c FreeCloudConfig) HasTaskModel(task string) bool {
+	return (task == "classify" && c.GeminiProject != "") || len(c.TaskModels(task)) > 0
 }
 
 func (c FreeCloudConfig) TaskModels(task string) []string {
@@ -40,4 +62,12 @@ func IsOpenRouterFreeModel(model string) bool {
 
 func (c *Config) ResolveOpenRouterKey() string {
 	return c.resolveKey(openRouterKeyEnv)
+}
+
+func (c *Config) ResolveGeminiFreeKey() string {
+	return c.resolveKey(geminiKeyEnv)
+}
+
+func (c *Config) GeminiReadOnlyOAuth() string {
+	return c.desktopKeys[geminiOAuthCredential]
 }

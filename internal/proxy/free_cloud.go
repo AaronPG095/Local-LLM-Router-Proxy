@@ -129,9 +129,32 @@ func (t freeTextTask) validOutput(output string) bool {
 }
 
 func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask) (*http.Response, router.RouteTarget) {
+	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
+	defer cancel()
+	client := *s.client
+	client.CheckRedirect = refuseRedirect
+	if task.kind == "classify" && s.geminiFree != nil {
+		if ok, _ := s.tracker.ReserveAttempt("gemini", s.cfg.Providers["gemini"]); ok {
+			attempt, stop := context.WithTimeout(ctx, 7*time.Second)
+			resp, tryNext, status, retryAfter := s.geminiFree.classifyWithStatus(attempt, &client, s.cfg.ResolveGeminiFreeKey(), task)
+			stop()
+			if status == http.StatusTooManyRequests || status == 529 {
+				s.tracker.MarkCooldown("gemini", retryAfter, time.Now().UTC())
+			}
+			if resp != nil {
+				return resp, router.RouteTarget{Provider: "gemini", Model: geminiFreeModel}
+			}
+			if !tryNext || ctx.Err() != nil {
+				return nil, router.RouteTarget{}
+			}
+		}
+	}
 	models := s.cfg.FreeCloud.TaskModels(task.kind)
 	key := s.cfg.ResolveOpenRouterKey()
 	if len(models) == 0 || key == "" {
+		return nil, router.RouteTarget{}
+	}
+	if ok, _ := s.tracker.ReserveAttempt("openrouter", s.cfg.Providers["openrouter"]); !ok {
 		return nil, router.RouteTarget{}
 	}
 	for _, model := range models {
@@ -140,10 +163,6 @@ func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask) (*http.Resp
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
-	defer cancel()
-	client := *s.client
-	client.CheckRedirect = refuseRedirect
 	var account struct {
 		Data struct {
 			Free  bool            `json:"is_free_tier"`
@@ -251,17 +270,27 @@ func readOpenRouterJSON(ctx context.Context, client *http.Client, endpoint, key 
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	return readCloudJSON(client, req, result)
+}
+
+func readCloudJSON(client *http.Client, req *http.Request, result any) (int, bool) {
+	status, _, ok := readCloudJSONWithRetry(client, req, result)
+	return status, ok
+}
+
+func readCloudJSONWithRetry(client *http.Client, req *http.Request, result any) (int, string, bool) {
 	resp, err := client.Do(req)
 	if err != nil {
-		return 0, false
+		return 0, "", false
 	}
 	defer resp.Body.Close()
+	retryAfter := resp.Header.Get("Retry-After")
 	if resp.StatusCode != http.StatusOK {
-		return resp.StatusCode, false
+		return resp.StatusCode, retryAfter, false
 	}
 	const maxResponseBytes = 64 << 10
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
-	return resp.StatusCode, err == nil && len(data) <= maxResponseBytes && json.Unmarshal(data, result) == nil
+	return resp.StatusCode, retryAfter, err == nil && len(data) <= maxResponseBytes && json.Unmarshal(data, result) == nil
 }
 
 func refuseRedirect(*http.Request, []*http.Request) error {
