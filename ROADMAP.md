@@ -96,6 +96,6 @@
 - [x] **M8.1:** Unlock user-attested no-billing free providers (`gemini_no_billing_attested`, `attested_providers` for Groq) with `ADR-008` guardrails.
 - [x] **M8.2:** Passive health-weighted free-model re-ranking using `ProviderTracker` cooldown/failure stats.
 - [x] **M8.3:** Windows user-logon startup persistence (`scripts/install-startup.ps1`).
-- [ ] **M8.4:** Lightweight public-repo GitHub Actions CI (`.github/workflows/ci.yml`).
+- [x] **M8.4:** Lightweight public-repo GitHub Actions CI (`.github/workflows/ci.yml`).
 
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)
