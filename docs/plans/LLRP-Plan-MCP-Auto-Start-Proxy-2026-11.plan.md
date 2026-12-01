@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: MCP-Auto-Start-Proxy
 ticket: local://LLRP:LLRP-Plan-MCP-Auto-Start-Proxy-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 

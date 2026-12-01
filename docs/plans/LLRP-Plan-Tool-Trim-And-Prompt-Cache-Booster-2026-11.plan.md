@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Tool-Trim-And-Prompt-Cache-Booster
 ticket: local://LLRP:LLRP-Plan-Tool-Trim-And-Prompt-Cache-Booster-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 

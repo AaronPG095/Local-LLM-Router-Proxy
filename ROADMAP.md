@@ -76,8 +76,8 @@
 
 ## Milestone 6 — Client Integration
 
-- [ ] Verify cloud opt-in, privacy, and fallback through MCP in fresh Codex and Antigravity sessions.
-- [ ] Exercise native proxy mode where needed. Add model discovery, token counting, streaming features, or WebSockets where the real client requires them.
+- [x] Verify cloud opt-in, privacy, and fallback through MCP in fresh Codex and Antigravity sessions. ([Client Matrix](docs/CLIENT_MATRIX.md))
+- [x] Exercise native proxy mode where needed. Add model discovery, token counting, streaming features, or WebSockets where the real client requires them. ([Client Matrix](docs/CLIENT_MATRIX.md))
 
 **Exit Criteria:** A client matrix records verified MCP and native protocol support. Native subscription sign-ins continue to work.
 
@@ -85,7 +85,7 @@
 
 - [x] Benchmark approved real providers with synthetic tasks. Measure accuracy, latency, rate limits, and fallback frequency.
 - [x] Report route skip reasons and the model that produced each result, including on cache hits.
-- [ ] Reconcile older workflow plans against their merged PRs and execution evidence.
+- [x] Reconcile older workflow plans against their merged PRs and execution evidence.
 
 **Exit Criteria:** Real-provider measurements and telemetry explain the selected model, fallback, and zero-charge path. Older plans reflect their verified status.
 

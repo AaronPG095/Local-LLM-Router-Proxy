@@ -30,6 +30,7 @@ Run setup again to rotate one key. Press Enter at every other prompt to keep tho
 - Cache invalidation: `DELETE http://127.0.0.1:8787/cache` (optional `?namespace=...`)
 - Cache control headers: `X-Router-Cache: bypass | force`, `X-Router-Semantic-Cache: allow`
 - Universal Antigravity MCP + Codex/Claude/Gemini CLI setup: [docs/WORKFLOW_INTEGRATION.md](./docs/WORKFLOW_INTEGRATION.md)
+- Verified client matrix & live benchmark results: [docs/CLIENT_MATRIX.md](./docs/CLIENT_MATRIX.md)
 
 ## Free cloud classification
 

@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Route-Attribution-And-Bounded-Coding
 ticket: local://LLRP:LLRP-Plan-Route-Attribution-And-Bounded-Coding-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
