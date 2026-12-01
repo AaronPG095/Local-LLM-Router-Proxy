@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roll Out Proactive Planning Offer
 ticket: local://LLRP:LLRP-Plan-Roll-Out-Proactive-Planning-Offer-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -18,6 +18,7 @@ reviewVerdict: pass
 reviewSession: 01a2329e-a789-79d0-852c-2a08bd212fd9
 baseBranch: main
 reviewFingerprint: f581502946b1e69eb961e2c198c398dd4aa40c7c267fd196ac39cf7c54bb008c
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/18
 ---
 
 # Roll Out Proactive Planning Offer
