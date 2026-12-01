@@ -47,7 +47,13 @@ func boolPtr(b bool) *bool { return &b }
 func main() {
 	live := flag.Bool("live", false, "run synthetic benchmark against a live proxy")
 	liveURL := flag.String("url", "http://127.0.0.1:8787", "base URL for -live benchmark")
+	probe := flag.Bool("probe-providers", false, "probe each configured free provider individually")
+	cfgPath := flag.String("config", "router.config.yaml", "config file path for -probe-providers")
 	flag.Parse()
+	if *probe {
+		runProviderProbe(*cfgPath)
+		return
+	}
 	if *live {
 		runLiveBench(*liveURL)
 		return
@@ -384,5 +390,109 @@ func runLiveBench(baseURL string) {
 			resp.Header.Get("X-Router-Skip-Reasons"),
 			lat,
 		)
+	}
+}
+
+func runProviderProbe(configPath string) {
+	cfg, err := config.Load(configPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "load config %s: %v\n", configPath, err)
+		os.Exit(1)
+	}
+	_ = cfg.LoadCredentials(os.Getenv("LLM_ROUTER_CREDENTIAL_STORE"))
+
+	fmt.Println("# Local LLM Router Proxy — Multi-Provider Free Probe")
+	fmt.Println()
+	fmt.Println("| Provider | Model | Status | Latency | Detail |")
+	fmt.Println("| :--- | :--- | ---: | ---: | :--- |")
+
+	client := &http.Client{Timeout: 12 * time.Second}
+	probeOpenAI := func(name, baseURL, key, model string) {
+		if key == "" {
+			fmt.Printf("| %s | %s | - | 0ms | missing key |\n", name, model)
+			return
+		}
+		payload, _ := json.Marshal(map[string]any{
+			"model":       model,
+			"messages":    []map[string]string{{"role": "user", "content": "Reply with only the word OK."}},
+			"temperature": 0,
+			"max_tokens":  16,
+		})
+		req, _ := http.NewRequest(http.MethodPost, strings.TrimRight(baseURL, "/")+"/chat/completions", bytes.NewReader(payload))
+		req.Header.Set("Authorization", "Bearer "+key)
+		req.Header.Set("Content-Type", "application/json")
+		start := time.Now()
+		resp, err := client.Do(req)
+		lat := time.Since(start).Milliseconds()
+		if err != nil {
+			fmt.Printf("| %s | %s | ERR | %dms | %s |\n", name, model, lat, err.Error())
+			return
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
+		detail := "ok"
+		if resp.StatusCode != http.StatusOK {
+			detail = strings.ReplaceAll(strings.TrimSpace(string(body)), "|", "/")
+			detail = strings.ReplaceAll(detail, "\n", " ")
+		}
+		fmt.Printf("| %s | %s | %d | %dms | %s |\n", name, model, resp.StatusCode, lat, detail)
+	}
+
+	for _, p := range cfg.FreeCloud.AttestedProviders {
+		model := ""
+		if len(p.Models) > 0 {
+			model = p.Models[0]
+		}
+		probeOpenAI(p.Name, p.BaseURL, cfg.ResolveProviderKey(p.APIKeyEnv), model)
+	}
+
+	if cfg.FreeCloud.GeminiNoBillingAttested {
+		model := "gemini-3.1-flash-lite"
+		if len(cfg.FreeCloud.GeminiModels) > 0 {
+			model = cfg.FreeCloud.GeminiModels[0]
+		}
+		key := cfg.ResolveGeminiFreeKey()
+		if key == "" {
+			fmt.Printf("| gemini | %s | - | 0ms | missing key |\n", model)
+		} else {
+			payload, _ := json.Marshal(map[string]any{
+				"contents":         []any{map[string]any{"role": "user", "parts": []map[string]string{{"text": "Reply with only the word OK."}}}},
+				"generationConfig": map[string]any{"temperature": 0, "maxOutputTokens": 16},
+			})
+			req, _ := http.NewRequest(http.MethodPost, "https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent", bytes.NewReader(payload))
+			req.Header.Set("x-goog-api-key", key)
+			req.Header.Set("Content-Type", "application/json")
+			start := time.Now()
+			resp, err := client.Do(req)
+			lat := time.Since(start).Milliseconds()
+			if err != nil {
+				fmt.Printf("| gemini | %s | ERR | %dms | %s |\n", model, lat, err.Error())
+			} else {
+				body, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
+				_ = resp.Body.Close()
+				detail := "ok"
+				if resp.StatusCode != http.StatusOK {
+					detail = strings.ReplaceAll(strings.TrimSpace(string(body)), "|", "/")
+					detail = strings.ReplaceAll(detail, "\n", " ")
+				}
+				fmt.Printf("| gemini | %s | %d | %dms | %s |\n", model, resp.StatusCode, lat, detail)
+			}
+		}
+	}
+
+	if models := cfg.FreeCloud.ClassifyModels(); len(models) > 0 {
+		probeOpenAI("openrouter", "https://openrouter.ai/api/v1", cfg.ResolveOpenRouterKey(), models[0])
+	}
+
+	if ol, ok := cfg.Providers["ollama"]; ok && ol.BaseURL != "" {
+		start := time.Now()
+		resp, err := client.Get(strings.TrimRight(ol.BaseURL, "/") + "/models")
+		lat := time.Since(start).Milliseconds()
+		if err != nil {
+			fmt.Printf("| ollama | local | ERR | %dms | %s |\n", lat, err.Error())
+		} else {
+			_ = resp.Body.Close()
+			fmt.Printf("| ollama | local | %d | %dms | ok |\n", resp.StatusCode, lat)
+		}
 	}
 }
