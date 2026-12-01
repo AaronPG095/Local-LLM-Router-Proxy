@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Bench-Probe-Providers
 ticket: local://LLRP:LLRP-Plan-Bench-Probe-Providers-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Bench-Probe-Providers-2026-12
 agent: Gemini
+branch: feat/bench-probe-providers
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # Bench-Probe-Providers
 
@@ -28,13 +31,13 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `bench/main.go` supports `-probe-providers` and `-config` (default `router.config.yaml`), loads DPAPI credentials (ignoring missing store), and probes attested providers, Gemini Direct, OpenRouter `:free`, and Ollama with a 12s timeout without printing secrets.
-- [ ] AC2: `ROADMAP.md` M9.2 is checked off, and `go vet ./...` + `go test ./...` pass.
+- [x] AC1: `bench/main.go` supports `-probe-providers` and `-config` (default `router.config.yaml`), loads DPAPI credentials (ignoring missing store), and probes attested providers, Gemini Direct, OpenRouter `:free`, and Ollama with a 12s timeout without printing secrets. verified: bench/main.go supports -probe-providers and -config, loads DPAPI credentials, and probes all configured free providers without printing secrets
+- [x] AC2: `ROADMAP.md` M9.2 is checked off, and `go vet ./...` + `go test ./...` pass. verified: ROADMAP.md M9.2 checked off; go vet ./... and go test ./... pass
 
 ## Steps
 
-- [ ] Add `-probe-providers`, `-config`, and `runProviderProbe` to `bench/main.go` (AC1)
-- [ ] Check off M9.2 in `ROADMAP.md` and run `go vet ./...` + `go test ./...` (AC2)
+- [x] Add `-probe-providers`, `-config`, and `runProviderProbe` to `bench/main.go` (AC1)
+- [x] Check off M9.2 in `ROADMAP.md` and run `go vet ./...` + `go test ./...` (AC2)
 
 ## Risks
 

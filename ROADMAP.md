@@ -103,7 +103,7 @@
 ## Milestone 9 — Multi-Provider Free Pool Expansion & Live Activation
 
 - [x] **M9.1:** Activate local **Gemini Direct** + **Groq** and add **NVIDIA NIM** (`NVIDIA_API_KEY`), **SambaNova** (`SAMBANOVA_API_KEY`), and **Cloudflare Workers AI** (`CLOUDFLARE_API_TOKEN`) to `setup-credentials.ps1`, `router.config.example.yaml`, and `docs/FREE_PROVIDER_ELIGIBILITY.md`.
-- [ ] **M9.2:** Expand `bench -live` to probe all configured free providers and output a unified latency/status/fallback report.
+- [x] **M9.2:** Expand `bench -live` to probe all configured free providers and output a unified latency/status/fallback report.
 
 ## Milestone 10 — `router/free` Virtual Pool for General & Streaming Traffic
 
