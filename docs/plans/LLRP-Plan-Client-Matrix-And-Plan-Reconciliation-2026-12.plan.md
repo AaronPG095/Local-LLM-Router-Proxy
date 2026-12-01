@@ -1,0 +1,57 @@
+---
+title: Plan - Feature: Client-Matrix-And-Plan-Reconciliation
+ticket: local://LLRP:LLRP-Plan-Client-Matrix-And-Plan-Reconciliation-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+devTicketKey: LLRP:LLRP-Plan-Client-Matrix-And-Plan-Reconciliation-2026-12
+agent: Gemini
+---
+# Client-Matrix-And-Plan-Reconciliation
+
+## Summary
+
+Document verified MCP and native protocol client integration in `docs/CLIENT_MATRIX.md`, link it from `README.md`, reconcile older `docs/plans/` files against merged PRs, and update `ROADMAP.md` Milestones 6 and 7.
+
+## Context
+
+- `ROADMAP.md` Milestones 6 & 7 track client integration verification, live synthetic benchmarking (`go run ./bench -live` just passed with 4/4 `200 OK` on `openrouter` `nvidia/nemotron-3.5-super-vl:free`), and reconciling older workflow plans against merged PRs.
+- `README.md` links to architecture and workflow docs; adding `docs/CLIENT_MATRIX.md` gives users a single reference for Antigravity IDE, Codex CLI, Claude Code, and Gemini CLI.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `docs/CLIENT_MATRIX.md` exists, documents Antigravity IDE, Codex CLI, Claude Code, and Gemini CLI, includes the observed `go run ./bench -live` table, and is linked from `README.md`.
+- [ ] AC2: Older `docs/plans/LLRP-Plan-*.plan.md` files whose PRs are already merged into `main` have their status/notes reconciled without deleting existing checkboxes.
+- [ ] AC3: `ROADMAP.md` Milestones 6 & 7 checkboxes accurately reflect the verified state, and `go test ./...` passes.
+
+## Steps
+
+- [ ] Create `docs/CLIENT_MATRIX.md` with verified MCP + native protocol support, privacy/fallback guarantees, and live `-live` benchmark results (AC1)
+- [ ] Link `docs/CLIENT_MATRIX.md` from `README.md` (AC1)
+- [ ] Reconcile older `docs/plans/LLRP-Plan-*.plan.md` files against `gh pr list --state merged --limit 30` (AC2)
+- [ ] Update `ROADMAP.md` Milestones 6 & 7 checkboxes and verify `go test ./...` passes (AC3)
+
+## Risks
+
+- Reconciling older plans could accidentally delete checkboxes; mitigate by only updating frontmatter `status:` and `## Notes` / `## Progress log` while preserving all existing checkboxes.
+
+## Out of scope
+
+- Implementing `codex_exec` MCP tool (covered in the next separate PR).
+- Modifying Go proxy routing or provider code.
+
+## Notes
+
+User approval: "Do all as per your recommendation."
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
