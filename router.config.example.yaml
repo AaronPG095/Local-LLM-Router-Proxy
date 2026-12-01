@@ -141,3 +141,31 @@ telemetry:
   sqlite_path: "./data/router.db"
   jsonl_path: "./data/telemetry.jsonl"
   otlp_endpoint: ""
+
+# Optional user-attested no-billing free cloud pool (ADR-008):
+# free_cloud:
+#   verified_only: true
+#   automatic: true
+#   gemini_no_billing_attested: true
+#   gemini_models: ["gemini-3.1-flash-lite"]
+#   attested_providers:
+#     - name: "groq"
+#       base_url: "https://api.groq.com/openai/v1"
+#       api_key_env: "GROQ_API_KEY"
+#       no_billing_attested: true
+#       models: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+#     - name: "nvidia"
+#       base_url: "https://integrate.api.nvidia.com/v1"
+#       api_key_env: "NVIDIA_API_KEY"
+#       no_billing_attested: true
+#       models: ["meta/llama-3.3-70b-instruct"]
+#     - name: "sambanova"
+#       base_url: "https://api.sambanova.ai/v1"
+#       api_key_env: "SAMBANOVA_API_KEY"
+#       no_billing_attested: true
+#       models: ["Meta-Llama-3.3-70B-Instruct"]
+#     - name: "cloudflare"
+#       base_url: "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1"
+#       api_key_env: "CLOUDFLARE_API_TOKEN"
+#       no_billing_attested: true
+#       models: ["@cf/meta/llama-3.1-8b-instruct"]

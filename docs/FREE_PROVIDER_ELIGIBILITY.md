@@ -10,6 +10,10 @@ The desktop router uses the verified-free profile by default. Separate API gener
 | Mistral | Codestral and Mistral Small returned HTTP 402 with pay-as-you-go off. Current Free mode includes Vibe and Studio usage. Direct API access requires billing activation and pay-as-you-go. [Mistral usage and limits](https://docs.mistral.ai/admin/billing-usage/usage-limits/) |
 | OpenAI | Direct API is eligible only if the exact organization has a verified promotional grant and cannot charge when the grant is exhausted. Confirm in Credit grants without adding an API payment method or enabling recharge. Current project spending limits are insufficient on their own because enforcement can lag. [API credit eligibility](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions) · [Project limits](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform) |
 | Anthropic | Direct API remains ineligible until Console shows a grant that can run without top-ups or another billing path. Claude subscription usage is separate. [Claude billing](https://support.claude.com/en/articles/9876003-why-is-claude-api-usage-billed-separately-from-my-paid-claude-plan) |
+| NVIDIA NIM | Permanently free prototyping tier (~40 RPM, no credit card required) via `https://integrate.api.nvidia.com/v1` when attested in `attested_providers` (`NVIDIA_API_KEY`). |
+| SambaNova Cloud | Permanent Free Tier when no payment method is linked (~200K TPD / ~20 RPD) via `https://api.sambanova.ai/v1` when attested in `attested_providers` (`SAMBANOVA_API_KEY`). |
+| Cloudflare Workers AI | Permanent 10,000 neurons/day free tier (no credit card required) via `https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1` when attested in `attested_providers` (`CLOUDFLARE_API_TOKEN`). |
+| Cerebras | **Excluded:** Discontinued its permanent free tier; now requires a credit card for a 30-day $5 trial. |
 | Ollama | The desktop uses the dedicated loopback process started with cloud disabled. It serves ordinary traffic and local fallback. |
 
 ## Initial classification order
