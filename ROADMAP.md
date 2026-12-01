@@ -98,4 +98,26 @@
 - [x] **M8.3:** Windows user-logon startup persistence (`scripts/install-startup.ps1`).
 - [x] **M8.4:** Lightweight public-repo GitHub Actions CI (`.github/workflows/ci.yml`).
 
+---
+
+## Milestone 9 — Multi-Provider Free Pool Expansion & Live Activation
+
+- [ ] **M9.1:** Activate local **Gemini Direct** + **Groq** and add **Cerebras** (`CEREBRAS_API_KEY`), **NVIDIA NIM** (`NVIDIA_API_KEY`), and **SambaNova** (`SAMBANOVA_API_KEY`) to `setup-keys`, `router.config.example.yaml`, and `docs/FREE_PROVIDER_ELIGIBILITY.md`.
+- [ ] **M9.2:** Expand `bench -live` to probe all configured free providers and output a unified latency/status/fallback report.
+
+## Milestone 10 — `router/free` Virtual Pool for General & Streaming Traffic
+
+- [ ] **M10.1:** Add a `router/free` virtual target across `/v1/chat/completions`, `/v1/responses`, and `/v1/messages` (including SSE streaming and prompts >8 KB).
+- [ ] **M10.2:** Pre-first-byte `429` failover across `Cerebras -> Groq -> NVIDIA NIM -> Gemini Direct -> OpenRouter :free -> Ollama`.
+
+## Milestone 11 — Token-Aware Quota Manager (TPM/TPD + Rate-Limit Headers)
+
+- [ ] **M11.1:** Track TPM/TPD in `ProviderTracker` and parse upstream `x-ratelimit-remaining-tokens` / `x-ratelimit-reset-tokens` headers for proactive failover before `429`.
+- [ ] **M11.2:** Expose per-provider free-pool headroom and `% tokens served at $0` in `/metrics/summary`.
+
+## Milestone 12 — Context- & Capability-Aware Auto-Routing + CLI Telemetry Report
+
+- [ ] **M12.1:** Auto-route by context size and task strength (`>32K` -> Gemini Direct; fast short tasks -> Cerebras/Groq; heavy coding -> Cerebras 120B / NVIDIA NIM; private/offline -> Ollama).
+- [ ] **M12.2:** Add `llm-router stats` CLI summary from SQLite telemetry (top tasks, cache hit rate, provider failure rates, estimated `$` saved).
+
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)
