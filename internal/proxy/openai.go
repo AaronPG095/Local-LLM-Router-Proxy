@@ -302,6 +302,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	baselineCost, savedCost, savedTokens := s.computeSavings("openai", requestedModel, winner.Provider, winner.Model, usage.PromptTokens, usage.CompletionTokens, usage.PromptTokensDetails.CachedTokens, cost)
 
 	_ = s.guard.Record(r.Context(), projectID, sessionID, usage.PromptTokens+usage.CompletionTokens, cost)
+	s.tracker.RecordTokenUsage(winner.Provider, int(usage.PromptTokens+usage.CompletionTokens), time.Now().UTC())
 	_ = s.recorder.Record(r.Context(), storage.RequestLog{
 		TsUTC:            start.UTC().UnixMilli(),
 		ProjectID:        projectID,

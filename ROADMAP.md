@@ -113,8 +113,8 @@
 
 ## Milestone 11 — Token-Aware Quota Manager (TPM/TPD + Rate-Limit Headers)
 
-- [ ] **M11.1:** Track TPM/TPD in `ProviderTracker` and parse upstream `x-ratelimit-remaining-tokens` / `x-ratelimit-reset-tokens` headers for proactive failover before `429`.
-- [ ] **M11.2:** Expose per-provider free-pool headroom and `% tokens served at $0` in `/metrics/summary`.
+- [x] **M11.1:** Track TPM/TPD in `ProviderTracker` and parse upstream `x-ratelimit-remaining-tokens` / `x-ratelimit-reset-tokens` headers for proactive failover before `429`.
+- [x] **M11.2:** Expose per-provider free-pool headroom and `% tokens served at $0` in `/metrics/summary`.
 
 ## Milestone 12 — Context- & Capability-Aware Auto-Routing + CLI Telemetry Report
 
