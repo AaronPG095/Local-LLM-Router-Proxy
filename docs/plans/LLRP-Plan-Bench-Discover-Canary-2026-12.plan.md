@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Bench-Discover-Canary
 ticket: local://LLRP:LLRP-Plan-Bench-Discover-Canary-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Bench-Discover-Canary-2026-12
 agent: Gemini
+branch: feat/bench-discover-canary
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # Bench-Discover-Canary
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `bench/discover.go` implements `isNonChatModel`, `classifyModelTier`, `evaluateCanaryResponse`, and `runDiscover` wired to `-discover` in `bench/main.go`.
-- [ ] AC2: `bench/discover_test.go` tests non-chat filtering, Tier A/B classification, and 3-prompt canary evaluation.
-- [ ] AC3: `ROADMAP.md` M10.2 is checked off, and `go vet ./...` + `go test ./...` pass.
+- [x] AC1: `bench/discover.go` implements `isNonChatModel`, `classifyModelTier`, `evaluateCanaryResponse`, and `runDiscover` wired to `-discover` in `bench/main.go`. verified: bench/discover.go implements isNonChatModel, classifyModelTier, evaluateCanaryResponse, and runDiscover wired to -discover in bench/main.go
+- [x] AC2: `bench/discover_test.go` tests non-chat filtering, Tier A/B classification, and 3-prompt canary evaluation. verified: bench/discover_test.go tests non-chat filtering, Tier A/B classification, and 3-prompt canary evaluation
+- [x] AC3: `ROADMAP.md` M10.2 is checked off, and `go vet ./...` + `go test ./...` pass. verified: ROADMAP.md M10.2 checked off; go vet ./... and go test ./... pass
 
 ## Steps
 
-- [ ] Create `bench/discover.go` and wire `-discover` in `bench/main.go` (AC1)
-- [ ] Create `bench/discover_test.go` (AC2)
-- [ ] Check off M10.2 in `ROADMAP.md` and run `go vet ./...` + `go test ./...` (AC3)
+- [x] Create `bench/discover.go` and wire `-discover` in `bench/main.go` (AC1)
+- [x] Create `bench/discover_test.go` (AC2)
+- [x] Check off M10.2 in `ROADMAP.md` and run `go vet ./...` + `go test ./...` (AC3)
 
 ## Risks
 

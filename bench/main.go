@@ -48,8 +48,13 @@ func main() {
 	live := flag.Bool("live", false, "run synthetic benchmark against a live proxy")
 	liveURL := flag.String("url", "http://127.0.0.1:8787", "base URL for -live benchmark")
 	probe := flag.Bool("probe-providers", false, "probe each configured free provider individually")
-	cfgPath := flag.String("config", "router.config.yaml", "config file path for -probe-providers")
+	discover := flag.Bool("discover", false, "discover live chat models and run 3-prompt quality canary")
+	cfgPath := flag.String("config", "router.config.yaml", "config file path for -probe-providers/-discover")
 	flag.Parse()
+	if *discover {
+		runDiscover(*cfgPath)
+		return
+	}
 	if *probe {
 		runProviderProbe(*cfgPath)
 		return
