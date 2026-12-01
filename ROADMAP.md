@@ -105,10 +105,11 @@
 - [x] **M9.1:** Activate local **Gemini Direct** + **Groq** and add **NVIDIA NIM** (`NVIDIA_API_KEY`), **SambaNova** (`SAMBANOVA_API_KEY`), and **Cloudflare Workers AI** (`CLOUDFLARE_API_TOKEN`) to `setup-credentials.ps1`, `router.config.example.yaml`, and `docs/FREE_PROVIDER_ELIGIBILITY.md`.
 - [x] **M9.2:** Expand `bench -live` to probe all configured free providers and output a unified latency/status/fallback report.
 
-## Milestone 10 — `router/free` Virtual Pool for General & Streaming Traffic
+## Milestone 10 — `router/free` Virtual Pool, Model Intelligence & Reusable Onboarding
 
-- [ ] **M10.1:** Add a `router/free` virtual target across `/v1/chat/completions`, `/v1/responses`, and `/v1/messages` (including SSE streaming and prompts >8 KB).
-- [ ] **M10.2:** Pre-first-byte `429` failover across `NVIDIA NIM -> Groq -> Gemini Direct -> SambaNova -> Cloudflare -> OpenRouter :free -> Ollama`.
+- [x] **M10.1:** Runtime self-healing quarantine (`404`/`410` 24h model quarantine, `402` `billing_blocked` provider quarantine) + `router/free` & `router/free-fast` virtual streaming pool across `AttestedProviders` + Ollama fallback.
+- [ ] **M10.2:** Live model discovery & 3-prompt quality canary (`bench -discover`) with non-chat model filtering and Tier A/B ranking.
+- [ ] **M10.3:** Streamlined 1-command provider onboarding (`setup-credentials.ps1 -KeyName`, `scripts/add-provider.ps1`, and `docs/PROVIDER_ONBOARDING_PLAYBOOK.md`).
 
 ## Milestone 11 — Token-Aware Quota Manager (TPM/TPD + Rate-Limit Headers)
 
