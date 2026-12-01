@@ -102,13 +102,13 @@
 
 ## Milestone 9 — Multi-Provider Free Pool Expansion & Live Activation
 
-- [ ] **M9.1:** Activate local **Gemini Direct** + **Groq** and add **Cerebras** (`CEREBRAS_API_KEY`), **NVIDIA NIM** (`NVIDIA_API_KEY`), and **SambaNova** (`SAMBANOVA_API_KEY`) to `setup-keys`, `router.config.example.yaml`, and `docs/FREE_PROVIDER_ELIGIBILITY.md`.
+- [x] **M9.1:** Activate local **Gemini Direct** + **Groq** and add **NVIDIA NIM** (`NVIDIA_API_KEY`), **SambaNova** (`SAMBANOVA_API_KEY`), and **Cloudflare Workers AI** (`CLOUDFLARE_API_TOKEN`) to `setup-credentials.ps1`, `router.config.example.yaml`, and `docs/FREE_PROVIDER_ELIGIBILITY.md`.
 - [ ] **M9.2:** Expand `bench -live` to probe all configured free providers and output a unified latency/status/fallback report.
 
 ## Milestone 10 — `router/free` Virtual Pool for General & Streaming Traffic
 
 - [ ] **M10.1:** Add a `router/free` virtual target across `/v1/chat/completions`, `/v1/responses`, and `/v1/messages` (including SSE streaming and prompts >8 KB).
-- [ ] **M10.2:** Pre-first-byte `429` failover across `Cerebras -> Groq -> NVIDIA NIM -> Gemini Direct -> OpenRouter :free -> Ollama`.
+- [ ] **M10.2:** Pre-first-byte `429` failover across `NVIDIA NIM -> Groq -> Gemini Direct -> SambaNova -> Cloudflare -> OpenRouter :free -> Ollama`.
 
 ## Milestone 11 — Token-Aware Quota Manager (TPM/TPD + Rate-Limit Headers)
 
@@ -117,7 +117,7 @@
 
 ## Milestone 12 — Context- & Capability-Aware Auto-Routing + CLI Telemetry Report
 
-- [ ] **M12.1:** Auto-route by context size and task strength (`>32K` -> Gemini Direct; fast short tasks -> Cerebras/Groq; heavy coding -> Cerebras 120B / NVIDIA NIM; private/offline -> Ollama).
+- [ ] **M12.1:** Auto-route by context size and task strength (`>32K` -> Gemini Direct; fast short tasks -> Groq / NVIDIA NIM; heavy coding -> NVIDIA NIM / SambaNova; private/offline -> Ollama).
 - [ ] **M12.2:** Add `llm-router stats` CLI summary from SQLite telemetry (top tasks, cache hit rate, provider failure rates, estimated `$` saved).
 
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)

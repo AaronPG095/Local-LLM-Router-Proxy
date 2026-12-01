@@ -18,6 +18,7 @@ func TestWindowsCredentialSetupAndRotation(t *testing.T) {
 	t.Setenv("LLM_ROUTER_TEST_STORE", path)
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("ANTHROPIC_API_KEY", "")
+	t.Setenv("NVIDIA_API_KEY", "")
 
 	run := func(rotate bool) {
 		t.Helper()
@@ -34,6 +35,7 @@ function Read-Host {
     $value = switch ($Prompt) {
         'OPENAI_API_KEY' { if ($env:LLM_ROUTER_TEST_ROTATE) { 'replacement' } else { 'original' } }
         'ANTHROPIC_API_KEY' { if (-not $env:LLM_ROUTER_TEST_ROTATE) { 'preserved' } }
+        'NVIDIA_API_KEY' { if (-not $env:LLM_ROUTER_TEST_ROTATE) { 'nvapi-test' } }
     }
     if ($value) { foreach ($char in $value.ToCharArray()) { $secret.AppendChar($char) } }
     $secret
@@ -49,12 +51,13 @@ function Read-Host {
 		cfg := Config{Providers: map[string]ProviderConfig{
 			"openai":    {APIKeyEnv: "OPENAI_API_KEY"},
 			"anthropic": {APIKeyEnv: "ANTHROPIC_API_KEY"},
+			"nvidia":    {APIKeyEnv: "NVIDIA_API_KEY"},
 		}}
 		if err := cfg.LoadCredentials(path); err != nil {
 			t.Fatal(err)
 		}
-		if cfg.ResolveAPIKey("openai") != openAI || cfg.ResolveAPIKey("anthropic") != "preserved" {
-			t.Fatal("saved keys do not match the expected rotation")
+		if cfg.ResolveAPIKey("openai") != openAI || cfg.ResolveAPIKey("anthropic") != "preserved" || cfg.ResolveProviderKey("NVIDIA_API_KEY") != "nvapi-test" {
+			t.Fatalf("saved keys do not match: openai=%q anthropic=%q nvidia=%q", cfg.ResolveAPIKey("openai"), cfg.ResolveAPIKey("anthropic"), cfg.ResolveProviderKey("NVIDIA_API_KEY"))
 		}
 	}
 	run(false)

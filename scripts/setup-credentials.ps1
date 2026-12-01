@@ -10,7 +10,8 @@ if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
 
 $names = @(
     'GEMINI_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY',
-    'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'MISTRAL_API_KEY'
+    'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'MISTRAL_API_KEY',
+    'NVIDIA_API_KEY', 'SAMBANOVA_API_KEY', 'CLOUDFLARE_API_TOKEN'
 )
 $directory = Split-Path -Parent ([IO.Path]::GetFullPath($StorePath))
 $StorePath = [IO.Path]::GetFullPath($StorePath)
