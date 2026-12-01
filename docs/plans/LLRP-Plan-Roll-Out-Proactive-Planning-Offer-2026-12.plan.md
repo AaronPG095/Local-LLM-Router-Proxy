@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roll Out Proactive Planning Offer
 ticket: local://LLRP:LLRP-Plan-Roll-Out-Proactive-Planning-Offer-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: none
 devTicketKey: LLRP:LLRP-Plan-Roll-Out-Proactive-Planning-Offer-2026-12
 agent: Codex
+branch: codex/grill-offer-workflow-rollout
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 
 # Roll Out Proactive Planning Offer
