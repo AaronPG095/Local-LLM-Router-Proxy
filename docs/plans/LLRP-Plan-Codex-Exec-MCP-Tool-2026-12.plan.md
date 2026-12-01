@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Codex-Exec-MCP-Tool
 ticket: local://LLRP:LLRP-Plan-Codex-Exec-MCP-Tool-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Codex-Exec-MCP-Tool-2026-12
 agent: Gemini
+branch: feat/codex-exec-mcp-tool
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # Codex-Exec-MCP-Tool
 
@@ -29,16 +32,16 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `tools/list` exposes `codex_exec` with `prompt` required, `sandbox` defaulting to `"read-only"` (`["read-only", "workspace-write"]`), and `timeout_seconds` defaulting to `120` clamped to `[10, 300]`.
-- [ ] AC2: `sanitizedCodexEnv` strips `OPENAI_BASE_URL` (case-insensitive), `defaultRunCodex` closes stdin (`cmd.Stdin = nil`) and checks `codex login status`, and `internal/mcp/codex_test.go` passes.
-- [ ] AC3: `docs/CLIENT_MATRIX.md` and `docs/WORKFLOW_INTEGRATION.md` document `codex_exec`, and `go vet ./...` + `go test ./...` pass.
+- [x] AC1: `tools/list` exposes `codex_exec` with `prompt` required, `sandbox` defaulting to `"read-only"` (`["read-only", "workspace-write"]`), and `timeout_seconds` defaulting to `120` clamped to `[10, 300]`. verified: tools/list exposes codex_exec with prompt required, read-only default, and timeout_seconds clamped [10, 300]
+- [x] AC2: `sanitizedCodexEnv` strips `OPENAI_BASE_URL` (case-insensitive), `defaultRunCodex` closes stdin (`cmd.Stdin = nil`) and checks `codex login status`, and `internal/mcp/codex_test.go` passes. verified: sanitizedCodexEnv strips OPENAI_BASE_URL, defaultRunCodex closes stdin and checks codex login status, and internal/mcp/codex_test.go passes
+- [x] AC3: `docs/CLIENT_MATRIX.md` and `docs/WORKFLOW_INTEGRATION.md` document `codex_exec`, and `go vet ./...` + `go test ./...` pass. verified: docs/CLIENT_MATRIX.md and docs/WORKFLOW_INTEGRATION.md updated; go vet ./... and go test ./... passed
 
 ## Steps
 
-- [ ] Add `runCodexFn` hook, `codex_exec` tool schema, and `callTool` dispatch in `internal/mcp/server.go` (AC1)
-- [ ] Implement `internal/mcp/codex.go` (`sanitizedCodexEnv`, `callCodexExec`, `defaultRunCodex` with closed stdin, `codex login status`, and output cap) (AC1, AC2)
-- [ ] Add unit tests in `internal/mcp/codex_test.go` covering schema, env sanitization, validation, timeout clamping, and runner errors (AC1, AC2)
-- [ ] Document `codex_exec` in `docs/CLIENT_MATRIX.md` and `docs/WORKFLOW_INTEGRATION.md` and verify `go vet ./...` + `go test ./...` (AC3)
+- [x] Add `runCodexFn` hook, `codex_exec` tool schema, and `callTool` dispatch in `internal/mcp/server.go` (AC1)
+- [x] Implement `internal/mcp/codex.go` (`sanitizedCodexEnv`, `callCodexExec`, `defaultRunCodex` with closed stdin, `codex login status`, and output cap) (AC1, AC2)
+- [x] Add unit tests in `internal/mcp/codex_test.go` covering schema, env sanitization, validation, timeout clamping, and runner errors (AC1, AC2)
+- [x] Document `codex_exec` in `docs/CLIENT_MATRIX.md` and `docs/WORKFLOW_INTEGRATION.md` and verify `go vet ./...` + `go test ./...` (AC3)
 
 ## Risks
 

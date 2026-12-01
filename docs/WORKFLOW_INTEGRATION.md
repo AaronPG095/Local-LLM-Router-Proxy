@@ -22,7 +22,7 @@ Only run trusted router configurations. The router resolves saved keys by `api_k
 
 ## 2. MCP offload in Codex and Antigravity
 
-Register the built MCP executable as a stdio server. It starts the local proxy if needed. Both clients expose the same tools, including `offload_llm` and `router_metrics`. Use `privacy: "local"` when calling `offload_llm` to keep that task on Ollama.
+Register the built MCP executable as a stdio server. It starts the local proxy if needed. Both clients expose the same tools, including `offload_llm`, `router_metrics`, `router_cache_purge`, and `codex_exec` (runs bounded tasks through local `codex exec` using native ChatGPT login, `read-only` sandbox by default, `OPENAI_BASE_URL` stripped, closed stdin, `timeout_seconds` clamped `[10, 300]`). Use `privacy: "local"` when calling `offload_llm` to keep that task on Ollama.
 
 In Codex, run this command from the router repository:
 
