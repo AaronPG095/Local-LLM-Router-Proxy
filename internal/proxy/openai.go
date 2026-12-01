@@ -186,8 +186,9 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	}
 	handledByFreeCloud := resp != nil
 	fallbackAttempts := 0
+	var skipReasons []string
 	if !handledByFreeCloud {
-		resp, winner, fallbackAttempts, err = executeWithFallbackTracked(r.Context(), candidates, s.tracker, s.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
+		resp, winner, fallbackAttempts, skipReasons, err = executeWithFallbackReport(r.Context(), candidates, s.tracker, s.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
 			pCfg, exists := s.cfg.Providers[t.Provider]
 			if !exists {
 				return nil, fmt.Errorf("provider %q not configured", t.Provider)
@@ -245,6 +246,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	if routeDec.RuleName != "" {
 		w.Header().Set("X-Router-Rule", routeDec.RuleName)
 	}
+	setSkipReasonsHeader(w, skipReasons)
 	w.WriteHeader(resp.StatusCode)
 
 	var usage openAIUsage

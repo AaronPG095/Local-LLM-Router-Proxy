@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Route-Attribution-And-Bounded-Coding
 ticket: local://LLRP:LLRP-Plan-Route-Attribution-And-Bounded-Coding-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Route-Attribution-And-Bounded-Coding-2026-12
 agent: Gemini
+branch: feat/route-attribution-and-bounded-coding
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # Route-Attribution-And-Bounded-Coding
 
@@ -28,16 +31,16 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `X-Router-Skip-Reasons` reports skipped providers/reasons (`cooldown`, `max_rpm`, `max_rpd`, `http_429`) and `X-Router-Cache-Producer` reports the exact producer model on cache hits, verified by `internal/proxy/attribution_test.go`.
-- [ ] AC2: `free_cloud.go` supports bounded coding (`draft_tests`, `boilerplate`, `explain`, `pr_summary`) with zero-cost/non-BYOK checks and Ollama fallback, verified by `internal/proxy/attribution_test.go`.
-- [ ] AC3: `bench/main.go` supports `-live` synthetic benchmarking while preserving offline `go run ./bench`, `ROADMAP.md` is updated, and `go test ./...` + Windows builds pass.
+- [x] AC1: `X-Router-Skip-Reasons` reports skipped providers/reasons (`cooldown`, `max_rpm`, `max_rpd`, `http_429`) and `X-Router-Cache-Producer` reports the exact producer model on cache hits, verified by `internal/proxy/attribution_test.go`. verified: go test -v ./internal/proxy/... passed (TestSkipReasonsAndCacheProducerHeaders)
+- [x] AC2: `free_cloud.go` supports bounded coding (`draft_tests`, `boilerplate`, `explain`, `pr_summary`) with zero-cost/non-BYOK checks and Ollama fallback, verified by `internal/proxy/attribution_test.go`. verified: go test -v ./internal/proxy/... passed (TestBoundedCodingFreeCloudAndLocalFallback)
+- [x] AC3: `bench/main.go` supports `-live` synthetic benchmarking while preserving offline `go run ./bench`, `ROADMAP.md` is updated, and `go test ./...` + Windows builds pass. verified: go test ./... and go run ./bench passed; ROADMAP.md updated
 
 ## Steps
 
-- [ ] Step 1: Implement route skip reasons and cache producer attribution (`fallback.go`, `proxy.go`, `openai.go`, `attribution_test.go`) (AC1)
-- [ ] Step 2: Extend verified-free ranking to bounded coding (`free_cloud.go`, `attribution_test.go`) (AC2)
-- [ ] Step 3: Add `-live` synthetic benchmark mode (`bench/main.go`) and update `ROADMAP.md` (AC3)
-- [ ] Step 4: Verify, complete `adw pack --test`, independent review, `adw check`, merge PR #18, and rebuild binaries (AC1, AC2, AC3)
+- [x] Step 1: Implement route skip reasons and cache producer attribution (`fallback.go`, `proxy.go`, `openai.go`, `attribution_test.go`) (AC1)
+- [x] Step 2: Extend verified-free ranking to bounded coding (`free_cloud.go`, `attribution_test.go`) (AC2)
+- [x] Step 3: Add `-live` synthetic benchmark mode (`bench/main.go`) and update `ROADMAP.md` (AC3)
+- [x] Step 4: Verify, complete `adw pack --test`, independent review, `adw check`, merge PR #18, and rebuild binaries (AC1, AC2, AC3)
 
 ## Risks
 

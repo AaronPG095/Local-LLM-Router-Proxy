@@ -31,12 +31,12 @@ None.
 
 ## Acceptance criteria
 
-- [ ] AC1: The planning rules match the pinned workflow and offer both formats and continuing before new-project approval and again at consequential decisions. Tracker config and repository-specific guidance are preserved.
+- [x] AC1: The planning rules match the pinned workflow and offer both formats and continuing before new-project approval and again at consequential decisions. Tracker config and repository-specific guidance are preserved. verified(cmd): Rendered Step 1 from an isolated checkout of the exact approved pin. Both triggers present. Tracker config blob unchanged.
 - [ ] AC2: The configured repository tests pass.
 
 ## Steps
 
-- [ ] Apply the pinned rollout and verify the resulting diff and target settings (AC1).
+- [x] Apply the pinned rollout and verify the resulting diff and target settings (AC1).
 - [ ] Run verification and record the results (AC2).
 
 ## Risks

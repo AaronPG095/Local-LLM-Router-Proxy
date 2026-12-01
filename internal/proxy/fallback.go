@@ -40,31 +40,47 @@ func executeWithFallbackTracked(
 	buildReq func(target router.RouteTarget) (*http.Request, error),
 	client *http.Client,
 ) (*http.Response, router.RouteTarget, int, error) {
+	resp, winner, attempts, _, err := executeWithFallbackReport(ctx, candidates, tracker, providers, buildReq, client)
+	return resp, winner, attempts, err
+}
+
+// executeWithFallbackReport reserves provider capacity and returns per-candidate skip reasons.
+func executeWithFallbackReport(
+	ctx context.Context,
+	candidates []router.RouteTarget,
+	tracker *ProviderTracker,
+	providers map[string]config.ProviderConfig,
+	buildReq func(target router.RouteTarget) (*http.Request, error),
+	client *http.Client,
+) (*http.Response, router.RouteTarget, int, []string, error) {
 	if len(candidates) == 0 {
-		return nil, router.RouteTarget{}, 0, fmt.Errorf("no upstream candidates available")
+		return nil, router.RouteTarget{}, 0, nil, fmt.Errorf("no upstream candidates available")
 	}
 
 	var lastErr error
 	var previous *http.Response
 	var previousTarget router.RouteTarget
+	var skipReasons []string
 	attempts := 0
 	for _, target := range candidates {
 		if err := ctx.Err(); err != nil {
 			if previous != nil {
 				_ = previous.Body.Close()
 			}
-			return nil, target, max(0, attempts-1), err
+			return nil, target, max(0, attempts-1), skipReasons, err
 		}
 		req, err := buildReq(target)
 		if err != nil {
 			lastErr = err
+			skipReasons = append(skipReasons, target.Provider+":build_error")
 			continue
 		}
 
-		if ok, _ := tracker.ReserveAttempt(target.Provider, providers[target.Provider]); !ok {
+		if ok, reason := tracker.ReserveAttempt(target.Provider, providers[target.Provider]); !ok {
 			if req.Body != nil {
 				_ = req.Body.Close()
 			}
+			skipReasons = append(skipReasons, target.Provider+":"+reason)
 			continue
 		}
 		if previous != nil {
@@ -75,8 +91,9 @@ func executeWithFallbackTracked(
 		resp, err := client.Do(req)
 		if err != nil {
 			lastErr = err
+			skipReasons = append(skipReasons, target.Provider+":transport_error")
 			if ctx.Err() != nil {
-				return nil, target, attempts - 1, err
+				return nil, target, attempts - 1, skipReasons, err
 			}
 			continue
 		}
@@ -86,17 +103,18 @@ func executeWithFallbackTracked(
 		}
 
 		if isRetryableStatus(resp.StatusCode) {
+			skipReasons = append(skipReasons, fmt.Sprintf("%s:http_%d", target.Provider, resp.StatusCode))
 			previous, previousTarget = resp, target
 			continue
 		}
 
-		return resp, target, attempts - 1, nil
+		return resp, target, attempts - 1, skipReasons, nil
 	}
 	if previous != nil {
-		return previous, previousTarget, attempts - 1, nil
+		return previous, previousTarget, attempts - 1, skipReasons, nil
 	}
 	if lastErr == nil {
 		lastErr = fmt.Errorf("all upstream candidates are cooling down or at their configured limits")
 	}
-	return nil, router.RouteTarget{}, max(0, attempts-1), lastErr
+	return nil, router.RouteTarget{}, max(0, attempts-1), skipReasons, lastErr
 }

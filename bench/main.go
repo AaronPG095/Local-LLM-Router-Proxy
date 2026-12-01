@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"net/http"
@@ -44,6 +45,13 @@ type benchReport struct {
 func boolPtr(b bool) *bool { return &b }
 
 func main() {
+	live := flag.Bool("live", false, "run synthetic benchmark against a live proxy")
+	liveURL := flag.String("url", "http://127.0.0.1:8787", "base URL for -live benchmark")
+	flag.Parse()
+	if *live {
+		runLiveBench(*liveURL)
+		return
+	}
 	// Deterministic mock upstreams with realistic simulated TTFB.
 	geminiMock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(80 * time.Millisecond)
@@ -312,4 +320,69 @@ func pct(vals []int64, p float64) int64 {
 	}
 	idx := int(float64(len(vals)-1) * p)
 	return vals[idx]
+}
+
+func runLiveBench(baseURL string) {
+	baseURL = strings.TrimRight(baseURL, "/")
+	cases := []struct {
+		name    string
+		headers map[string]string
+		body    string
+		expect  string
+	}{
+		{
+			name:    "classify-shipping",
+			headers: map[string]string{"X-Router-Task": "classify", "X-Router-Privacy": "non-sensitive", "X-Router-Classify-Labels": `["shipping","billing","account"]`},
+			body:    `{"model":"router/local","messages":[{"role":"user","content":"My package tracking number has not updated since Tuesday."}]}`,
+			expect:  "shipping",
+		},
+		{
+			name:    "classify-billing",
+			headers: map[string]string{"X-Router-Task": "classify", "X-Router-Privacy": "non-sensitive", "X-Router-Classify-Labels": `["shipping","billing","account"]`},
+			body:    `{"model":"router/local","messages":[{"role":"user","content":"I was charged twice on my monthly invoice."}]}`,
+			expect:  "billing",
+		},
+		{
+			name:    "classify-account",
+			headers: map[string]string{"X-Router-Task": "classify", "X-Router-Privacy": "non-sensitive", "X-Router-Classify-Labels": `["shipping","billing","account"]`},
+			body:    `{"model":"router/local","messages":[{"role":"user","content":"How do I reset my two-factor authentication?"}]}`,
+			expect:  "account",
+		},
+		{
+			name:    "summarize-non-sensitive",
+			headers: map[string]string{"X-Router-Task": "summarize", "X-Router-Privacy": "non-sensitive"},
+			body:    `{"model":"router/local","messages":[{"role":"user","content":"The router checks provider cooldowns, enforces zero-charge receipts, and falls back to local Ollama."}]}`,
+		},
+	}
+
+	client := &http.Client{Timeout: 30 * time.Second}
+	fmt.Println("# Local LLM Router Proxy — Live Synthetic Benchmark")
+	fmt.Println()
+	fmt.Println("| Case | Status | Provider | Model | Cache | Producer | Skip Reasons | Latency |")
+	fmt.Println("| :--- | ---: | :--- | :--- | :--- | :--- | :--- | ---: |")
+	for _, tc := range cases {
+		req, _ := http.NewRequest(http.MethodPost, baseURL+"/v1/chat/completions", bytes.NewBufferString(tc.body))
+		req.Header.Set("Content-Type", "application/json")
+		for k, v := range tc.headers {
+			req.Header.Set(k, v)
+		}
+		sw := time.Now()
+		resp, err := client.Do(req)
+		lat := time.Since(sw).Milliseconds()
+		if err != nil {
+			fmt.Printf("| %s | ERR | - | - | - | - | %v | %dms |\n", tc.name, err, lat)
+			continue
+		}
+		_, _ = io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+		fmt.Printf("| %s | %d | %s | %s | %s | %s | %s | %dms |\n",
+			tc.name, resp.StatusCode,
+			resp.Header.Get("X-Router-Provider"),
+			resp.Header.Get("X-Router-Model"),
+			resp.Header.Get("X-Router-Cache"),
+			resp.Header.Get("X-Router-Cache-Producer"),
+			resp.Header.Get("X-Router-Skip-Reasons"),
+			lat,
+		)
+	}
 }

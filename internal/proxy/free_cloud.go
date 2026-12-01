@@ -31,9 +31,13 @@ type freeTextTask struct {
 	names []string
 }
 
+func isBoundedCodingTask(kind string) bool {
+	return kind == "draft_tests" || kind == "boilerplate" || kind == "explain" || kind == "pr_summary"
+}
+
 func parseFreeTextTask(r *http.Request, raw []byte) (freeTextTask, bool) {
 	task := freeTextTask{kind: r.Header.Get("X-Router-Task")}
-	if len(raw) > 8192 || (task.kind != "classify" && task.kind != "summarize" && task.kind != "extract") {
+	if len(raw) > 8192 || (task.kind != "classify" && task.kind != "summarize" && task.kind != "extract" && !isBoundedCodingTask(task.kind)) {
 		return task, false
 	}
 	var input struct {
@@ -61,7 +65,7 @@ func parseFreeTextTask(r *http.Request, raw []byte) (freeTextTask, bool) {
 		return taskWithNames(task, r.Header.Get("X-Router-Classify-Labels"), 2, classificationLabel)
 	case "extract":
 		return taskWithNames(task, r.Header.Get("X-Router-Extract-Fields"), 1, extractionField)
-	case "summarize":
+	case "summarize", "draft_tests", "boilerplate", "explain", "pr_summary":
 		return task, true
 	default:
 		return task, false
@@ -91,6 +95,14 @@ func (t freeTextTask) instruction() string {
 	case "extract":
 		return "Extract from the text below. Reply with one JSON object containing exactly these fields: " +
 			string(names) + ". Values must be strings or null when missing. Do not add a code fence.\n\nText:\n" + t.text
+	case "draft_tests":
+		return "Draft concise, idiomatic unit tests for the code below.\n\nCode:\n" + t.text
+	case "boilerplate":
+		return "Generate clean, minimal boilerplate code for the specification below.\n\nSpecification:\n" + t.text
+	case "explain":
+		return "Explain the code below concisely, focusing on behavior and edge cases.\n\nCode:\n" + t.text
+	case "pr_summary":
+		return "Write a concise pull request summary for the diff or changes below.\n\nChanges:\n" + t.text
 	default:
 		return "Summarize the text below in concise plain text. Preserve key facts.\n\nText:\n" + t.text
 	}
@@ -102,6 +114,8 @@ func (t freeTextTask) validOutput(output string) bool {
 		return slices.Contains(t.names, output)
 	case "summarize":
 		return output != "" && len(output) <= 1600
+	case "draft_tests", "boilerplate", "explain", "pr_summary":
+		return output != "" && len(output) <= 4096
 	case "extract":
 		decoder := json.NewDecoder(strings.NewReader(output))
 		first, err := decoder.Token()
@@ -199,6 +213,8 @@ func requestFreeTextModel(ctx context.Context, client *http.Client, baseURL, key
 	maxTokens := 256
 	if task.kind == "classify" {
 		maxTokens = 192
+	} else if isBoundedCodingTask(task.kind) {
+		maxTokens = 768
 	}
 	payload, _ := json.Marshal(map[string]any{
 		"model": model,

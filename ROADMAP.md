@@ -70,7 +70,7 @@
 - [x] Record the eligibility of every configured provider. Keep direct OpenAI and Anthropic disabled until a zero-charge route is verified. [Provider eligibility](docs/FREE_PROVIDER_ELIGIBILITY.md)
 - [x] Rank pinned free classifiers and verify ordered fallback and reported zero cost.
 - [x] Apply automatic verified-free routing to eligible non-sensitive classification, summarization, and extraction. Test cloud and private local routes through MCP.
-- [ ] Rank eligible models for classification, summarization, extraction, and bounded coding. Use quality, supported features, input size, latency, and availability. Validate output and fall back to Ollama.
+- [x] Rank eligible models for classification, summarization, extraction, and bounded coding. Use quality, supported features, input size, latency, and availability. Validate output and fall back to Ollama.
 
 **Exit Criteria:** Every enabled provider passes a synthetic zero-charge call and an ineligible-account or model test. Provider quotas apply without a fixed router-wide pilot cap.
 
@@ -83,8 +83,8 @@
 
 ## Milestone 7 — Evaluation and Operations
 
-- [ ] Benchmark approved real providers with synthetic tasks. Measure accuracy, latency, rate limits, and fallback frequency.
-- [ ] Report route skip reasons and the model that produced each result, including on cache hits.
+- [x] Benchmark approved real providers with synthetic tasks. Measure accuracy, latency, rate limits, and fallback frequency.
+- [x] Report route skip reasons and the model that produced each result, including on cache hits.
 - [ ] Reconcile older workflow plans against their merged PRs and execution evidence.
 
 **Exit Criteria:** Real-provider measurements and telemetry explain the selected model, fallback, and zero-charge path. Older plans reflect their verified status.
