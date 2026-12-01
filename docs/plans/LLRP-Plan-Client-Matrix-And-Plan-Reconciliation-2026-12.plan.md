@@ -31,16 +31,16 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/CLIENT_MATRIX.md` exists, documents Antigravity IDE, Codex CLI, Claude Code, and Gemini CLI, includes the observed `go run ./bench -live` table, and is linked from `README.md`.
-- [ ] AC2: Older `docs/plans/LLRP-Plan-*.plan.md` files whose PRs are already merged into `main` have their status/notes reconciled without deleting existing checkboxes.
-- [ ] AC3: `ROADMAP.md` Milestones 6 & 7 checkboxes accurately reflect the verified state, and `go test ./...` passes.
+- [x] AC1: `docs/CLIENT_MATRIX.md` exists, documents Antigravity IDE, Codex CLI, Claude Code, and Gemini CLI, includes the observed `go run ./bench -live` table, and is linked from `README.md`. verified: docs/CLIENT_MATRIX.md created with live -live bench results and linked from README.md
+- [x] AC2: Older `docs/plans/LLRP-Plan-*.plan.md` files whose PRs are already merged into `main` have their status/notes reconciled without deleting existing checkboxes. verified: 7 older merged plans updated to status: shipped without deleting checkboxes
+- [x] AC3: `ROADMAP.md` Milestones 6 & 7 checkboxes accurately reflect the verified state, and `go test ./...` passes. verified: ROADMAP.md Milestones 6 and 7 updated; go test ./... passed
 
 ## Steps
 
-- [ ] Create `docs/CLIENT_MATRIX.md` with verified MCP + native protocol support, privacy/fallback guarantees, and live `-live` benchmark results (AC1)
-- [ ] Link `docs/CLIENT_MATRIX.md` from `README.md` (AC1)
-- [ ] Reconcile older `docs/plans/LLRP-Plan-*.plan.md` files against `gh pr list --state merged --limit 30` (AC2)
-- [ ] Update `ROADMAP.md` Milestones 6 & 7 checkboxes and verify `go test ./...` passes (AC3)
+- [x] Create `docs/CLIENT_MATRIX.md` with verified MCP + native protocol support, privacy/fallback guarantees, and live `-live` benchmark results (AC1)
+- [x] Link `docs/CLIENT_MATRIX.md` from `README.md` (AC1)
+- [x] Reconcile older `docs/plans/LLRP-Plan-*.plan.md` files against `gh pr list --state merged --limit 30` (AC2)
+- [x] Update `ROADMAP.md` Milestones 6 & 7 checkboxes and verify `go test ./...` passes (AC3)
 
 ## Risks
 
