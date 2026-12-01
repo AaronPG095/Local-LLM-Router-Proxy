@@ -295,7 +295,7 @@ func (s *Server) callOffloadLLM(ctx context.Context, rawArgs json.RawMessage) ma
 	msgs = append(msgs, map[string]string{"role": "user", "content": args.Prompt})
 
 	payload := map[string]any{
-		"model":    "router/local",
+		"model":    selectOffloadModel(args.Task, args.Privacy),
 		"messages": msgs,
 		"stream":   false,
 	}
@@ -431,5 +431,17 @@ func mcpError(msg string) map[string]any {
 		"content": []map[string]any{
 			{"type": "text", "text": msg},
 		},
+	}
+}
+
+func selectOffloadModel(task, privacy string) string {
+	if !strings.EqualFold(strings.TrimSpace(privacy), "non_sensitive") {
+		return "router/local"
+	}
+	switch task {
+	case "draft_tests", "boilerplate", "explain", "pr_summary", "summarize":
+		return "router/free"
+	default:
+		return "router/free-fast"
 	}
 }
