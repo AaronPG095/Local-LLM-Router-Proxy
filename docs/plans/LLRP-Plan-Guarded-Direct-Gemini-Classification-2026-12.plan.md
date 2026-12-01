@@ -1,0 +1,55 @@
+---
+title: Plan - Feature: Guarded Direct Gemini Classification
+ticket: local://LLRP:LLRP-Plan-Guarded-Direct-Gemini-Classification-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: L
+version: 
+impact: 
+blueprint: docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md
+devTicketKey: LLRP:LLRP-Plan-Guarded-Direct-Gemini-Classification-2026-12
+agent: Codex
+---
+# Guarded Direct Gemini Classification
+
+## Summary
+
+Use the dedicated billing-unlinked Gemini project for short non-sensitive classification. Verify the saved key's owner and billing state before every Gemini generation and fall through to eligible OpenRouter models or Ollama.
+
+## Context
+
+See architecture blueprint: `docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md`
+
+## Open questions
+
+None for implementation. Live activation requires the user's read-only Google OAuth consent and a successful API check.
+
+## Acceptance criteria
+
+- [ ] AC1: The adapter sends one pinned Gemini Flash-Lite generation only after matching the saved key to the configured project and receiving explicit proof that project billing is unlinked.
+- [ ] AC2: Missing credentials, mismatched projects, billing linked or unavailable, and unsafe calls fail closed. The ranked OpenRouter and Ollama fallbacks remain available for eligible work.
+- [ ] AC3: The workflow records setup, verification, and limitations. Full tests and the Windows build pass. Live activation requires a real billing check and a synthetic generation.
+
+## Steps
+
+- [ ] Record the decision and add regression tests (AC1, AC2).
+- [ ] Implement the verified Gemini adapter and credential configuration (AC1, AC2).
+- [ ] Document setup and run verification (AC3).
+
+## Risks
+
+Billing can change and ADC tokens expire. Reject ambiguous API responses, avoid billing-state caching, and preserve the configured key and OAuth boundaries.
+
+## Out of scope
+
+Gemini streaming, elevation of Google permissions, and direct Gemini use on other tasks.
+
+## Notes
+
+Approval to continue: “What's next? Let's continue.” The saved Gemini key was already verified with a synthetic generation through its dedicated Free-tier project.
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
