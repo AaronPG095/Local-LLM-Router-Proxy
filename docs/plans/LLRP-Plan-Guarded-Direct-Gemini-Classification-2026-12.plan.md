@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Guarded Direct Gemini Classification
 ticket: local://LLRP:LLRP-Plan-Guarded-Direct-Gemini-Classification-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 blueprint: docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md
 devTicketKey: LLRP:LLRP-Plan-Guarded-Direct-Gemini-Classification-2026-12
 agent: Codex
+branch: feat/guarded-direct-gemini
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # Guarded Direct Gemini Classification
 
@@ -28,15 +31,15 @@ None for implementation. Live activation requires the user's read-only Google OA
 
 ## Acceptance criteria
 
-- [ ] AC1: The adapter sends one pinned Gemini Flash-Lite generation only after matching the saved key to the configured project and receiving explicit proof that project billing is unlinked.
-- [ ] AC2: Missing credentials, mismatched projects, billing linked or unavailable, and unsafe calls fail closed. The ranked OpenRouter and Ollama fallbacks remain available for eligible work.
-- [ ] AC3: The workflow records setup, verification, and limitations. Full tests and the Windows build pass. Live activation requires a real billing check and a synthetic generation.
+- [x] AC1: The adapter sends one pinned Gemini Flash-Lite generation only after matching the saved key to the configured project and receiving explicit proof that project billing is unlinked. verified: go test -v ./internal/proxy/... passed (TestGuardedGeminiClassification, TestIsAllowedGeminiFreeModelAnd429RetryAfter)
+- [x] AC2: Missing credentials, mismatched projects, billing linked or unavailable, and unsafe calls fail closed. The ranked OpenRouter and Ollama fallbacks remain available for eligible work. verified: Fail-closed billing/project checks and OpenRouter/Ollama fallback verified in unit tests
+- [x] AC3: The workflow records setup, verification, and limitations. Full tests and the Windows build pass. Live activation requires a real billing check and a synthetic generation. verified: go test ./... and Windows builds (llm-router.exe, llm-router-mcp.exe) passed
 
 ## Steps
 
-- [ ] Record the decision and add regression tests (AC1, AC2).
-- [ ] Implement the verified Gemini adapter and credential configuration (AC1, AC2).
-- [ ] Document setup and run verification (AC3).
+- [x] Record the decision and add regression tests (AC1, AC2).
+- [x] Implement the verified Gemini adapter and credential configuration (AC1, AC2).
+- [x] Document setup and run verification (AC3).
 
 ## Risks
 

@@ -51,6 +51,15 @@ Set `free_cloud.automatic: true` with the verified-only profile to use eligible 
 {"task":"extract","privacy":"non_sensitive","prompt":"The green bicycle arrives Friday.","fields":["item","delivery_day"]}
 ```
 
+For short non-sensitive classification, set `free_cloud.gemini_project` to a dedicated Gemini API Free-tier
+project ID whose Cloud Billing account is unlinked. Authorize a dedicated [Desktop app OAuth client](https://developers.google.com/identity/protocols/oauth2/native-app)
+with only `https://www.googleapis.com/auth/cloud-platform.read-only` and
+`https://www.googleapis.com/auth/cloud-billing.readonly`. On Windows, import the resulting `authorized_user` credentials locally with
+`scripts/setup-credentials.ps1 -GeminiOAuthFile <adc-json>` and remove the temporary ADC file after the encrypted
+import succeeds. The existing Gemini API key is used for generation. The router checks the key's project and
+billing state before each classification and falls back when it cannot verify both. Keep billing unlinked on that
+project so Google enforces free-tier use.
+
 ## Benchmark & Proof Harness
 Run the reproducible benchmark comparing Direct frontier calls vs. Proxied (Routed + L1/L2 Cached) calls:
 

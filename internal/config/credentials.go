@@ -31,6 +31,12 @@ func (c *Config) loadCredentialStore(path string, optional bool, decrypt func(st
 	if (len(c.FreeCloud.ClassifyModels()) > 0 || len(c.FreeCloud.OpenRouterTaskModels) > 0) && os.Getenv(openRouterKeyEnv) == "" {
 		needed[openRouterKeyEnv] = true
 	}
+	if c.FreeCloud.GeminiProject != "" {
+		needed[geminiOAuthCredential] = true
+		if os.Getenv(geminiKeyEnv) == "" {
+			needed[geminiKeyEnv] = true
+		}
+	}
 	if optional && len(needed) == 0 {
 		return nil
 	}
@@ -56,6 +62,9 @@ func (c *Config) loadCredentialStore(path string, optional bool, decrypt func(st
 		key, err := decrypt(value)
 		key = strings.TrimSpace(key)
 		if err != nil || key == "" {
+			if name == geminiOAuthCredential {
+				continue
+			}
 			return fmt.Errorf("cannot open the saved credential for %s", name)
 		}
 		keys[name] = key

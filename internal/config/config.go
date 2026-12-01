@@ -184,6 +184,9 @@ func applyBudgetDefaults(b *BudgetScopeConfig) {
 
 // Validate checks required configuration fields and invariants.
 func (c *Config) Validate() error {
+	if err := c.FreeCloud.validateGemini(); err != nil {
+		return err
+	}
 	if c.FreeCloud.Automatic && !c.FreeCloud.VerifiedOnly {
 		return fmt.Errorf("free_cloud.automatic requires verified_only")
 	}

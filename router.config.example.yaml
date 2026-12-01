@@ -8,6 +8,7 @@ server:
 # free_cloud:
 #   verified_only: true
 #   automatic: true
+#   gemini_project: "your-billing-unlinked-project-id"
 #   openrouter_classify_models:
 #     - "vendor/first-model:free"
 #     - "vendor/second-model:free"

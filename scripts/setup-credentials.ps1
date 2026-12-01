@@ -1,5 +1,6 @@
 param(
-    [string]$StorePath = (Join-Path $env:LOCALAPPDATA 'LocalLLMRouter/credentials.json')
+    [string]$StorePath = (Join-Path $env:LOCALAPPDATA 'LocalLLMRouter/credentials.json'),
+    [string]$GeminiOAuthFile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,6 +17,16 @@ $StorePath = [IO.Path]::GetFullPath($StorePath)
 $stage = 'checking Windows encryption'
 $lock = $null
 try {
+    if ($GeminiOAuthFile) {
+        $stage = 'validating the Gemini OAuth credential'
+        $oauthJson = [IO.File]::ReadAllText([IO.Path]::GetFullPath($GeminiOAuthFile))
+        $oauth = ConvertFrom-Json -InputObject $oauthJson
+        if ($oauth.type -ne 'authorized_user' -or -not $oauth.client_id -or -not $oauth.client_secret -or -not $oauth.refresh_token) {
+            throw 'Invalid Google user credential.'
+        }
+        $names = @('GEMINI_READONLY_OAUTH')
+    }
+    $stage = 'checking Windows encryption'
     $module = Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Security/Microsoft.PowerShell.Security.psd1'
     Import-Module -Name $module -ErrorAction Stop
     $probe = [System.Security.SecureString]::new()
@@ -41,10 +52,16 @@ try {
         }
     }
 
-    Write-Host 'Key input is masked. Press Enter to keep a saved key or skip an unused provider.'
+    if (-not $GeminiOAuthFile) {
+        Write-Host 'Key input is masked. Press Enter to keep a saved key or skip an unused provider.'
+    }
     foreach ($name in $names) {
         $stage = "saving $name"
-        $secret = Read-Host -Prompt $name -AsSecureString
+        if ($GeminiOAuthFile) {
+            $secret = Microsoft.PowerShell.Security\ConvertTo-SecureString -String $oauthJson -AsPlainText -Force
+        } else {
+            $secret = Read-Host -Prompt $name -AsSecureString
+        }
         try {
             if ($secret.Length -eq 0) { continue }
             $savedKeys[$name] = Microsoft.PowerShell.Security\ConvertFrom-SecureString -SecureString $secret
