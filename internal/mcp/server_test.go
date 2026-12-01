@@ -94,3 +94,18 @@ func TestMCPServerInitializeListAndToolCalls(t *testing.T) {
 		t.Fatalf("unexpected router_cache_purge response: %s", lines[4])
 	}
 }
+
+func TestSelectOffloadModel(t *testing.T) {
+	if got := selectOffloadModel("draft_tests", "non_sensitive"); got != "router/free" {
+		t.Fatalf("expected router/free for non_sensitive draft_tests, got %q", got)
+	}
+	if got := selectOffloadModel("classify", "non_sensitive"); got != "router/free-fast" {
+		t.Fatalf("expected router/free-fast for non_sensitive classify, got %q", got)
+	}
+	if got := selectOffloadModel("draft_tests", "local"); got != "router/local" {
+		t.Fatalf("expected router/local for local privacy, got %q", got)
+	}
+	if got := selectOffloadModel("draft_tests", ""); got != "router/local" {
+		t.Fatalf("expected router/local for default privacy, got %q", got)
+	}
+}
