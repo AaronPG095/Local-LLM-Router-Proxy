@@ -80,8 +80,8 @@ func TestMCPServerInitializeListAndToolCalls(t *testing.T) {
 			} `json:"tools"`
 		} `json:"result"`
 	}
-	if err := json.Unmarshal([]byte(lines[1]), &listResp); err != nil || len(listResp.Result.Tools) != 3 {
-		t.Fatalf("expected 3 tools in tools/list, got %s", lines[1])
+	if err := json.Unmarshal([]byte(lines[1]), &listResp); err != nil || len(listResp.Result.Tools) != 4 {
+		t.Fatalf("expected 4 tools in tools/list, got %s", lines[1])
 	}
 
 	if !strings.Contains(lines[2], "feat: add mcp offload") || !strings.Contains(lines[2], "provider=ollama") {

@@ -21,6 +21,7 @@ type Server struct {
 	client       *http.Client
 	startMu      sync.Mutex
 	startProxyFn func() error
+	runCodexFn   func(ctx context.Context, req codexExecRequest) (codexExecResult, error)
 }
 
 // NewServer constructs an MCP Server targeting routerURL (default http://127.0.0.1:8787).
@@ -34,6 +35,7 @@ func NewServer(routerURL string) *Server {
 		client:    &http.Client{Timeout: 65 * time.Second},
 	}
 	s.startProxyFn = s.defaultStartProxy
+	s.runCodexFn = defaultRunCodex
 	return s
 }
 
@@ -224,6 +226,33 @@ func toolDefinitions() []map[string]any {
 				},
 			},
 		},
+		{
+			"name":        "codex_exec",
+			"description": "Run a bounded task through the local Codex CLI using the user's native ChatGPT login (read-only sandbox by default).",
+			"inputSchema": map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"prompt": map[string]any{
+						"type":        "string",
+						"description": "Task prompt to send to codex exec.",
+					},
+					"workdir": map[string]any{
+						"type":        "string",
+						"description": "Optional working directory for codex exec.",
+					},
+					"sandbox": map[string]any{
+						"type":        "string",
+						"enum":        []string{"read-only", "workspace-write"},
+						"description": "Sandbox mode passed to codex exec -s (default read-only).",
+					},
+					"timeout_seconds": map[string]any{
+						"type":        "integer",
+						"description": "Execution timeout in seconds (default 120, clamped to [10, 300]).",
+					},
+				},
+				"required": []string{"prompt"},
+			},
+		},
 	}
 }
 
@@ -235,6 +264,8 @@ func (s *Server) callTool(ctx context.Context, name string, rawArgs json.RawMess
 		return s.callRouterMetrics(ctx)
 	case "router_cache_purge":
 		return s.callRouterCachePurge(ctx, rawArgs)
+	case "codex_exec":
+		return s.callCodexExec(ctx, rawArgs)
 	default:
 		return mcpError("unknown tool: " + name)
 	}
