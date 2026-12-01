@@ -167,6 +167,7 @@ func (s *Server) serveCacheHit(
 		}
 	}
 	w.Header().Set("X-Router-Cache", res.Status)
+	w.Header().Set("X-Router-Cache-Producer", entry.Model)
 	if res.Similarity > 0 {
 		w.Header().Set("X-Router-Cache-Similarity", fmt.Sprintf("%.4f", res.Similarity))
 	}
@@ -377,6 +378,12 @@ func isHopByHop(h string) bool {
 		return true
 	}
 	return false
+}
+
+func setSkipReasonsHeader(w http.ResponseWriter, reasons []string) {
+	if len(reasons) > 0 {
+		w.Header().Set("X-Router-Skip-Reasons", strings.Join(reasons, ","))
+	}
 }
 
 func writeJSONError(w http.ResponseWriter, status int, msg string) {
