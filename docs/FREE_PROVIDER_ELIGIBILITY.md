@@ -13,6 +13,7 @@ The desktop router uses the verified-free profile by default. Separate API gener
 | NVIDIA NIM | Permanently free prototyping tier (~40 RPM, no credit card required) via `https://integrate.api.nvidia.com/v1` when attested in `attested_providers` (`NVIDIA_API_KEY`). |
 | SambaNova Cloud | Permanent Free Tier when no payment method is linked (~200K TPD / ~20 RPD) via `https://api.sambanova.ai/v1` when attested in `attested_providers` (`SAMBANOVA_API_KEY`). |
 | Cloudflare Workers AI | Permanent 10,000 neurons/day free tier (no credit card required) via `https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1` when attested in `attested_providers` (`CLOUDFLARE_API_TOKEN`). |
+| Cohere Trial | Permanently free Trial key (~1,000 calls/month, ~20 RPM, no credit card required) via `https://api.cohere.ai/compatibility/v1` when attested in `attested_providers` (`COHERE_API_KEY`). |
 | Cerebras | **Excluded:** Discontinued its permanent free tier; now requires a credit card for a 30-day $5 trial. |
 | Ollama | The desktop uses the dedicated loopback process started with cloud disabled. It serves ordinary traffic and local fallback. |
 
