@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: GitHub-Actions-CI
 ticket: local://LLRP:LLRP-Plan-GitHub-Actions-CI-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-GitHub-Actions-CI-2026-12
 agent: Gemini
+branch: ci/github-actions-go
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # GitHub-Actions-CI
 
@@ -28,13 +31,13 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `.github/workflows/ci.yml` runs `go vet ./...`, `go test ./...`, `go build ./cmd/router`, and `go build ./cmd/router-mcp` on `ubuntu-latest` with `go-version-file: go.mod`, `cache: true`, `paths-ignore`, and `concurrency`.
-- [ ] AC2: `ROADMAP.md` M8.4 is checked off, and `go vet ./...` + `go test ./...` pass locally.
+- [x] AC1: `.github/workflows/ci.yml` runs `go vet ./...`, `go test ./...`, `go build ./cmd/router`, and `go build ./cmd/router-mcp` on `ubuntu-latest` with `go-version-file: go.mod`, `cache: true`, `paths-ignore`, and `concurrency`. verified: .github/workflows/ci.yml created with ubuntu-latest, go-version-file, cache, paths-ignore, concurrency, vet, test, and build
+- [x] AC2: `ROADMAP.md` M8.4 is checked off, and `go vet ./...` + `go test ./...` pass locally. verified: ROADMAP.md M8.4 checked off; go vet ./... and go test ./... pass
 
 ## Steps
 
-- [ ] Create `.github/workflows/ci.yml` (AC1)
-- [ ] Check off M8.4 in `ROADMAP.md` and run `go vet ./...` + `go test ./...` (AC2)
+- [x] Create `.github/workflows/ci.yml` (AC1)
+- [x] Check off M8.4 in `ROADMAP.md` and run `go vet ./...` + `go test ./...` (AC2)
 
 ## Risks
 
