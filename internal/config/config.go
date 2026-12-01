@@ -187,6 +187,9 @@ func (c *Config) Validate() error {
 	if err := c.FreeCloud.validateGemini(); err != nil {
 		return err
 	}
+	if err := c.FreeCloud.validateAttestedProviders(); err != nil {
+		return err
+	}
 	if c.FreeCloud.Automatic && !c.FreeCloud.VerifiedOnly {
 		return fmt.Errorf("free_cloud.automatic requires verified_only")
 	}

@@ -147,7 +147,10 @@ func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask) (*http.Resp
 	defer cancel()
 	client := *s.client
 	client.CheckRedirect = refuseRedirect
-	if task.kind == "classify" && s.geminiFree != nil {
+	if resp, target := s.runAttestedProviders(ctx, &client, task); resp != nil {
+		return resp, target
+	}
+	if s.geminiFree != nil && (task.kind == "classify" || s.geminiFree.attestedNoBilling) {
 		if ok, _ := s.tracker.ReserveAttempt("gemini", s.cfg.Providers["gemini"]); ok {
 			attempt, stop := context.WithTimeout(ctx, 7*time.Second)
 			resp, tryNext, status, retryAfter := s.geminiFree.classifyWithStatus(attempt, &client, s.cfg.ResolveGeminiFreeKey(), task)
@@ -156,7 +159,11 @@ func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask) (*http.Resp
 				s.tracker.MarkCooldown("gemini", retryAfter, time.Now().UTC())
 			}
 			if resp != nil {
-				return resp, router.RouteTarget{Provider: "gemini", Model: geminiFreeModel}
+				model := geminiFreeModel
+				if len(s.geminiFree.models) > 0 {
+					model = s.geminiFree.models[0]
+				}
+				return resp, router.RouteTarget{Provider: "gemini", Model: model}
 			}
 			if !tryNext || ctx.Err() != nil {
 				return nil, router.RouteTarget{}

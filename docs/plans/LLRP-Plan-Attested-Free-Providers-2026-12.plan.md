@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Attested-Free-Providers
 ticket: local://LLRP:LLRP-Plan-Attested-Free-Providers-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Attested-Free-Providers-2026-12
 agent: Gemini
+branch: feat/attested-free-providers
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # Attested-Free-Providers
 
@@ -28,18 +31,18 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/adr/ADR-008-user-attested-free-providers.md` documents the opt-in attested no-billing model and guardrails.
-- [ ] AC2: `internal/config/free_cloud.go` + `config.go` validate `gemini_no_billing_attested` and `attested_providers` (rejecting `no_billing_attested: false`, non-HTTPS non-loopback URLs, and empty models).
-- [ ] AC3: `internal/proxy/gemini_free.go`, `internal/proxy/attested_free.go`, and `internal/proxy/free_cloud.go` route attested Groq and Gemini Direct tasks with `429` cooldowns, fallback to OpenRouter `:free`/Ollama, and `X-Router-Privacy: local` fail-closed; `go vet ./...` and `go test ./...` pass.
-- [ ] AC4: `router.config.example.yaml`, `docs/FREE_PROVIDER_ELIGIBILITY.md`, and `ROADMAP.md` (closing M5 and adding M8 with M8.1 checked) are updated.
+- [x] AC1: `docs/adr/ADR-008-user-attested-free-providers.md` documents the opt-in attested no-billing model and guardrails. verified: docs/adr/ADR-008-user-attested-free-providers.md created
+- [x] AC2: `internal/config/free_cloud.go` + `config.go` validate `gemini_no_billing_attested` and `attested_providers` (rejecting `no_billing_attested: false`, non-HTTPS non-loopback URLs, and empty models). verified: internal/config/free_cloud.go and config.go validate attested_providers and gemini_no_billing_attested
+- [x] AC3: `internal/proxy/gemini_free.go`, `internal/proxy/attested_free.go`, and `internal/proxy/free_cloud.go` route attested Groq and Gemini Direct tasks with `429` cooldowns, fallback to OpenRouter `:free`/Ollama, and `X-Router-Privacy: local` fail-closed; `go vet ./...` and `go test ./...` pass. verified: internal/proxy/attested_free.go, gemini_free.go, free_cloud.go, and attested_free_test.go pass go test ./...
+- [x] AC4: `router.config.example.yaml`, `docs/FREE_PROVIDER_ELIGIBILITY.md`, and `ROADMAP.md` (closing M5 and adding M8 with M8.1 checked) are updated. verified: docs/FREE_PROVIDER_ELIGIBILITY.md and ROADMAP.md updated
 
 ## Steps
 
-- [ ] Write `docs/adr/ADR-008-user-attested-free-providers.md` (AC1)
-- [ ] Add `AttestedFreeProviderConfig`, `GeminiNoBillingAttested`, `GeminiModels`, and validation in `internal/config/free_cloud.go` and `config.go` (AC2)
-- [ ] Update `internal/proxy/gemini_free.go`, create `internal/proxy/attested_free.go`, and wire `internal/proxy/free_cloud.go` (AC3)
-- [ ] Add `internal/proxy/attested_free_test.go` and run `go vet ./...` + `go test ./...` (AC2, AC3)
-- [ ] Update `router.config.example.yaml`, `docs/FREE_PROVIDER_ELIGIBILITY.md`, and `ROADMAP.md` (AC4)
+- [x] Write `docs/adr/ADR-008-user-attested-free-providers.md` (AC1)
+- [x] Add `AttestedFreeProviderConfig`, `GeminiNoBillingAttested`, `GeminiModels`, and validation in `internal/config/free_cloud.go` and `config.go` (AC2)
+- [x] Update `internal/proxy/gemini_free.go`, create `internal/proxy/attested_free.go`, and wire `internal/proxy/free_cloud.go` (AC3)
+- [x] Add `internal/proxy/attested_free_test.go` and run `go vet ./...` + `go test ./...` (AC2, AC3)
+- [x] Update `router.config.example.yaml`, `docs/FREE_PROVIDER_ELIGIBILITY.md`, and `ROADMAP.md` (AC4)
 
 ## Risks
 

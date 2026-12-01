@@ -20,15 +20,29 @@ const geminiFreeModel = "gemini-3.1-flash-lite"
 var geminiProjectParent = regexp.MustCompile(`^projects/([0-9]+)/locations/global$`)
 
 type geminiFreeAdapter struct {
-	project      string
-	keysURL      string
-	projectsURL  string
-	billingURL   string
-	inferenceURL string
-	accessToken  func() string
+	project           string
+	keysURL           string
+	projectsURL       string
+	billingURL        string
+	inferenceURL      string
+	accessToken       func() string
+	attestedNoBilling bool
+	models            []string
 }
 
 func newGeminiFreeAdapter(cfg *config.Config) *geminiFreeAdapter {
+	if cfg.FreeCloud.GeminiNoBillingAttested {
+		models := cfg.FreeCloud.GeminiModels
+		if len(models) == 0 {
+			models = []string{geminiFreeModel}
+		}
+		return &geminiFreeAdapter{
+			project:           cfg.FreeCloud.GeminiProject,
+			inferenceURL:      "https://generativelanguage.googleapis.com",
+			attestedNoBilling: true,
+			models:            models,
+		}
+	}
 	if !cfg.FreeCloud.VerifiedOnly || cfg.FreeCloud.GeminiProject == "" {
 		return nil
 	}
@@ -68,6 +82,9 @@ func newGeminiFreeAdapter(cfg *config.Config) *geminiFreeAdapter {
 func (g *geminiFreeAdapter) eligible(ctx context.Context, client *http.Client, key string) bool {
 	if key == "" || ctx.Err() != nil {
 		return false
+	}
+	if g.attestedNoBilling {
+		return true
 	}
 	token := g.accessToken()
 	if token == "" {
@@ -125,13 +142,23 @@ func (g *geminiFreeAdapter) classifyWithStatus(ctx context.Context, client *http
 	if !g.eligible(ctx, client, key) {
 		return nil, true, 0, ""
 	}
+	maxOut := 64
+	if task.kind == "summarize" || task.kind == "extract" {
+		maxOut = 256
+	} else if isBoundedCodingTask(task.kind) {
+		maxOut = 768
+	}
+	model := geminiFreeModel
+	if len(g.models) > 0 {
+		model = g.models[0]
+	}
 	payload, _ := json.Marshal(map[string]any{
 		"contents": []any{map[string]any{
 			"role": "user", "parts": []map[string]string{{"text": task.instruction()}},
 		}},
-		"generationConfig": map[string]any{"temperature": 0, "maxOutputTokens": 64},
+		"generationConfig": map[string]any{"temperature": 0, "maxOutputTokens": maxOut},
 	})
-	endpoint := g.inferenceURL + "/v1beta/models/" + geminiFreeModel + ":generateContent"
+	endpoint := g.inferenceURL + "/v1beta/models/" + model + ":generateContent"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
 	if err != nil {
 		return nil, false, 0, ""

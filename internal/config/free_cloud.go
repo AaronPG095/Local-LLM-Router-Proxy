@@ -2,7 +2,10 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"regexp"
+	"slices"
+	"strings"
 )
 
 const openRouterKeyEnv = "OPENROUTER_API_KEY"
@@ -11,13 +14,25 @@ const geminiOAuthCredential = "GEMINI_READONLY_OAUTH"
 
 var openRouterFreeModel = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*:free$`)
 
+type AttestedFreeProviderConfig struct {
+	Name              string   `yaml:"name"`
+	BaseURL           string   `yaml:"base_url"`
+	APIKeyEnv         string   `yaml:"api_key_env"`
+	NoBillingAttested bool     `yaml:"no_billing_attested"`
+	Models            []string `yaml:"models"`
+	Tasks             []string `yaml:"tasks"`
+}
+
 type FreeCloudConfig struct {
-	OpenRouterModel          string              `yaml:"openrouter_model"`
-	OpenRouterClassifyModels []string            `yaml:"openrouter_classify_models"`
-	VerifiedOnly             bool                `yaml:"verified_only"`
-	Automatic                bool                `yaml:"automatic"`
-	OpenRouterTaskModels     map[string][]string `yaml:"openrouter_task_models"`
-	GeminiProject            string              `yaml:"gemini_project"`
+	OpenRouterModel          string                       `yaml:"openrouter_model"`
+	OpenRouterClassifyModels []string                     `yaml:"openrouter_classify_models"`
+	VerifiedOnly             bool                         `yaml:"verified_only"`
+	Automatic                bool                         `yaml:"automatic"`
+	OpenRouterTaskModels     map[string][]string          `yaml:"openrouter_task_models"`
+	GeminiProject            string                       `yaml:"gemini_project"`
+	GeminiNoBillingAttested  bool                         `yaml:"gemini_no_billing_attested"`
+	GeminiModels             []string                     `yaml:"gemini_models"`
+	AttestedProviders        []AttestedFreeProviderConfig `yaml:"attested_providers"`
 }
 
 var googleProjectID = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
@@ -26,13 +41,48 @@ func (c FreeCloudConfig) validateGemini() error {
 	if c.GeminiProject == "" {
 		return nil
 	}
-	if !c.VerifiedOnly || !googleProjectID.MatchString(c.GeminiProject) {
-		return fmt.Errorf("guarded Gemini requires verified_only and a valid gemini_project ID")
+	if (!c.VerifiedOnly && !c.GeminiNoBillingAttested) || !googleProjectID.MatchString(c.GeminiProject) {
+		return fmt.Errorf("guarded Gemini requires verified_only (or gemini_no_billing_attested) and a valid gemini_project ID")
+	}
+	return nil
+}
+
+func (c FreeCloudConfig) validateAttestedProviders() error {
+	for i, p := range c.AttestedProviders {
+		if strings.TrimSpace(p.Name) == "" {
+			return fmt.Errorf("attested_providers[%d]: name is required", i)
+		}
+		if !p.NoBillingAttested {
+			return fmt.Errorf("attested_providers[%d] (%s): no_billing_attested must be true", i, p.Name)
+		}
+		u, err := url.Parse(strings.TrimSpace(p.BaseURL))
+		if err != nil || u.Host == "" {
+			return fmt.Errorf("attested_providers[%d] (%s): valid base_url is required", i, p.Name)
+		}
+		host := strings.ToLower(u.Hostname())
+		isLoopback := host == "127.0.0.1" || host == "localhost"
+		if u.Scheme != "https" && !(u.Scheme == "http" && isLoopback) {
+			return fmt.Errorf("attested_providers[%d] (%s): base_url must use https (or http on loopback)", i, p.Name)
+		}
+		if strings.TrimSpace(p.APIKeyEnv) == "" {
+			return fmt.Errorf("attested_providers[%d] (%s): api_key_env is required", i, p.Name)
+		}
+		if len(p.Models) == 0 {
+			return fmt.Errorf("attested_providers[%d] (%s): at least one model is required", i, p.Name)
+		}
 	}
 	return nil
 }
 
 func (c FreeCloudConfig) HasTaskModel(task string) bool {
+	if c.GeminiNoBillingAttested {
+		return true
+	}
+	for _, p := range c.AttestedProviders {
+		if len(p.Tasks) == 0 || slices.Contains(p.Tasks, task) {
+			return true
+		}
+	}
 	return (task == "classify" && c.GeminiProject != "") || len(c.TaskModels(task)) > 0
 }
 
@@ -70,4 +120,8 @@ func (c *Config) ResolveGeminiFreeKey() string {
 
 func (c *Config) GeminiReadOnlyOAuth() string {
 	return c.desktopKeys[geminiOAuthCredential]
+}
+
+func (c *Config) ResolveProviderKey(envName string) string {
+	return c.resolveKey(envName)
 }
