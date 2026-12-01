@@ -1,0 +1,55 @@
+---
+title: Plan - Feature: Free-Pool-Credentials-And-Templates
+ticket: local://LLRP:LLRP-Plan-Free-Pool-Credentials-And-Templates-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+devTicketKey: LLRP:LLRP-Plan-Free-Pool-Credentials-And-Templates-2026-12
+agent: Gemini
+---
+# Free-Pool-Credentials-And-Templates
+
+## Summary
+
+Add `NVIDIA_API_KEY`, `SAMBANOVA_API_KEY`, and `CLOUDFLARE_API_TOKEN` to `scripts/setup-credentials.ps1`, add DPAPI test coverage, update `router.config.example.yaml` and `docs/FREE_PROVIDER_ELIGIBILITY.md`, and update `ROADMAP.md` M9–M12 (replacing Cerebras with NVIDIA NIM, SambaNova, and Cloudflare Workers AI, and checking off M9.1).
+
+## Context
+
+- `scripts/setup-credentials.ps1` prompts for 6 keys using Windows DPAPI.
+- Cerebras discontinued its permanent free tier (now requires a credit card for a 30-day $5 trial), whereas NVIDIA NIM, SambaNova, and Cloudflare Workers AI offer permanent no-card free tiers.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `scripts/setup-credentials.ps1` prompts for `NVIDIA_API_KEY`, `SAMBANOVA_API_KEY`, and `CLOUDFLARE_API_TOKEN`, and `TestWindowsCredentialSetupAndRotation` verifies `ResolveProviderKey("NVIDIA_API_KEY")`.
+- [ ] AC2: `router.config.example.yaml` includes commented `attested_providers` templates (`groq`, `nvidia`, `sambanova`, `cloudflare`) and `gemini_no_billing_attested: true`, and `docs/FREE_PROVIDER_ELIGIBILITY.md` documents them.
+- [ ] AC3: `ROADMAP.md` replaces Cerebras with NVIDIA NIM / SambaNova / Cloudflare Workers AI and checks off M9.1; `go vet ./...` and `go test ./...` pass.
+
+## Steps
+
+- [ ] Update `scripts/setup-credentials.ps1` and `internal/config/credentials_windows_test.go` (AC1)
+- [ ] Update `router.config.example.yaml` and `docs/FREE_PROVIDER_ELIGIBILITY.md` (AC2)
+- [ ] Update `ROADMAP.md` M9–M12 and verify `go vet ./...` + `go test ./...` (AC3)
+
+## Risks
+
+- Breaking existing DPAPI rotation test: mitigated by keeping `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` assertions intact and adding `NVIDIA_API_KEY`.
+
+## Out of scope
+
+- Saving live user keys (user runs `setup-credentials.ps1` locally after merge).
+
+## Notes
+
+User approval: "Go."
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
