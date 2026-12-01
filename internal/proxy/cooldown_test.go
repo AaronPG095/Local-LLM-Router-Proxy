@@ -128,3 +128,37 @@ func TestExecuteWithFallbackSkipsCoolingDownProvider(t *testing.T) {
 		t.Fatalf("expected primaryCalls=1, secondaryCalls=2, got %d / %d", primaryCalls.Load(), secondaryCalls.Load())
 	}
 }
+
+func TestRankModelsPassiveHealth(t *testing.T) {
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	tr := NewProviderTracker()
+	tr.now = func() time.Time { return now }
+
+	models := []string{"m1", "m2", "m3"}
+	// Healthy: preserves configured order.
+	got := tr.RankModels("openrouter", models)
+	if got[0] != "m1" || got[1] != "m2" || got[2] != "m3" {
+		t.Fatalf("expected [m1 m2 m3], got %v", got)
+	}
+
+	// m1 hits 429 -> demoted behind m2, m3.
+	tr.RecordModelFailure("openrouter", "m1", 429, "30", now)
+	got = tr.RankModels("openrouter", models)
+	if got[0] != "m2" || got[1] != "m3" || got[2] != "m1" {
+		t.Fatalf("expected [m2 m3 m1] after m1 429, got %v", got)
+	}
+
+	// m2 hits 500 -> demoted behind m3, but still ahead of cooling-down m1.
+	tr.RecordModelFailure("openrouter", "m2", 500, "", now)
+	got = tr.RankModels("openrouter", models)
+	if got[0] != "m3" || got[1] != "m2" || got[2] != "m1" {
+		t.Fatalf("expected [m3 m2 m1] after m2 500, got %v", got)
+	}
+
+	// m1 succeeds -> recovers to front.
+	tr.RecordModelSuccess("openrouter", "m1", 120*time.Millisecond)
+	got = tr.RankModels("openrouter", models)
+	if got[0] != "m1" || got[1] != "m3" || got[2] != "m2" {
+		t.Fatalf("expected [m1 m3 m2] after m1 recovery, got %v", got)
+	}
+}
