@@ -153,7 +153,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	candidates := s.buildCandidates(r, routeDec, budgetDec)
 	expandedFreePool := false
 	if !routeDec.NeverDowngrade {
-		if poolCandidates, ok := s.expandFreePoolCandidates(requestedModel, private); ok && len(poolCandidates) > 0 {
+		if poolCandidates, ok := s.expandFreePoolCandidates(requestedModel, private, len(reqBody)/4, task.kind); ok && len(poolCandidates) > 0 {
 			candidates = poolCandidates
 			expandedFreePool = true
 		}

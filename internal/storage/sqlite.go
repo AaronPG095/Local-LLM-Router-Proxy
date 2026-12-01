@@ -347,3 +347,43 @@ func percentile(vals []int64, p float64) int64 {
 	}
 	return sorted[idx]
 }
+
+// ProviderStats summarizes per-provider request, error, token, and latency metrics.
+type ProviderStats struct {
+	Provider      string `json:"provider"`
+	Requests      int64  `json:"requests"`
+	ErrorRequests int64  `json:"error_requests"`
+	TotalTokens   int64  `json:"total_tokens"`
+	AvgLatencyMs  int64  `json:"avg_latency_ms"`
+}
+
+// GetProviderStats returns per-provider aggregated stats since sinceUTC.
+func (s *Store) GetProviderStats(ctx context.Context, sinceUTC int64) ([]ProviderStats, error) {
+	const q = `
+SELECT
+    routed_provider,
+    COUNT(*),
+    COALESCE(SUM(CASE WHEN status_code >= 400 THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(prompt_tokens + completion_tokens), 0),
+    CAST(COALESCE(AVG(total_ms), 0) AS INTEGER)
+FROM requests_log
+WHERE ts_utc >= ?
+GROUP BY routed_provider
+ORDER BY COUNT(*) DESC, routed_provider ASC`
+
+	rows, err := s.db.QueryContext(ctx, q, sinceUTC)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []ProviderStats
+	for rows.Next() {
+		var ps ProviderStats
+		if err := rows.Scan(&ps.Provider, &ps.Requests, &ps.ErrorRequests, &ps.TotalTokens, &ps.AvgLatencyMs); err != nil {
+			return nil, err
+		}
+		out = append(out, ps)
+	}
+	return out, rows.Err()
+}

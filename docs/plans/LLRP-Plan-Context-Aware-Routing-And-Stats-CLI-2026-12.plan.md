@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Context-Aware-Routing-And-Stats-CLI
 ticket: local://LLRP:LLRP-Plan-Context-Aware-Routing-And-Stats-CLI-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Context-Aware-Routing-And-Stats-CLI-2026-12
 agent: Gemini
+branch: feat/context-aware-routing-and-stats-cli
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # Context-Aware-Routing-And-Stats-CLI
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `expandFreePoolCandidates` orders heavy Tier B models first when `estimatedTokens > 32000`, `requestedModel == "router/free"`, or `isBoundedCodingTask(taskKind)`, and Tier A models first for `router/free-fast` with short prompts; unit tests pass.
-- [ ] AC2: `GetProviderStats` in `internal/storage/sqlite.go` and `llm-router stats` in `cmd/router/main.go` print overall and per-provider telemetry summaries from SQLite.
-- [ ] AC3: `ROADMAP.md` M12.1 & M12.2 are checked off, and `go vet ./...` + `go test ./...` pass.
+- [x] AC1: `expandFreePoolCandidates` orders heavy Tier B models first when `estimatedTokens > 32000`, `requestedModel == "router/free"`, or `isBoundedCodingTask(taskKind)`, and Tier A models first for `router/free-fast` with short prompts; unit tests pass. verified: expandFreePoolCandidates orders heavy Tier B vs fast Tier A by context size and task; unit tests pass
+- [x] AC2: `GetProviderStats` in `internal/storage/sqlite.go` and `llm-router stats` in `cmd/router/main.go` print overall and per-provider telemetry summaries from SQLite. verified: GetProviderStats and llm-router stats CLI print overall and per-provider SQLite telemetry summaries; TestGetProviderStats passes
+- [x] AC3: `ROADMAP.md` M12.1 & M12.2 are checked off, and `go vet ./...` + `go test ./...` pass. verified: ROADMAP.md M12.1 and M12.2 checked off; go vet ./... and go test ./... pass
 
 ## Steps
 
-- [ ] Update `internal/proxy/free_pool.go`, `internal/proxy/openai.go`, and `internal/proxy/free_pool_test.go` for context/capability auto-routing (AC1)
-- [ ] Add `GetProviderStats` to `internal/storage/sqlite.go`, `stats` subcommand to `cmd/router/main.go`, and unit test in `internal/proxy/quota_test.go` (AC2)
-- [ ] Check off M12.1 & M12.2 in `ROADMAP.md` and run `go vet ./...` + `go test ./...` (AC3)
+- [x] Update `internal/proxy/free_pool.go`, `internal/proxy/openai.go`, and `internal/proxy/free_pool_test.go` for context/capability auto-routing (AC1)
+- [x] Add `GetProviderStats` to `internal/storage/sqlite.go`, `stats` subcommand to `cmd/router/main.go`, and unit test in `internal/proxy/quota_test.go` (AC2)
+- [x] Check off M12.1 & M12.2 in `ROADMAP.md` and run `go vet ./...` + `go test ./...` (AC3)
 
 ## Risks
 

@@ -89,3 +89,27 @@ func TestMetricsSummaryZeroCostTokensPct(t *testing.T) {
 		t.Fatalf("expected 80 zero-cost tokens (80%%), got %d (%.2f%%)", sum.ZeroCostTokens, sum.ZeroCostTokensPct)
 	}
 }
+
+func TestGetProviderStats(t *testing.T) {
+	store, err := storage.Open(filepath.Join(t.TempDir(), "stats.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	ctx := context.Background()
+	_ = store.InsertRequestLog(ctx, storage.RequestLog{
+		ID: "s1", TsUTC: 100, RoutedProvider: "groq", StatusCode: 200, PromptTokens: 40, CompletionTokens: 10, TotalMs: 300,
+	})
+	_ = store.InsertRequestLog(ctx, storage.RequestLog{
+		ID: "s2", TsUTC: 101, RoutedProvider: "groq", StatusCode: 429, PromptTokens: 0, CompletionTokens: 0, TotalMs: 100,
+	})
+
+	stats, err := store.GetProviderStats(ctx, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stats) != 1 || stats[0].Provider != "groq" || stats[0].Requests != 2 || stats[0].ErrorRequests != 1 || stats[0].TotalTokens != 50 {
+		t.Fatalf("unexpected provider stats: %+v", stats)
+	}
+}
