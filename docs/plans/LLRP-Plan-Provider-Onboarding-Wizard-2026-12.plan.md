@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Provider-Onboarding-Wizard
 ticket: local://LLRP:LLRP-Plan-Provider-Onboarding-Wizard-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Provider-Onboarding-Wizard-2026-12
 agent: Gemini
+branch: feat/provider-onboarding-wizard
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # Provider-Onboarding-Wizard
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/setup-credentials.ps1` supports `-KeyName <ENV_NAME>` and `TestWindowsCredentialSetupAndRotation` verifies `-KeyName CUSTOM_FREE_API_KEY`.
-- [ ] AC2: `scripts/add-provider.ps1` passes PowerShell AST syntax parsing and validates `https://`, saves via `setup-credentials.ps1 -KeyName`, probes `/models` + chat completion, and prints/applies YAML.
-- [ ] AC3: `docs/PROVIDER_ONBOARDING_PLAYBOOK.md` is created and linked from `README.md`, `ROADMAP.md` M10.3 is checked off, and `go vet ./...` + `go test ./...` pass.
+- [x] AC1: `scripts/setup-credentials.ps1` supports `-KeyName <ENV_NAME>` and `TestWindowsCredentialSetupAndRotation` verifies `-KeyName CUSTOM_FREE_API_KEY`. verified: setup-credentials.ps1 supports -KeyName; TestWindowsCredentialSetupCustomKeyName passes
+- [x] AC2: `scripts/add-provider.ps1` passes PowerShell AST syntax parsing and validates `https://`, saves via `setup-credentials.ps1 -KeyName`, probes `/models` + chat completion, and prints/applies YAML. verified: add-provider.ps1 passes PowerShell AST parse, validates https://, saves via setup-credentials.ps1 -KeyName, and probes /models + chat/completions
+- [x] AC3: `docs/PROVIDER_ONBOARDING_PLAYBOOK.md` is created and linked from `README.md`, `ROADMAP.md` M10.3 is checked off, and `go vet ./...` + `go test ./...` pass. verified: docs/PROVIDER_ONBOARDING_PLAYBOOK.md created and linked from README.md; ROADMAP.md M10.3 checked; go vet and go test ./... pass
 
 ## Steps
 
-- [ ] Add `-KeyName` to `scripts/setup-credentials.ps1` and test in `internal/config/credentials_windows_test.go` (AC1)
-- [ ] Create `scripts/add-provider.ps1` and verify PowerShell AST syntax parse (AC2)
-- [ ] Create `docs/PROVIDER_ONBOARDING_PLAYBOOK.md`, link in `README.md`, check off M10.3 in `ROADMAP.md`, and run `go vet ./...` + `go test ./...` (AC3)
+- [x] Add `-KeyName` to `scripts/setup-credentials.ps1` and test in `internal/config/credentials_windows_test.go` (AC1)
+- [x] Create `scripts/add-provider.ps1` and verify PowerShell AST syntax parse (AC2)
+- [x] Create `docs/PROVIDER_ONBOARDING_PLAYBOOK.md`, link in `README.md`, check off M10.3 in `ROADMAP.md`, and run `go vet ./...` + `go test ./...` (AC3)
 
 ## Risks
 

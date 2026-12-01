@@ -65,3 +65,40 @@ function Read-Host {
 	run(true)
 	assertKeys("replacement")
 }
+
+func TestWindowsCredentialSetupCustomKeyName(t *testing.T) {
+	powerShell := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	script, err := filepath.Abs(filepath.Join("..", "..", "scripts", "setup-credentials.ps1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "credentials.json")
+	t.Setenv("LLM_ROUTER_TEST_SETUP", script)
+	t.Setenv("LLM_ROUTER_TEST_STORE", path)
+	t.Setenv("CUSTOM_FREE_API_KEY", "")
+
+	command := exec.Command(powerShell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned", "-Command", `
+$ErrorActionPreference = 'Stop'
+function Read-Host {
+    param([string]$Prompt, [switch]$AsSecureString)
+    $secret = [System.Security.SecureString]::new()
+    if ($Prompt -eq 'CUSTOM_FREE_API_KEY') {
+        foreach ($char in 'custom-secret'.ToCharArray()) { $secret.AppendChar($char) }
+    }
+    $secret
+}
+& $env:LLM_ROUTER_TEST_SETUP -StorePath $env:LLM_ROUTER_TEST_STORE -KeyName 'CUSTOM_FREE_API_KEY'
+`)
+	if result, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("custom KeyName setup failed: %v\n%s", err, result)
+	}
+	cfg := Config{Providers: map[string]ProviderConfig{
+		"custom": {APIKeyEnv: "CUSTOM_FREE_API_KEY"},
+	}}
+	if err := cfg.LoadCredentials(path); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.ResolveProviderKey("CUSTOM_FREE_API_KEY") != "custom-secret" {
+		t.Fatalf("expected custom-secret, got %q", cfg.ResolveProviderKey("CUSTOM_FREE_API_KEY"))
+	}
+}

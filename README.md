@@ -32,6 +32,7 @@ Run setup again to rotate one key. Press Enter at every other prompt to keep tho
 - Universal Antigravity MCP + Codex/Claude/Gemini CLI setup: [docs/WORKFLOW_INTEGRATION.md](./docs/WORKFLOW_INTEGRATION.md)
 - Verified client matrix & live benchmark results: [docs/CLIENT_MATRIX.md](./docs/CLIENT_MATRIX.md)
 - Optional Windows user-logon startup task: `.\scripts\install-startup.ps1` (remove with `-Uninstall`)
+- Adding new free providers: [docs/PROVIDER_ONBOARDING_PLAYBOOK.md](./docs/PROVIDER_ONBOARDING_PLAYBOOK.md) & `.\scripts\add-provider.ps1`
 
 ## Free cloud classification
 
