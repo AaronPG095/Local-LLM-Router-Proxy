@@ -1,6 +1,7 @@
 param(
     [string]$StorePath = (Join-Path $env:LOCALAPPDATA 'LocalLLMRouter/credentials.json'),
-    [string]$GeminiOAuthFile
+    [string]$GeminiOAuthFile,
+    [string]$KeyName
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,6 +15,9 @@ $names = @(
     'NVIDIA_API_KEY', 'SAMBANOVA_API_KEY', 'CLOUDFLARE_API_TOKEN',
     'COHERE_API_KEY'
 )
+if ($KeyName) {
+    $names = @($KeyName.Trim())
+}
 $directory = Split-Path -Parent ([IO.Path]::GetFullPath($StorePath))
 $StorePath = [IO.Path]::GetFullPath($StorePath)
 $stage = 'checking Windows encryption'
