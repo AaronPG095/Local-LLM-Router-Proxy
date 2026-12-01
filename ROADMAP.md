@@ -66,7 +66,7 @@
 
 ## Milestone 5 — Providers and Model Selection
 
-- [ ] Verify Gemini billing against the project that owns the saved key, establish a verifiable free-only control for Groq, and investigate Mistral's 402 responses.
+- [x] Verify Gemini billing against the project that owns the saved key, establish a verifiable free-only control for Groq, and investigate Mistral's 402 responses. ([ADR-008](docs/adr/ADR-008-user-attested-free-providers.md))
 - [x] Record the eligibility of every configured provider. Keep direct OpenAI and Anthropic disabled until a zero-charge route is verified. [Provider eligibility](docs/FREE_PROVIDER_ELIGIBILITY.md)
 - [x] Rank pinned free classifiers and verify ordered fallback and reported zero cost.
 - [x] Apply automatic verified-free routing to eligible non-sensitive classification, summarization, and extraction. Test cloud and private local routes through MCP.
@@ -88,5 +88,14 @@
 - [x] Reconcile older workflow plans against their merged PRs and execution evidence.
 
 **Exit Criteria:** Real-provider measurements and telemetry explain the selected model, fallback, and zero-charge path. Older plans reflect their verified status.
+
+---
+
+## Milestone 8 — Maximum Free Token Pool & Daily-Driver Reliability
+
+- [x] **M8.1:** Unlock user-attested no-billing free providers (`gemini_no_billing_attested`, `attested_providers` for Groq) with `ADR-008` guardrails.
+- [ ] **M8.2:** Passive health-weighted free-model re-ranking using `ProviderTracker` cooldown/failure stats.
+- [ ] **M8.3:** Windows user-logon startup persistence (`scripts/install-startup.ps1`).
+- [ ] **M8.4:** Lightweight public-repo GitHub Actions CI (`.github/workflows/ci.yml`).
 
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)

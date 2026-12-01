@@ -1,6 +1,6 @@
 # Free provider eligibility
 
-The desktop router uses the verified-free profile. Separate API generation requires positive evidence of zero additional charges.
+The desktop router uses the verified-free profile by default. Separate API generation requires positive evidence of zero additional charges, or explicit user attestation of a no-billing-account free tier per [ADR-008](adr/ADR-008-user-attested-free-providers.md).
 
 | Credential | Evidence and status |
 | --- | --- |
