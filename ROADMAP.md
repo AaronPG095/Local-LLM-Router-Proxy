@@ -108,7 +108,7 @@
 ## Milestone 10 — `router/free` Virtual Pool, Model Intelligence & Reusable Onboarding
 
 - [x] **M10.1:** Runtime self-healing quarantine (`404`/`410` 24h model quarantine, `402` `billing_blocked` provider quarantine) + `router/free` & `router/free-fast` virtual streaming pool across `AttestedProviders` + Ollama fallback.
-- [ ] **M10.2:** Live model discovery & 3-prompt quality canary (`bench -discover`) with non-chat model filtering and Tier A/B ranking.
+- [x] **M10.2:** Live model discovery & 3-prompt quality canary (`bench -discover`) with non-chat model filtering and Tier A/B ranking.
 - [ ] **M10.3:** Streamlined 1-command provider onboarding (`setup-credentials.ps1 -KeyName`, `scripts/add-provider.ps1`, and `docs/PROVIDER_ONBOARDING_PLAYBOOK.md`).
 
 ## Milestone 11 — Token-Aware Quota Manager (TPM/TPD + Rate-Limit Headers)
