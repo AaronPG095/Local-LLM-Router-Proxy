@@ -195,20 +195,24 @@ func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask) (*http.Resp
 		return nil, router.RouteTarget{}
 	}
 
-	for i, model := range models {
+	rankedModels := s.tracker.RankModels("openrouter", models)
+	for i, model := range rankedModels {
 		if ctx.Err() != nil {
 			break
 		}
 		timeout := 12 * time.Second
-		if i < len(models)-1 {
+		if i < len(rankedModels)-1 {
 			timeout = 5 * time.Second
 		}
+		attemptStart := time.Now()
 		attemptCtx, stop := context.WithTimeout(ctx, timeout)
 		resp, tryNext := requestFreeTextModel(attemptCtx, &client, s.freeCloudURL, key, model, task)
 		stop()
 		if resp != nil {
+			s.tracker.RecordModelSuccess("openrouter", model, time.Since(attemptStart))
 			return resp, router.RouteTarget{Provider: "openrouter", Model: model}
 		}
+		s.tracker.RecordModelFailure("openrouter", model, 0, "", time.Now().UTC())
 		if !tryNext {
 			break
 		}

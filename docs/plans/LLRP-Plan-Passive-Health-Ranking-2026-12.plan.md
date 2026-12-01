@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Passive-Health-Ranking
 ticket: local://LLRP:LLRP-Plan-Passive-Health-Ranking-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Passive-Health-Ranking-2026-12
 agent: Gemini
+branch: feat/passive-health-ranking
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # Passive-Health-Ranking
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `ProviderTracker` exposes `RecordModelSuccess`, `RecordModelFailure`, and `RankModels` (demoting cooling-down and recently failing models while preserving configured order on ties).
-- [ ] AC2: `internal/proxy/free_cloud.go` and `internal/proxy/attested_free.go` rank candidates via `RankModels` and record successes/failures.
-- [ ] AC3: `internal/proxy/cooldown_test.go` tests healthy order, `429`/`500` demotion, and recovery; `ROADMAP.md` M8.2 is checked off; `go vet ./...` and `go test ./...` pass.
+- [x] AC1: `ProviderTracker` exposes `RecordModelSuccess`, `RecordModelFailure`, and `RankModels` (demoting cooling-down and recently failing models while preserving configured order on ties). verified: ProviderTracker exposes RecordModelSuccess, RecordModelFailure, and RankModels in internal/proxy/cooldown.go
+- [x] AC2: `internal/proxy/free_cloud.go` and `internal/proxy/attested_free.go` rank candidates via `RankModels` and record successes/failures. verified: internal/proxy/free_cloud.go and attested_free.go rank candidates via RankModels and record successes/failures
+- [x] AC3: `internal/proxy/cooldown_test.go` tests healthy order, `429`/`500` demotion, and recovery; `ROADMAP.md` M8.2 is checked off; `go vet ./...` and `go test ./...` pass. verified: internal/proxy/cooldown_test.go, ROADMAP.md M8.2, go vet ./..., and go test ./... pass
 
 ## Steps
 
-- [ ] Add `RecordModelSuccess`, `RecordModelFailure`, and `RankModels` to `internal/proxy/cooldown.go` (AC1)
-- [ ] Wire `RankModels`, `RecordModelSuccess`, and `RecordModelFailure` into `internal/proxy/free_cloud.go` and `internal/proxy/attested_free.go` (AC2)
-- [ ] Add unit tests in `internal/proxy/cooldown_test.go` and check off M8.2 in `ROADMAP.md` (AC3)
+- [x] Add `RecordModelSuccess`, `RecordModelFailure`, and `RankModels` to `internal/proxy/cooldown.go` (AC1)
+- [x] Wire `RankModels`, `RecordModelSuccess`, and `RecordModelFailure` into `internal/proxy/free_cloud.go` and `internal/proxy/attested_free.go` (AC2)
+- [x] Add unit tests in `internal/proxy/cooldown_test.go` and check off M8.2 in `ROADMAP.md` (AC3)
 
 ## Risks
 

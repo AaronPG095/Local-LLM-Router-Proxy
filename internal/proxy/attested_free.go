@@ -34,10 +34,12 @@ func (s *Server) runAttestedProviders(ctx context.Context, client *http.Client, 
 			continue
 		}
 		baseURL := strings.TrimRight(strings.TrimSpace(p.BaseURL), "/")
-		for _, model := range p.Models {
+		rankedModels := s.tracker.RankModels(p.Name, p.Models)
+		for _, model := range rankedModels {
 			if ctx.Err() != nil {
 				break
 			}
+			attemptStart := time.Now()
 			attemptCtx, stop := context.WithTimeout(ctx, 8*time.Second)
 			resp, tryNext, status, retryAfter := requestAttestedModel(attemptCtx, client, baseURL, key, model, task)
 			stop()
@@ -45,8 +47,10 @@ func (s *Server) runAttestedProviders(ctx context.Context, client *http.Client, 
 				s.tracker.MarkCooldown(p.Name, retryAfter, time.Now().UTC())
 			}
 			if resp != nil {
+				s.tracker.RecordModelSuccess(p.Name, model, time.Since(attemptStart))
 				return resp, router.RouteTarget{Provider: p.Name, Model: model}
 			}
+			s.tracker.RecordModelFailure(p.Name, model, status, retryAfter, time.Now().UTC())
 			if !tryNext {
 				break
 			}
