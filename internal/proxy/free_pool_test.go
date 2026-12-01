@@ -127,3 +127,38 @@ func TestRouterFreeStreamingPoolAndPrivacyFailClosed(t *testing.T) {
 	}
 	_ = io.Discard
 }
+
+func TestContextAndCapabilityAwareFreePoolOrdering(t *testing.T) {
+	t.Setenv("GROQ_API_KEY", "gsk_test")
+	cfg := &config.Config{
+		Providers: map[string]config.ProviderConfig{
+			"ollama": {Type: "openai_compatible", BaseURL: "http://127.0.0.1:11434/v1"},
+		},
+		Routing: config.RoutingConfig{DefaultTarget: "ollama:gemma3:4b"},
+		FreeCloud: config.FreeCloudConfig{
+			AttestedProviders: []config.AttestedFreeProviderConfig{{
+				Name: "groq", BaseURL: "https://api.groq.com/openai/v1", APIKeyEnv: "GROQ_API_KEY", NoBillingAttested: true,
+				Models: []string{"llama-3.1-8b-instant", "qwen/qwen3.8-27b"},
+			}},
+		},
+	}
+	srv := &Server{cfg: cfg, tracker: NewProviderTracker()}
+
+	// router/free -> heavy 27b first.
+	cands, ok := srv.expandFreePoolCandidates("router/free", false, 500, "")
+	if !ok || len(cands) < 2 || cands[0].Model != "qwen/qwen3.8-27b" {
+		t.Fatalf("expected heavy 27b first for router/free, got %+v", cands)
+	}
+
+	// router/free-fast with short prompt -> fast 8b first.
+	candsFast, ok := srv.expandFreePoolCandidates("router/free-fast", false, 500, "classify")
+	if !ok || len(candsFast) < 2 || candsFast[0].Model != "llama-3.1-8b-instant" {
+		t.Fatalf("expected fast 8b first for router/free-fast, got %+v", candsFast)
+	}
+
+	// router/free-fast with >32K context -> heavy 27b first.
+	candsLong, ok := srv.expandFreePoolCandidates("router/free-fast", false, 40000, "summarize")
+	if !ok || len(candsLong) < 2 || candsLong[0].Model != "qwen/qwen3.8-27b" {
+		t.Fatalf("expected heavy 27b first for >32K context, got %+v", candsLong)
+	}
+}

@@ -118,7 +118,7 @@
 
 ## Milestone 12 — Context- & Capability-Aware Auto-Routing + CLI Telemetry Report
 
-- [ ] **M12.1:** Auto-route by context size and task strength (`>32K` -> Gemini Direct; fast short tasks -> Groq / NVIDIA NIM; heavy coding -> NVIDIA NIM / SambaNova; private/offline -> Ollama).
-- [ ] **M12.2:** Add `llm-router stats` CLI summary from SQLite telemetry (top tasks, cache hit rate, provider failure rates, estimated `$` saved).
+- [x] **M12.1:** Auto-route by context size and task strength (`>32K` -> Gemini Direct; fast short tasks -> Groq / NVIDIA NIM; heavy coding -> NVIDIA NIM / SambaNova; private/offline -> Ollama).
+- [x] **M12.2:** Add `llm-router stats` CLI summary from SQLite telemetry (top tasks, cache hit rate, provider failure rates, estimated `$` saved).
 
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)
