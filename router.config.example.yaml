@@ -169,3 +169,8 @@ telemetry:
 #       api_key_env: "CLOUDFLARE_API_TOKEN"
 #       no_billing_attested: true
 #       models: ["@cf/meta/llama-3.1-8b-instruct"]
+#     - name: "cohere"
+#       base_url: "https://api.cohere.ai/compatibility/v1"
+#       api_key_env: "COHERE_API_KEY"
+#       no_billing_attested: true
+#       models: ["command-a-03-2025"]
