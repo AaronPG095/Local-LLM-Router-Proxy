@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Windows-Startup-Script
 ticket: local://LLRP:LLRP-Plan-Windows-Startup-Script-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Windows-Startup-Script-2026-12
 agent: Gemini
+branch: feat/windows-startup-script
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # Windows-Startup-Script
 
@@ -28,13 +31,13 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/install-startup.ps1` supports `-Uninstall` and `-TaskName` (default `LocalLLMRouterProxy`), registers a CurrentUser `-AtLogOn` `RunLevel Limited` Scheduled Task invoking `scripts/start-proxy.ps1` hidden, and passes PowerShell AST syntax parsing.
-- [ ] AC2: `README.md`, `docs/WORKFLOW_INTEGRATION.md`, and `ROADMAP.md` (M8.3 checked) are updated, and `go test ./...` passes.
+- [x] AC1: `scripts/install-startup.ps1` supports `-Uninstall` and `-TaskName` (default `LocalLLMRouterProxy`), registers a CurrentUser `-AtLogOn` `RunLevel Limited` Scheduled Task invoking `scripts/start-proxy.ps1` hidden, and passes PowerShell AST syntax parsing. verified: scripts/install-startup.ps1 supports -Uninstall and -TaskName, uses RunLevel Limited AtLogOn, and passes PowerShell AST parse
+- [x] AC2: `README.md`, `docs/WORKFLOW_INTEGRATION.md`, and `ROADMAP.md` (M8.3 checked) are updated, and `go test ./...` passes. verified: README.md, docs/WORKFLOW_INTEGRATION.md, and ROADMAP.md M8.3 updated; go test ./... passed
 
 ## Steps
 
-- [ ] Create `scripts/install-startup.ps1` and verify PowerShell syntax parse (AC1)
-- [ ] Document `scripts/install-startup.ps1` in `README.md` and `docs/WORKFLOW_INTEGRATION.md`, check off M8.3 in `ROADMAP.md`, and run `go test ./...` (AC2)
+- [x] Create `scripts/install-startup.ps1` and verify PowerShell syntax parse (AC1)
+- [x] Document `scripts/install-startup.ps1` in `README.md` and `docs/WORKFLOW_INTEGRATION.md`, check off M8.3 in `ROADMAP.md`, and run `go test ./...` (AC2)
 
 ## Risks
 
