@@ -99,6 +99,9 @@ func executeWithFallbackReport(
 			continue
 		}
 
+		if resp != nil {
+			tracker.UpdateRateLimitHeaders(target.Provider, resp.Header, time.Now().UTC())
+		}
 		if len(candidates) > 1 && resp.StatusCode == http.StatusPaymentRequired {
 			tracker.MarkBillingBlocked(target.Provider, time.Now().UTC())
 			skipReasons = append(skipReasons, target.Provider+":http_402")

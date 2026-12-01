@@ -43,6 +43,8 @@ type ProviderConfig struct {
 	APIKeyEnv    string                  `yaml:"api_key_env"`
 	MaxRPM       int                     `yaml:"max_rpm"`
 	MaxRPD       int                     `yaml:"max_rpd"`
+	MaxTPM       int                     `yaml:"max_tpm"`
+	MaxTPD       int                     `yaml:"max_tpd"`
 	PricingPer1M map[string]ModelPricing `yaml:"pricing_per_1m"`
 }
 

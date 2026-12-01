@@ -66,8 +66,10 @@ type MetricsSummary struct {
 	CompletionTokens int64   `json:"completion_tokens"`
 	CachedTokens     int64   `json:"cached_tokens"`
 	SavedTokens      int64   `json:"saved_tokens"`
-	EstimatedCostUSD float64 `json:"estimated_cost_usd"`
-	SavedCostUSD     float64 `json:"saved_cost_usd"`
+	EstimatedCostUSD  float64 `json:"estimated_cost_usd"`
+	SavedCostUSD      float64 `json:"saved_cost_usd"`
+	ZeroCostTokens    int64   `json:"zero_cost_tokens"`
+	ZeroCostTokensPct float64 `json:"zero_cost_tokens_pct"`
 	P50TotalMs       int64   `json:"p50_total_ms"`
 	P95TotalMs       int64   `json:"p95_total_ms"`
 	P50OverheadMs    int64   `json:"p50_overhead_ms"`
@@ -276,7 +278,8 @@ SELECT
     COALESCE(SUM(cached_tokens), 0),
     COALESCE(SUM(saved_tokens), 0),
     COALESCE(SUM(estimated_cost_usd), 0.0),
-    COALESCE(SUM(saved_cost_usd), 0.0)
+    COALESCE(SUM(saved_cost_usd), 0.0),
+    COALESCE(SUM(CASE WHEN estimated_cost_usd = 0 THEN prompt_tokens + completion_tokens ELSE 0 END), 0)
 FROM requests_log
 WHERE ts_utc >= ?`
 
@@ -290,9 +293,13 @@ WHERE ts_utc >= ?`
 		&sum.SavedTokens,
 		&sum.EstimatedCostUSD,
 		&sum.SavedCostUSD,
+		&sum.ZeroCostTokens,
 	)
 	if err != nil {
 		return MetricsSummary{}, err
+	}
+	if totalTok := sum.PromptTokens + sum.CompletionTokens; totalTok > 0 {
+		sum.ZeroCostTokensPct = float64(sum.ZeroCostTokens) * 100.0 / float64(totalTok)
 	}
 	if sum.TotalRequests > 0 {
 		sum.CacheHitRate = float64(sum.CacheHits) / float64(sum.TotalRequests)

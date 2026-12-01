@@ -20,14 +20,25 @@ const (
 
 // ProviderHealth summarizes a provider's live cooldown and rate-limit state.
 type ProviderHealth struct {
-	CoolingDown          bool     `json:"cooling_down"`
-	CooldownRemainingSec int      `json:"cooldown_remaining_sec,omitempty"`
-	BillingBlocked       bool     `json:"billing_blocked,omitempty"`
-	StaleModels          []string `json:"stale_models,omitempty"`
-	MinuteRequests       int      `json:"minute_requests"`
-	DayRequests          int      `json:"day_requests"`
-	MaxRPM               int      `json:"max_rpm,omitempty"`
-	MaxRPD               int      `json:"max_rpd,omitempty"`
+	CoolingDown           bool     `json:"cooling_down"`
+	CooldownRemainingSec  int      `json:"cooldown_remaining_sec,omitempty"`
+	BillingBlocked        bool     `json:"billing_blocked,omitempty"`
+	StaleModels           []string `json:"stale_models,omitempty"`
+	MinuteRequests        int      `json:"minute_requests"`
+	DayRequests           int      `json:"day_requests"`
+	MaxRPM                int      `json:"max_rpm,omitempty"`
+	MaxRPD                int      `json:"max_rpd,omitempty"`
+	MinuteTokens          int      `json:"minute_tokens"`
+	DayTokens             int      `json:"day_tokens"`
+	MaxTPM                int      `json:"max_tpm,omitempty"`
+	MaxTPD                int      `json:"max_tpd,omitempty"`
+	RemainingTokensHeader *int     `json:"remaining_tokens_header,omitempty"`
+	DayHeadroomPct        *float64 `json:"day_headroom_pct,omitempty"`
+}
+
+type tokenHit struct {
+	ts     time.Time
+	tokens int
 }
 
 type providerState struct {
@@ -36,6 +47,10 @@ type providerState struct {
 	minuteHits          []time.Time
 	dayKey              string
 	dayHits             int
+	minuteTokenHits     []tokenHit
+	dayTokens           int
+	remainingTokens     *int
+	tokenResetAt        time.Time
 }
 
 type modelHealth struct {
@@ -84,6 +99,22 @@ func pruneMinuteHits(hits []time.Time, now time.Time) []time.Time {
 	return append([]time.Time(nil), hits[idx:]...)
 }
 
+func pruneTokenHits(hits []tokenHit, now time.Time) ([]tokenHit, int) {
+	cutoff := now.Add(-60 * time.Second)
+	idx := 0
+	for idx < len(hits) && !hits[idx].ts.After(cutoff) {
+		idx++
+	}
+	if idx > 0 {
+		hits = append([]tokenHit(nil), hits[idx:]...)
+	}
+	total := 0
+	for _, h := range hits {
+		total += h.tokens
+	}
+	return hits, total
+}
+
 func utcDayString(now time.Time) string {
 	return now.UTC().Format("2006-01-02")
 }
@@ -114,13 +145,81 @@ func (t *ProviderTracker) ReserveAttempt(provider string, pCfg config.ProviderCo
 	if st.dayKey != day {
 		st.dayKey = day
 		st.dayHits = 0
+		st.dayTokens = 0
 	}
 	if pCfg.MaxRPD > 0 && st.dayHits >= pCfg.MaxRPD {
 		return false, "max_rpd"
 	}
+	if st.remainingTokens != nil && *st.remainingTokens <= 0 && now.Before(st.tokenResetAt) {
+		return false, "header_token_limit"
+	}
+	var minuteTokens int
+	st.minuteTokenHits, minuteTokens = pruneTokenHits(st.minuteTokenHits, now)
+	if pCfg.MaxTPM > 0 && minuteTokens >= pCfg.MaxTPM {
+		return false, "max_tpm"
+	}
+	if pCfg.MaxTPD > 0 && st.dayTokens >= pCfg.MaxTPD {
+		return false, "max_tpd"
+	}
 	st.minuteHits = append(st.minuteHits, now)
 	st.dayHits++
 	return true, ""
+}
+
+// RecordTokenUsage records token consumption for TPM/TPD tracking.
+func (t *ProviderTracker) RecordTokenUsage(provider string, tokens int, now time.Time) {
+	if t == nil || tokens <= 0 {
+		return
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	now = now.UTC()
+	st := t.stateLocked(provider)
+	day := utcDayString(now)
+	if st.dayKey != day {
+		st.dayKey = day
+		st.dayHits = 0
+		st.dayTokens = 0
+	}
+	st.minuteTokenHits, _ = pruneTokenHits(st.minuteTokenHits, now)
+	st.minuteTokenHits = append(st.minuteTokenHits, tokenHit{ts: now, tokens: tokens})
+	st.dayTokens += tokens
+}
+
+// UpdateRateLimitHeaders parses x-ratelimit-remaining-tokens and x-ratelimit-reset-tokens.
+func (t *ProviderTracker) UpdateRateLimitHeaders(provider string, hdr http.Header, now time.Time) {
+	if t == nil || hdr == nil {
+		return
+	}
+	remStr := strings.TrimSpace(hdr.Get("x-ratelimit-remaining-tokens"))
+	if remStr == "" {
+		return
+	}
+	rem, err := strconv.Atoi(remStr)
+	if err != nil {
+		return
+	}
+	resetDur := 15 * time.Second
+	if resetStr := strings.TrimSpace(hdr.Get("x-ratelimit-reset-tokens")); resetStr != "" {
+		if d, err := time.ParseDuration(resetStr); err == nil {
+			resetDur = d
+		} else if secs, err := strconv.Atoi(resetStr); err == nil {
+			resetDur = time.Duration(secs) * time.Second
+		}
+	}
+	if resetDur < minCooldown {
+		resetDur = minCooldown
+	}
+	if resetDur > maxCooldown {
+		resetDur = maxCooldown
+	}
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	st := t.stateLocked(provider)
+	st.remainingTokens = &rem
+	st.tokenResetAt = now.UTC().Add(resetDur)
 }
 
 // MarkBillingBlocked quarantines a provider for 24h after HTTP 402 Payment Required.
@@ -168,23 +267,57 @@ func (t *ProviderTracker) StatusSnapshot(providers map[string]config.ProviderCon
 	for name, pCfg := range providers {
 		st := t.stateLocked(name)
 		st.minuteHits = pruneMinuteHits(st.minuteHits, now)
+		var minuteTokens int
+		st.minuteTokenHits, minuteTokens = pruneTokenHits(st.minuteTokenHits, now)
 		if st.dayKey != day {
 			st.dayKey = day
 			st.dayHits = 0
+			st.dayTokens = 0
 		}
 		cooling := now.Before(st.cooldownUntil)
 		remSec := 0
 		if cooling {
 			remSec = int(st.cooldownUntil.Sub(now).Seconds()) + 1
 		}
+		var remHdr *int
+		if st.remainingTokens != nil && now.Before(st.tokenResetAt) {
+			v := *st.remainingTokens
+			remHdr = &v
+		}
+		var headroom *float64
+		if pCfg.MaxTPD > 0 || pCfg.MaxRPD > 0 {
+			pct := 100.0
+			if pCfg.MaxTPD > 0 {
+				tpdPct := float64(pCfg.MaxTPD-st.dayTokens) * 100.0 / float64(pCfg.MaxTPD)
+				if tpdPct < pct {
+					pct = tpdPct
+				}
+			}
+			if pCfg.MaxRPD > 0 {
+				rpdPct := float64(pCfg.MaxRPD-st.dayHits) * 100.0 / float64(pCfg.MaxRPD)
+				if rpdPct < pct {
+					pct = rpdPct
+				}
+			}
+			if pct < 0 {
+				pct = 0
+			}
+			headroom = &pct
+		}
 		out[name] = ProviderHealth{
-			CoolingDown:          cooling,
-			CooldownRemainingSec: remSec,
-			BillingBlocked:       now.Before(st.billingBlockedUntil),
-			MinuteRequests:       len(st.minuteHits),
-			DayRequests:          st.dayHits,
-			MaxRPM:               pCfg.MaxRPM,
-			MaxRPD:               pCfg.MaxRPD,
+			CoolingDown:           cooling,
+			CooldownRemainingSec:  remSec,
+			BillingBlocked:        now.Before(st.billingBlockedUntil),
+			MinuteRequests:        len(st.minuteHits),
+			DayRequests:           st.dayHits,
+			MaxRPM:                pCfg.MaxRPM,
+			MaxRPD:                pCfg.MaxRPD,
+			MinuteTokens:          minuteTokens,
+			DayTokens:             st.dayTokens,
+			MaxTPM:                pCfg.MaxTPM,
+			MaxTPD:                pCfg.MaxTPD,
+			RemainingTokensHeader: remHdr,
+			DayHeadroomPct:        headroom,
 		}
 	}
 	for key, mh := range t.modelStates {
