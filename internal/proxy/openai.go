@@ -151,6 +151,13 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	candidates := s.buildCandidates(r, routeDec, budgetDec)
+	expandedFreePool := false
+	if !routeDec.NeverDowngrade {
+		if poolCandidates, ok := s.expandFreePoolCandidates(requestedModel, private); ok && len(poolCandidates) > 0 {
+			candidates = poolCandidates
+			expandedFreePool = true
+		}
+	}
 	client := s.upstreamClient(r)
 	if allowFreeCloud {
 		if !s.blocksCloudPrimary(routeDec) {
@@ -202,13 +209,15 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 			if reqErr != nil {
 				return nil, reqErr
 			}
-			if allowFreeCloud {
+			if allowFreeCloud && !expandedFreePool {
 				upReq.Header.Set("Content-Type", "application/json")
 				return upReq, nil
 			}
 			copyRequestHeaders(r.Header, upReq.Header)
-			if upReq.Header.Get("Authorization") == "" {
+			if expandedFreePool || upReq.Header.Get("Authorization") == "" {
 				if key := s.cfg.ResolveAPIKey(t.Provider); key != "" {
+					upReq.Header.Set("Authorization", "Bearer "+key)
+				} else if key := s.resolveAttestedKey(t.Provider); key != "" {
 					upReq.Header.Set("Authorization", "Bearer "+key)
 				}
 			}

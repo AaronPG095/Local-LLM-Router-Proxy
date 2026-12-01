@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Router-Free-Streaming-Pool
 ticket: local://LLRP:LLRP-Plan-Router-Free-Streaming-Pool-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Router-Free-Streaming-Pool-2026-12
 agent: Gemini
+branch: feat/router-free-streaming-pool
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-01
 ---
 # Router-Free-Streaming-Pool
 
@@ -28,16 +31,16 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `ProviderTracker` quarantines `404`/`410` models (`StaleModels`) and `402` providers (`BillingBlocked`) for 24h, and `executeWithFallbackReport` triggers them on `402`/`404`/`410`.
-- [ ] AC2: `router/free` and `router/free-fast` expand across `AttestedProviders` + local Ollama fallback, support SSE streaming and prompts >8 KB, and fail closed to Ollama under `X-Router-Privacy: local`.
-- [ ] AC3: `internal/proxy/free_pool_test.go` passes, `ROADMAP.md` M10 is updated with M10.1 checked off, and `go vet ./...` + `go test ./...` pass.
+- [x] AC1: `ProviderTracker` quarantines `404`/`410` models (`StaleModels`) and `402` providers (`BillingBlocked`) for 24h, and `executeWithFallbackReport` triggers them on `402`/`404`/`410`. verified: ProviderTracker quarantines 404/410 models (StaleModels) and 402 providers (BillingBlocked) for 24h; fallback.go triggers them on multi-candidate pools
+- [x] AC2: `router/free` and `router/free-fast` expand across `AttestedProviders` + local Ollama fallback, support SSE streaming and prompts >8 KB, and fail closed to Ollama under `X-Router-Privacy: local`. verified: router/free and router/free-fast expand across AttestedProviders + Ollama fallback, stream SSE >8KB, and fail closed under X-Router-Privacy: local
+- [x] AC3: `internal/proxy/free_pool_test.go` passes, `ROADMAP.md` M10 is updated with M10.1 checked off, and `go vet ./...` + `go test ./...` pass. verified: free_pool_test.go, ROADMAP.md M10.1, go vet ./..., and go test ./... pass
 
 ## Steps
 
-- [ ] Update `ROADMAP.md` with M10.1–M10.3 breakdown (checking off M10.1) (AC3)
-- [ ] Add 24h `404`/`410`/`402` quarantine to `internal/proxy/cooldown.go` and `internal/proxy/fallback.go` (AC1)
-- [ ] Implement `internal/proxy/free_pool.go` and wire into `internal/proxy/openai.go` (AC2)
-- [ ] Add `internal/proxy/free_pool_test.go` and verify `go vet ./...` + `go test ./...` (AC1, AC2, AC3)
+- [x] Update `ROADMAP.md` with M10.1–M10.3 breakdown (checking off M10.1) (AC3)
+- [x] Add 24h `404`/`410`/`402` quarantine to `internal/proxy/cooldown.go` and `internal/proxy/fallback.go` (AC1)
+- [x] Implement `internal/proxy/free_pool.go` and wire into `internal/proxy/openai.go` (AC2)
+- [x] Add `internal/proxy/free_pool_test.go` and verify `go vet ./...` + `go test ./...` (AC1, AC2, AC3)
 
 ## Risks
 

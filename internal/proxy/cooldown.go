@@ -15,23 +15,27 @@ const (
 	defaultCooldown = 60 * time.Second
 	minCooldown     = 5 * time.Second
 	maxCooldown     = 15 * time.Minute
+	staleCooldown   = 24 * time.Hour
 )
 
 // ProviderHealth summarizes a provider's live cooldown and rate-limit state.
 type ProviderHealth struct {
-	CoolingDown          bool `json:"cooling_down"`
-	CooldownRemainingSec int  `json:"cooldown_remaining_sec,omitempty"`
-	MinuteRequests       int  `json:"minute_requests"`
-	DayRequests          int  `json:"day_requests"`
-	MaxRPM               int  `json:"max_rpm,omitempty"`
-	MaxRPD               int  `json:"max_rpd,omitempty"`
+	CoolingDown          bool     `json:"cooling_down"`
+	CooldownRemainingSec int      `json:"cooldown_remaining_sec,omitempty"`
+	BillingBlocked       bool     `json:"billing_blocked,omitempty"`
+	StaleModels          []string `json:"stale_models,omitempty"`
+	MinuteRequests       int      `json:"minute_requests"`
+	DayRequests          int      `json:"day_requests"`
+	MaxRPM               int      `json:"max_rpm,omitempty"`
+	MaxRPD               int      `json:"max_rpd,omitempty"`
 }
 
 type providerState struct {
-	cooldownUntil time.Time
-	minuteHits    []time.Time
-	dayKey        string
-	dayHits       int
+	cooldownUntil       time.Time
+	billingBlockedUntil time.Time
+	minuteHits          []time.Time
+	dayKey              string
+	dayHits             int
 }
 
 type modelHealth struct {
@@ -39,6 +43,7 @@ type modelHealth struct {
 	consecutiveFailures int
 	lastFailure         time.Time
 	ewmaLatency         time.Duration
+	stale               bool
 }
 
 // ProviderTracker tracks per-provider 429/529 cooldowns and sliding RPM/RPD counters.
@@ -93,6 +98,9 @@ func (t *ProviderTracker) ReserveAttempt(provider string, pCfg config.ProviderCo
 
 	now := t.now().UTC()
 	st := t.stateLocked(provider)
+	if now.Before(st.billingBlockedUntil) {
+		return false, "billing_blocked"
+	}
 	if now.Before(st.cooldownUntil) {
 		return false, "cooldown"
 	}
@@ -113,6 +121,21 @@ func (t *ProviderTracker) ReserveAttempt(provider string, pCfg config.ProviderCo
 	st.minuteHits = append(st.minuteHits, now)
 	st.dayHits++
 	return true, ""
+}
+
+// MarkBillingBlocked quarantines a provider for 24h after HTTP 402 Payment Required.
+func (t *ProviderTracker) MarkBillingBlocked(provider string, now time.Time) {
+	if t == nil {
+		return
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	st := t.stateLocked(provider)
+	until := now.Add(staleCooldown)
+	if until.After(st.billingBlockedUntil) {
+		st.billingBlockedUntil = until
+	}
 }
 
 // MarkCooldown puts provider into cooldown based on Retry-After (seconds or HTTP-date), defaulting to 60s.
@@ -157,10 +180,22 @@ func (t *ProviderTracker) StatusSnapshot(providers map[string]config.ProviderCon
 		out[name] = ProviderHealth{
 			CoolingDown:          cooling,
 			CooldownRemainingSec: remSec,
+			BillingBlocked:       now.Before(st.billingBlockedUntil),
 			MinuteRequests:       len(st.minuteHits),
 			DayRequests:          st.dayHits,
 			MaxRPM:               pCfg.MaxRPM,
 			MaxRPD:               pCfg.MaxRPD,
+		}
+	}
+	for key, mh := range t.modelStates {
+		if mh != nil && mh.stale && now.Before(mh.cooldownUntil) {
+			if prov, model, ok := strings.Cut(key, ":"); ok {
+				if h, exists := out[prov]; exists {
+					h.StaleModels = append(h.StaleModels, model)
+					sort.Strings(h.StaleModels)
+					out[prov] = h
+				}
+			}
 		}
 	}
 	return out
@@ -219,7 +254,7 @@ func (t *ProviderTracker) RecordModelSuccess(provider, model string, latency tim
 	}
 }
 
-// RecordModelFailure increments failure count and sets a model-level cooldown on 429/529.
+// RecordModelFailure increments failure count and sets a model-level cooldown on 429/529 or 24h quarantine on 404/410.
 func (t *ProviderTracker) RecordModelFailure(provider, model string, status int, retryAfterHeader string, now time.Time) {
 	if t == nil {
 		return
@@ -230,12 +265,32 @@ func (t *ProviderTracker) RecordModelFailure(provider, model string, status int,
 	st := t.modelStateLocked(provider, model)
 	st.consecutiveFailures++
 	st.lastFailure = now
+	if status == http.StatusNotFound || status == http.StatusGone {
+		st.stale = true
+		until := now.Add(staleCooldown)
+		if until.After(st.cooldownUntil) {
+			st.cooldownUntil = until
+		}
+		return
+	}
 	if status == http.StatusTooManyRequests || status == 529 {
 		until := now.Add(parseRetryAfter(retryAfterHeader, now))
 		if until.After(st.cooldownUntil) {
 			st.cooldownUntil = until
 		}
 	}
+}
+
+// IsModelStale reports whether provider/model is currently in 24h stale quarantine.
+func (t *ProviderTracker) IsModelStale(provider, model string) bool {
+	if t == nil {
+		return false
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	mh := t.modelStates[provider+":"+model]
+	return mh != nil && mh.stale && t.now().UTC().Before(mh.cooldownUntil)
 }
 
 // RankModels returns a copy of models stably ordered by passive health:

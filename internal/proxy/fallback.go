@@ -88,6 +88,7 @@ func executeWithFallbackReport(
 			previous = nil
 		}
 		attempts++
+		attemptStart := time.Now()
 		resp, err := client.Do(req)
 		if err != nil {
 			lastErr = err
@@ -95,6 +96,19 @@ func executeWithFallbackReport(
 			if ctx.Err() != nil {
 				return nil, target, attempts - 1, skipReasons, err
 			}
+			continue
+		}
+
+		if len(candidates) > 1 && resp.StatusCode == http.StatusPaymentRequired {
+			tracker.MarkBillingBlocked(target.Provider, time.Now().UTC())
+			skipReasons = append(skipReasons, target.Provider+":http_402")
+			previous, previousTarget = resp, target
+			continue
+		}
+		if len(candidates) > 1 && (resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone) {
+			tracker.RecordModelFailure(target.Provider, target.Model, resp.StatusCode, "", time.Now().UTC())
+			skipReasons = append(skipReasons, fmt.Sprintf("%s:http_%d", target.Provider, resp.StatusCode))
+			previous, previousTarget = resp, target
 			continue
 		}
 
@@ -108,6 +122,7 @@ func executeWithFallbackReport(
 			continue
 		}
 
+		tracker.RecordModelSuccess(target.Provider, target.Model, time.Since(attemptStart))
 		return resp, target, attempts - 1, skipReasons, nil
 	}
 	if previous != nil {
