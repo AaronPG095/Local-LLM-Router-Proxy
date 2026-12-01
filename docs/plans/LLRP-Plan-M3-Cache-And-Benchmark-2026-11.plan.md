@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: M3-Cache-And-Benchmark
 ticket: local://LLRP:LLRP-Plan-M3-Cache-And-Benchmark-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 

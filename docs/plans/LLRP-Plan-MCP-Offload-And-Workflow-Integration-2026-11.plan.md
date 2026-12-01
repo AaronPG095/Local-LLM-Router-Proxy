@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: MCP-Offload-And-Workflow-Integration
 ticket: local://LLRP:LLRP-Plan-MCP-Offload-And-Workflow-Integration-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 

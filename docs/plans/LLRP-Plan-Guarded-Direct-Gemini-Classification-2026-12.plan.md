@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Guarded Direct Gemini Classification
 ticket: local://LLRP:LLRP-Plan-Guarded-Direct-Gemini-Classification-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 

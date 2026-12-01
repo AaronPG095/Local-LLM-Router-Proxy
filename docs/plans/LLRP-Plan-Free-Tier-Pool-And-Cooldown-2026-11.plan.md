@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Free-Tier-Pool-And-Cooldown
 ticket: local://LLRP:LLRP-Plan-Free-Tier-Pool-And-Cooldown-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
