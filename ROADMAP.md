@@ -121,4 +121,11 @@
 - [x] **M12.1:** Auto-route by context size and task strength (`>32K` -> Gemini Direct; fast short tasks -> Groq / NVIDIA NIM; heavy coding -> NVIDIA NIM / SambaNova; private/offline -> Ollama).
 - [x] **M12.2:** Add `llm-router stats` CLI summary from SQLite telemetry (top tasks, cache hit rate, provider failure rates, estimated `$` saved).
 
+## Milestone 13 — Hard-Stopped Trial Credit Pool (Alibaba, Cerebras, GCP \$300, AWS Bedrock)
+
+- [ ] **M13.1:** Onboard **Alibaba Cloud Model Studio** (Singapore Intl, "Free Quota Only" ON, ~1M tokens/model × 90d) and **Cerebras Inference** (\$5 × 30d hard-stopped) via `add-provider.ps1`.
+- [ ] **M13.2:** Onboard **Google Cloud \$300 / 90-day Free Trial** (separate trial project, no auto-upgrade) via Gemini OpenAI-compatible endpoint (`https://generativelanguage.googleapis.com/v1beta/openai`).
+- [ ] **M13.3:** Onboard **AWS Free Plan (\$100–\$200 / 6-month credits)** via Amazon Bedrock's native OpenAI-compatible endpoint (`https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1` + Bedrock Bearer API Key).
+- [ ] **M13.4:** Verify all newly added trial pools with `go run ./bench -probe-providers` and `go run ./bench -discover`.
+
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)
