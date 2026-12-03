@@ -2,6 +2,8 @@ package proxy
 
 import (
 	"bytes"
+	"compress/gzip"
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -216,5 +218,56 @@ func TestFreePoolUsesPublicClientUnderVerifiedOnly(t *testing.T) {
 	srv.handleOpenAIChat(pw, privReq)
 	if pw.Code != http.StatusOK || pw.Header().Get("X-Router-Provider") != "ollama" {
 		t.Fatalf("expected 200 from ollama via private client, got %d provider=%q body=%s", pw.Code, pw.Header().Get("X-Router-Provider"), pw.Body.String())
+	}
+}
+
+func TestCopyRequestHeadersStripsAcceptEncodingAndExtractsGzipUsage(t *testing.T) {
+	t.Setenv("GROQ_API_KEY", "gsk_test")
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var buf bytes.Buffer
+		gz := gzip.NewWriter(&buf)
+		_, _ = gz.Write([]byte(`{"choices":[{"message":{"content":"ok"}}],"usage":{"prompt_tokens":123,"completion_tokens":45}}`))
+		_ = gz.Close()
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Encoding", "gzip")
+		_, _ = w.Write(buf.Bytes())
+	}))
+	defer up.Close()
+
+	cfg := &config.Config{
+		Providers: map[string]config.ProviderConfig{
+			"groq": {Type: "openai_compatible", BaseURL: up.URL, APIKeyEnv: "GROQ_API_KEY"},
+		},
+		FreeCloud: config.FreeCloudConfig{
+			AttestedProviders: []config.AttestedFreeProviderConfig{{
+				Name: "groq", BaseURL: up.URL, APIKeyEnv: "GROQ_API_KEY", NoBillingAttested: true, Models: []string{"m1"},
+			}},
+		},
+	}
+	tmpDir := t.TempDir()
+	store, err := storage.Open(filepath.Join(tmpDir, "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	rec, err := telemetry.NewRecorder(store, filepath.Join(tmpDir, "test.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := NewServer(cfg, store, rec, budget.NewGuard(store, cfg.Budgets))
+
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", bytes.NewReader([]byte(`{"model":"router/free","messages":[{"role":"user","content":"hi"}]}`)))
+	req.Header.Set("Accept-Encoding", "gzip")
+	w := httptest.NewRecorder()
+	srv.handleOpenAIChat(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d %s", w.Code, w.Body.String())
+	}
+	sum, err := store.GetMetricsSummary(context.Background(), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sum.PromptTokens != 123 || sum.CompletionTokens != 45 {
+		t.Fatalf("expected 123/45 tokens, got %d/%d", sum.PromptTokens, sum.CompletionTokens)
 	}
 }
