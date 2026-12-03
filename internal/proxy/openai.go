@@ -159,6 +159,9 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	client := s.upstreamClient(r)
+	if expandedFreePool && !private {
+		client = s.client
+	}
 	if allowFreeCloud {
 		if !s.blocksCloudPrimary(routeDec) {
 			candidates = s.localChatCandidates(candidates)
