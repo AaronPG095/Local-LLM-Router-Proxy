@@ -162,3 +162,59 @@ func TestContextAndCapabilityAwareFreePoolOrdering(t *testing.T) {
 		t.Fatalf("expected heavy 27b first for >32K context, got %+v", candsLong)
 	}
 }
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestFreePoolUsesPublicClientUnderVerifiedOnly(t *testing.T) {
+	t.Setenv("GROQ_API_KEY", "gsk_test")
+	cfg := &config.Config{
+		Providers: map[string]config.ProviderConfig{
+			"ollama": {Type: "openai_compatible", BaseURL: "http://127.0.0.1:11434/v1"},
+			"groq":   {Type: "openai_compatible", BaseURL: "https://api.groq.com/openai/v1", APIKeyEnv: "GROQ_API_KEY"},
+		},
+		Routing: config.RoutingConfig{DefaultTarget: "ollama:gemma3:4b"},
+		FreeCloud: config.FreeCloudConfig{
+			VerifiedOnly: true,
+			AttestedProviders: []config.AttestedFreeProviderConfig{{
+				Name: "groq", BaseURL: "https://api.groq.com/openai/v1", APIKeyEnv: "GROQ_API_KEY", NoBillingAttested: true,
+				Models: []string{"qwen/qwen3.8-27b"},
+			}},
+		},
+	}
+	tmpDir := t.TempDir()
+	store, err := storage.Open(filepath.Join(tmpDir, "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	rec, err := telemetry.NewRecorder(store, filepath.Join(tmpDir, "test.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := NewServer(cfg, store, rec, budget.NewGuard(store, cfg.Budgets))
+	srv.client = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"choices":[{"message":{"content":"public-ok"}}],"usage":{"prompt_tokens":1,"completion_tokens":1}}`))}, nil
+	})}
+	srv.privateClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"choices":[{"message":{"content":"private-ok"}}],"usage":{"prompt_tokens":1,"completion_tokens":1}}`))}, nil
+	})}
+
+	// 1. Public router/free without local privacy must use srv.client (groq).
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", bytes.NewReader([]byte(`{"model":"router/free","messages":[{"role":"user","content":"hi"}]}`)))
+	w := httptest.NewRecorder()
+	srv.handleOpenAIChat(w, req)
+	if w.Code != http.StatusOK || w.Header().Get("X-Router-Provider") != "groq" {
+		t.Fatalf("expected 200 from groq via public client, got %d provider=%q body=%s", w.Code, w.Header().Get("X-Router-Provider"), w.Body.String())
+	}
+
+	// 2. X-Router-Privacy: local must use srv.privateClient (ollama).
+	privReq := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", bytes.NewReader([]byte(`{"model":"router/free","messages":[{"role":"user","content":"secret"}]}`)))
+	privReq.Header.Set("X-Router-Privacy", "local")
+	pw := httptest.NewRecorder()
+	srv.handleOpenAIChat(pw, privReq)
+	if pw.Code != http.StatusOK || pw.Header().Get("X-Router-Provider") != "ollama" {
+		t.Fatalf("expected 200 from ollama via private client, got %d provider=%q body=%s", pw.Code, pw.Header().Get("X-Router-Provider"), pw.Body.String())
+	}
+}
