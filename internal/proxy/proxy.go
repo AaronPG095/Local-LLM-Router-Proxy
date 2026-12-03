@@ -351,7 +351,7 @@ func extractScopes(r *http.Request) (projectID, sessionID string) {
 
 func copyRequestHeaders(src, dst http.Header) {
 	for k, vals := range src {
-		if isHopByHop(k) || strings.HasPrefix(strings.ToLower(k), "x-router-") {
+		if isHopByHop(k) || strings.EqualFold(k, "Accept-Encoding") || strings.HasPrefix(strings.ToLower(k), "x-router-") {
 			continue
 		}
 		for _, v := range vals {
