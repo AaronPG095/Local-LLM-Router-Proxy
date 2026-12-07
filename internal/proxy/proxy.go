@@ -288,7 +288,8 @@ func (s *Server) buildCandidates(r *http.Request, dec router.Decision, budgetDec
 	if s.loopbackOnly(r) {
 		local := candidates[:0]
 		for _, candidate := range candidates {
-			if router.IsLocalProvider(s.cfg.Providers[candidate.Provider]) {
+			if router.IsLocalProvider(s.cfg.Providers[candidate.Provider]) ||
+				(!localPrivacy(r) && dec.RuleName != "" && s.isAttestedProvider(candidate.Provider)) {
 				local = append(local, candidate)
 			}
 		}
@@ -303,7 +304,13 @@ func (s *Server) buildCandidates(r *http.Request, dec router.Decision, budgetDec
 }
 
 func (s *Server) blocksCloudPrimary(dec router.Decision) bool {
-	return s.cfg.FreeCloud.VerifiedOnly && dec.NeverDowngrade && !router.IsLocalProvider(s.cfg.Providers[dec.PrimaryBeforePrivacy.Provider])
+	if !s.cfg.FreeCloud.VerifiedOnly || !dec.NeverDowngrade {
+		return false
+	}
+	if router.IsLocalProvider(s.cfg.Providers[dec.PrimaryBeforePrivacy.Provider]) {
+		return false
+	}
+	return !(dec.RuleName != "" && s.isAttestedProvider(dec.PrimaryBeforePrivacy.Provider))
 }
 
 func localPrivacy(r *http.Request) bool {

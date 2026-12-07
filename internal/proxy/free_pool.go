@@ -31,7 +31,7 @@ func (s *Server) expandFreePoolCandidates(requestedModel string, private bool, e
 	var cloud []router.RouteTarget
 	if !private {
 		for _, p := range s.cfg.FreeCloud.AttestedProviders {
-			if !p.NoBillingAttested || s.cfg.ResolveProviderKey(p.APIKeyEnv) == "" {
+			if p.ExcludeFromFreePool || !p.NoBillingAttested || s.cfg.ResolveProviderKey(p.APIKeyEnv) == "" {
 				continue
 			}
 			ranked := s.tracker.RankModels(p.Name, p.Models)
@@ -77,4 +77,13 @@ func (s *Server) resolveAttestedKey(provider string) string {
 		}
 	}
 	return ""
+}
+
+func (s *Server) isAttestedProvider(name string) bool {
+	for _, p := range s.cfg.FreeCloud.AttestedProviders {
+		if p.Name == name && p.NoBillingAttested && s.cfg.ResolveProviderKey(p.APIKeyEnv) != "" {
+			return true
+		}
+	}
+	return false
 }

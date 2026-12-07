@@ -18,8 +18,9 @@ type AttestedFreeProviderConfig struct {
 	Name              string   `yaml:"name"`
 	BaseURL           string   `yaml:"base_url"`
 	APIKeyEnv         string   `yaml:"api_key_env"`
-	NoBillingAttested bool     `yaml:"no_billing_attested"`
-	Models            []string `yaml:"models"`
+	NoBillingAttested   bool     `yaml:"no_billing_attested"`
+	ExcludeFromFreePool bool     `yaml:"exclude_from_free_pool"`
+	Models              []string `yaml:"models"`
 	Tasks             []string `yaml:"tasks"`
 }
 

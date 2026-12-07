@@ -271,3 +271,44 @@ func TestCopyRequestHeadersStripsAcceptEncodingAndExtractsGzipUsage(t *testing.T
 		t.Fatalf("expected 123/45 tokens, got %d/%d", sum.PromptTokens, sum.CompletionTokens)
 	}
 }
+
+func TestExcludeFromFreePoolAllowsExplicitRuleUnderVerifiedOnly(t *testing.T) {
+	t.Setenv("SUBQ_API_KEY", "sq_test")
+	cfg := &config.Config{
+		Providers: map[string]config.ProviderConfig{
+			"ollama": {Type: "openai_compatible", BaseURL: "http://127.0.0.1:11434/v1"},
+			"subq":   {Type: "openai_compatible", BaseURL: "https://api.subq.ai/v1", APIKeyEnv: "SUBQ_API_KEY"},
+		},
+		Routing: config.RoutingConfig{
+			DefaultTarget: "ollama:gemma4:e4b",
+			Rules: []config.RoutingRule{{
+				Name: "subq-long-context", Match: config.MatchRule{ModelAlias: "router/long"}, Target: "subq:subq-savant-1.4",
+			}},
+		},
+		FreeCloud: config.FreeCloudConfig{
+			VerifiedOnly: true,
+			AttestedProviders: []config.AttestedFreeProviderConfig{{
+				Name: "subq", BaseURL: "https://api.subq.ai/v1", APIKeyEnv: "SUBQ_API_KEY", NoBillingAttested: true, ExcludeFromFreePool: true, Models: []string{"subq-savant-1.4"},
+			}},
+		},
+	}
+	store, err := storage.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	rec, _ := telemetry.NewRecorder(store, "")
+	srv := NewServer(cfg, store, rec, budget.NewGuard(store, cfg.Budgets))
+	if cands, ok := srv.expandFreePoolCandidates("router/free", false, 100, ""); !ok || len(cands) != 1 || cands[0].Provider != "ollama" {
+		t.Fatalf("expected subq excluded from router/free, got %+v", cands)
+	}
+	srv.client = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"choices":[{"message":{"content":"subq-ok"}}],"usage":{"prompt_tokens":1,"completion_tokens":1}}`))}, nil
+	})}
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", bytes.NewReader([]byte(`{"model":"router/long","messages":[{"role":"user","content":"hi"}]}`)))
+	w := httptest.NewRecorder()
+	srv.handleOpenAIChat(w, req)
+	if w.Code != http.StatusOK || w.Header().Get("X-Router-Provider") != "subq" {
+		t.Fatalf("expected 200 from subq via router/long, got %d provider=%q body=%s", w.Code, w.Header().Get("X-Router-Provider"), w.Body.String())
+	}
+}
