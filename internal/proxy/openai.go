@@ -159,7 +159,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	client := s.upstreamClient(r)
-	if expandedFreePool && !private {
+	if (expandedFreePool || (routeDec.RuleName != "" && s.isAttestedProvider(routeDec.Primary.Provider))) && !private {
 		client = s.client
 	}
 	if allowFreeCloud {
