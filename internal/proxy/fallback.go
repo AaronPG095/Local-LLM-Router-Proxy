@@ -39,8 +39,9 @@ func executeWithFallbackTracked(
 	providers map[string]config.ProviderConfig,
 	buildReq func(target router.RouteTarget) (*http.Request, error),
 	client *http.Client,
+	dispatch ...*dispatchBudget,
 ) (*http.Response, router.RouteTarget, int, error) {
-	resp, winner, attempts, _, err := executeWithFallbackReport(ctx, candidates, tracker, providers, buildReq, client)
+	resp, winner, attempts, _, err := executeWithFallbackReport(ctx, candidates, tracker, providers, buildReq, client, dispatch...)
 	return resp, winner, attempts, err
 }
 
@@ -52,6 +53,7 @@ func executeWithFallbackReport(
 	providers map[string]config.ProviderConfig,
 	buildReq func(target router.RouteTarget) (*http.Request, error),
 	client *http.Client,
+	dispatch ...*dispatchBudget,
 ) (*http.Response, router.RouteTarget, int, []string, error) {
 	if len(candidates) == 0 {
 		return nil, router.RouteTarget{}, 0, nil, fmt.Errorf("no upstream candidates available")
@@ -61,8 +63,17 @@ func executeWithFallbackReport(
 	var previous *http.Response
 	var previousTarget router.RouteTarget
 	var skipReasons []string
+	var admissionErr error
+	var reservation *dispatchBudget
+	if len(dispatch) > 0 {
+		reservation = dispatch[0]
+	}
+	downgrades := make(map[router.RouteTarget]string)
+	multipleCandidates := len(candidates) > 1
 	attempts := 0
-	for _, target := range candidates {
+	for len(candidates) > 0 {
+		target := candidates[0]
+		candidates = candidates[1:]
 		if err := ctx.Err(); err != nil {
 			if previous != nil {
 				_ = previous.Body.Close()
@@ -76,7 +87,36 @@ func executeWithFallbackReport(
 			continue
 		}
 
-		if ok, reason := tracker.ReserveAttempt(target.Provider, providers[target.Provider]); !ok {
+		var reason string
+		if reservation == nil {
+			_, reason = tracker.ReserveAttempt(target.Provider, providers[target.Provider])
+		} else {
+			decision, skipped, reserveErr := reservation.reserve(req, target, downgrades[target], false)
+			reason = skipped
+			switch {
+			case reserveErr != nil:
+				admissionErr = reserveErr
+			case decision.Action == "block":
+				admissionErr = &dispatchBudgetError{http.StatusTooManyRequests, decision.BlockReason}
+			case decision.Action == "downgrade":
+				admissionErr = &dispatchBudgetError{http.StatusTooManyRequests, decision.WarningMsg}
+				if next, ok := reservation.downgrade(decision.DowngradeTarget); ok && downgrades[next] == "" {
+					downgrades[next] = decision.DowngradeTarget
+					remaining := []router.RouteTarget{next}
+					for _, candidate := range candidates {
+						if candidate != next {
+							remaining = append(remaining, candidate)
+						}
+					}
+					candidates = remaining
+					multipleCandidates = multipleCandidates || len(candidates) > 1
+					if reservation.header != nil {
+						reservation.header.Set("X-Router-Budget-Warning", decision.WarningMsg)
+					}
+				}
+			}
+		}
+		if reason != "" {
 			if req.Body != nil {
 				_ = req.Body.Close()
 			}
@@ -91,6 +131,9 @@ func executeWithFallbackReport(
 		attemptStart := time.Now()
 		resp, err := client.Do(req)
 		if err != nil {
+			if reservation != nil {
+				reservation.settle(0, 0, false)
+			}
 			lastErr = err
 			skipReasons = append(skipReasons, target.Provider+":transport_error")
 			if ctx.Err() != nil {
@@ -99,29 +142,24 @@ func executeWithFallbackReport(
 			continue
 		}
 
-		if resp != nil {
-			tracker.UpdateRateLimitHeaders(target.Provider, resp.Header, time.Now().UTC())
-		}
-		if len(candidates) > 1 && resp.StatusCode == http.StatusPaymentRequired {
+		tracker.UpdateRateLimitHeaders(target.Provider, resp.Header, time.Now().UTC())
+		retry := isRetryableStatus(resp.StatusCode)
+		switch {
+		case multipleCandidates && resp.StatusCode == http.StatusPaymentRequired:
 			tracker.MarkBillingBlocked(target.Provider, time.Now().UTC())
-			skipReasons = append(skipReasons, target.Provider+":http_402")
-			previous, previousTarget = resp, target
-			continue
-		}
-		if len(candidates) > 1 && (resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone) {
+			retry = true
+		case multipleCandidates && (resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone):
 			tracker.RecordModelFailure(target.Provider, target.Model, resp.StatusCode, "", time.Now().UTC())
-			skipReasons = append(skipReasons, fmt.Sprintf("%s:http_%d", target.Provider, resp.StatusCode))
-			previous, previousTarget = resp, target
-			continue
-		}
-
-		if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == 529 {
+			retry = true
+		case resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == 529:
 			tracker.MarkCooldown(target.Provider, resp.Header.Get("Retry-After"), time.Now().UTC())
 		}
-
-		if isRetryableStatus(resp.StatusCode) {
+		if retry {
 			skipReasons = append(skipReasons, fmt.Sprintf("%s:http_%d", target.Provider, resp.StatusCode))
 			previous, previousTarget = resp, target
+			if reservation != nil {
+				reservation.settle(0, 0, false)
+			}
 			continue
 		}
 
@@ -132,7 +170,10 @@ func executeWithFallbackReport(
 		return previous, previousTarget, attempts - 1, skipReasons, nil
 	}
 	if lastErr == nil {
-		lastErr = fmt.Errorf("all upstream candidates are cooling down or at their configured limits")
+		lastErr = admissionErr
+		if lastErr == nil {
+			lastErr = fmt.Errorf("all upstream candidates are cooling down or at their configured limits")
+		}
 	}
 	return nil, router.RouteTarget{}, max(0, attempts-1), skipReasons, lastErr
 }

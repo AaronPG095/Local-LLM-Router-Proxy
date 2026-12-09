@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -150,6 +151,8 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	dispatch := s.newDispatchBudget(r, w.Header(), routeDec)
+	defer dispatch.settle(0, 0, false)
 	candidates := s.buildCandidates(r, routeDec, budgetDec)
 	expandedFreePool := false
 	if !routeDec.NeverDowngrade {
@@ -176,6 +179,11 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if allowFreeCloud {
+		downgrade := dispatch.downgrade
+		dispatch.downgrade = func(spec string) (router.RouteTarget, bool) {
+			target, ok := downgrade(spec)
+			return target, ok && slices.Contains(s.localChatCandidates([]router.RouteTarget{target}), target)
+		}
 		noRedirect := *client
 		noRedirect.CheckRedirect = refuseRedirect
 		client = &noRedirect
@@ -191,7 +199,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		})
 		if allowFreeCloud && !private && !routeDec.NeverDowngrade && budgetDec.Action != "downgrade" &&
 			(!s.cfg.FreeCloud.VerifiedOnly || len(candidates) > 0) {
-			resp, winner = s.runFreeTextTask(r, task)
+			resp, winner = s.runFreeTextTask(r, task, dispatch)
 		}
 	}
 	handledByFreeCloud := resp != nil
@@ -225,9 +233,9 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			return upReq, nil
-		}, client)
+		}, client, dispatch)
 		if err != nil {
-			writeJSONError(w, http.StatusBadGateway, "upstream request failed: "+err.Error())
+			writeDispatchError(w, err)
 			return
 		}
 	}
@@ -242,6 +250,15 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 		if readErr != nil || len(body) > maxExtractionResponse || json.Unmarshal(body, &local) != nil ||
 			len(local.Choices) != 1 || !task.validOutput(local.Choices[0].Message.Content) {
+			var envelope openAIEnvelope
+			if json.Unmarshal(body, &envelope) == nil && envelope.Usage != nil {
+				usage := envelope.Usage
+				pricing, _ := s.cfg.LookupPricing(winner.Provider, winner.Model)
+				cost := telemetry.CalculateCost(pricing, usage.PromptTokens, usage.CompletionTokens, usage.PromptTokensDetails.CachedTokens)
+				dispatch.settle(usage.PromptTokens+usage.CompletionTokens, cost, false)
+			} else {
+				dispatch.settle(0, 0, readErr == nil && len(body) <= maxExtractionResponse)
+			}
 			writeJSONError(w, http.StatusBadGateway, "local extraction did not return the requested JSON fields")
 			return
 		}
@@ -263,21 +280,26 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 
 	var usage openAIUsage
 	var firstByte time.Time
+	var upstreamReadErr error
+	usageReported := false
 	var capturedBody []byte
 
 	if isStream && resp.StatusCode == http.StatusOK && strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
-		firstByte, capturedBody, _ = forwardSSEWithCapture(w, resp.Body, defaultMaxCaptureBytes, func(payload []byte) {
+		firstByte, capturedBody, upstreamReadErr = forwardSSEWithCapture(w, resp.Body, defaultMaxCaptureBytes, func(payload []byte) {
 			var env openAIEnvelope
 			if json.Unmarshal(payload, &env) == nil && env.Usage != nil {
+				usageReported = true
 				usage = *env.Usage
 			}
 		})
 	} else {
-		respBytes, readErr := io.ReadAll(resp.Body)
+		var respBytes []byte
+		respBytes, upstreamReadErr = io.ReadAll(resp.Body)
 		firstByte = time.Now()
-		if readErr == nil {
+		if upstreamReadErr == nil {
 			var env openAIEnvelope
 			if json.Unmarshal(respBytes, &env) == nil && env.Usage != nil {
+				usageReported = true
 				usage = *env.Usage
 			}
 			if resp.StatusCode == http.StatusOK {
@@ -304,8 +326,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	}
 	baselineCost, savedCost, savedTokens := s.computeSavings("openai", requestedModel, winner.Provider, winner.Model, usage.PromptTokens, usage.CompletionTokens, usage.PromptTokensDetails.CachedTokens, cost)
 
-	_ = s.guard.Record(r.Context(), projectID, sessionID, usage.PromptTokens+usage.CompletionTokens, cost)
-	s.tracker.RecordTokenUsage(winner.Provider, int(usage.PromptTokens+usage.CompletionTokens), time.Now().UTC())
+	dispatch.settle(usage.PromptTokens+usage.CompletionTokens, cost, resp.StatusCode >= 200 && resp.StatusCode < 300 && upstreamReadErr == nil && !usageReported)
 	_ = s.recorder.Record(r.Context(), storage.RequestLog{
 		TsUTC:            start.UTC().UnixMilli(),
 		ProjectID:        projectID,

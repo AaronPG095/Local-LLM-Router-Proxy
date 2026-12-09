@@ -82,6 +82,8 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	dispatch := s.newDispatchBudget(r, w.Header(), routeDec)
+	defer dispatch.settle(0, 0, false)
 	candidates := s.buildCandidates(r, routeDec, budgetDec)
 	preUpstreamMs := time.Since(start).Milliseconds()
 
@@ -125,9 +127,9 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		return upReq, nil
-	}, s.upstreamClient(r))
+	}, s.upstreamClient(r), dispatch)
 	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, "upstream request failed: "+err.Error())
+		writeDispatchError(w, err)
 		return
 	}
 	defer resp.Body.Close()
@@ -152,13 +154,15 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 
 	var usage responsesUsage
 	var firstByte time.Time
+	var upstreamReadErr error
+	usageReported := false
 	var capturedBody []byte
 
 	if translated {
 		if isStream && resp.StatusCode == http.StatusOK && strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
 			flusher, _ := w.(http.Flusher)
 			var capBuf bytes.Buffer
-			firstByte, _ = forwardSSETransform(resp.Body, func(payload []byte) {
+			firstByte, upstreamReadErr = forwardSSETransform(resp.Body, func(payload []byte) {
 				var chunk struct {
 					Choices []struct {
 						Delta struct {
@@ -185,6 +189,7 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 				if chunk.Usage != nil {
+					usageReported = true
 					usage.InputTokens = chunk.Usage.PromptTokens
 					usage.OutputTokens = chunk.Usage.CompletionTokens
 					usage.TotalTokens = chunk.Usage.PromptTokens + chunk.Usage.CompletionTokens
@@ -208,24 +213,26 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 			})
 			capturedBody = capBuf.Bytes()
 		} else {
-			respBytes, readErr := io.ReadAll(resp.Body)
+			var respBytes []byte
+			respBytes, upstreamReadErr = io.ReadAll(resp.Body)
 			firstByte = time.Now()
-			if readErr == nil && resp.StatusCode == http.StatusOK {
+			if upstreamReadErr == nil && resp.StatusCode == http.StatusOK {
 				rBytes, u, convErr := openAIToResponsesResponse(respBytes, winner.Model)
 				if convErr == nil {
+					usageReported = u != (responsesUsage{})
 					usage = u
 					capturedBody = rBytes
 					_, _ = w.Write(rBytes)
 				} else {
 					_, _ = w.Write(respBytes)
 				}
-			} else if readErr == nil {
+			} else if upstreamReadErr == nil {
 				_, _ = w.Write(respBytes)
 			}
 		}
 	} else {
 		if isStream && resp.StatusCode == http.StatusOK && strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
-			firstByte, capturedBody, _ = forwardSSEWithCapture(w, resp.Body, defaultMaxCaptureBytes, func(payload []byte) {
+			firstByte, capturedBody, upstreamReadErr = forwardSSEWithCapture(w, resp.Body, defaultMaxCaptureBytes, func(payload []byte) {
 				var ev struct {
 					Type     string `json:"type"`
 					Response *struct {
@@ -235,20 +242,24 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 				}
 				if json.Unmarshal(payload, &ev) == nil {
 					if ev.Response != nil && ev.Response.Usage != nil {
+						usageReported = true
 						usage = *ev.Response.Usage
 					} else if ev.Usage != nil {
+						usageReported = true
 						usage = *ev.Usage
 					}
 				}
 			})
 		} else {
-			respBytes, readErr := io.ReadAll(resp.Body)
+			var respBytes []byte
+			respBytes, upstreamReadErr = io.ReadAll(resp.Body)
 			firstByte = time.Now()
-			if readErr == nil {
+			if upstreamReadErr == nil {
 				var env struct {
 					Usage *responsesUsage `json:"usage"`
 				}
 				if json.Unmarshal(respBytes, &env) == nil && env.Usage != nil {
+					usageReported = true
 					usage = *env.Usage
 				}
 				if resp.StatusCode == http.StatusOK {
@@ -273,7 +284,8 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 	cost := telemetry.CalculateCost(pricing, usage.InputTokens, usage.OutputTokens, usage.InputTokensDetails.CachedTokens)
 	baselineCost, savedCost, savedTokens := s.computeSavings("openai", requestedModel, winner.Provider, winner.Model, usage.InputTokens, usage.OutputTokens, usage.InputTokensDetails.CachedTokens, cost)
 
-	_ = s.guard.Record(r.Context(), projectID, sessionID, usage.InputTokens+usage.OutputTokens, cost)
+	dispatch.settle(max(usage.TotalTokens, usage.InputTokens+usage.OutputTokens), cost,
+		resp.StatusCode >= 200 && resp.StatusCode < 300 && upstreamReadErr == nil && !usageReported)
 	_ = s.recorder.Record(r.Context(), storage.RequestLog{
 		TsUTC:            start.UTC().UnixMilli(),
 		ProjectID:        projectID,

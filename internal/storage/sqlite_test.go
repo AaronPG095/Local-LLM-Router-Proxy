@@ -2,10 +2,116 @@ package storage
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 )
+
+func TestBudgetReservationConcurrentSettlement(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "router.db")
+	first, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	second, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	stores := []*Store{first, second}
+
+	var wg sync.WaitGroup
+	accepted := make(chan string, 16)
+	for i := range cap(accepted) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			id := fmt.Sprint(i)
+			res, err := stores[i%len(stores)].ReserveBudget(ctx, id, "p", "s", 25, .25, 100, 0, 0, 1, false)
+			if err != nil {
+				t.Error(err)
+			} else if res.Reserved {
+				accepted <- id
+			}
+		}()
+	}
+	wg.Wait()
+	close(accepted)
+	if len(accepted) != 4 {
+		t.Fatalf("admitted %d reservations, want 4", len(accepted))
+	}
+	for id := range accepted {
+		if err := second.SettleBudget(ctx, id, 10, .125); err != nil {
+			t.Fatal(err)
+		}
+		if err := first.SettleBudget(ctx, id, 10, .125); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, scope := range []BudgetUsage{
+		{ScopeType: "session", ScopeKey: "s"},
+		{ScopeType: "project_daily", ScopeKey: "p", WindowStartUTC: time.Now().UTC().Truncate(24 * time.Hour).UnixMilli()},
+	} {
+		usage, err := first.GetBudgetUsage(ctx, scope.ScopeType, scope.ScopeKey, scope.WindowStartUTC)
+		if err != nil || usage.TotalTokens != 40 || usage.TotalCostUSD != .5 || usage.RequestCount != 4 {
+			t.Fatalf("%s usage %+v, err %v", scope.ScopeType, usage, err)
+		}
+	}
+}
+
+func TestBudgetReservationsExpireOnRestart(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "router.db")
+	store, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	for _, id := range []string{"stale", "recent"} {
+		res, err := store.ReserveBudget(ctx, id, "p", "s", 40, 0, 80, 0, 0, 0, false)
+		if err != nil || !res.Reserved {
+			t.Fatalf("reserve %s: %+v, %v", id, res, err)
+		}
+	}
+	if _, err := store.DB().Exec("UPDATE budget_reservations SET created_at_ms = ? WHERE attempt_id = 'stale'",
+		time.Now().Add(-2*budgetReservationMaxAge).UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	if err := reopened.SettleBudget(ctx, "stale", 40, 0); err != nil {
+		t.Fatal(err)
+	}
+	res, err := reopened.ReserveBudget(ctx, "next", "p", "s", 40, 0, 80, 0, 0, 0, false)
+	if err != nil || !res.Reserved || res.Session.TotalTokens != 80 {
+		t.Fatalf("only recent and new estimates should count: %+v, %v", res, err)
+	}
+	if _, err := reopened.DB().Exec("UPDATE budget_reservations SET created_at_ms = ? WHERE attempt_id = 'recent'",
+		time.Now().Add(-2*budgetReservationMaxAge).UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+	res, err = reopened.ReserveBudget(ctx, "after-ttl", "p", "s", 40, 0, 80, 0, 0, 0, false)
+	if err != nil || !res.Reserved || res.Session.TotalTokens != 80 {
+		t.Fatalf("expiry should restore headroom without another restart: %+v, %v", res, err)
+	}
+	if err := reopened.ExpireStaleReservations(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	res, err = reopened.ReserveBudget(ctx, "full", "p", "s", 80, 0, 80, 0, 0, 0, false)
+	if err != nil || !res.Reserved {
+		t.Fatalf("released estimates should restore headroom: %+v, %v", res, err)
+	}
+}
 
 func TestStoreWALMigrationsBudgetsAndSummary(t *testing.T) {
 	dbPath := filepath.Join(t.TempDir(), "router.db")

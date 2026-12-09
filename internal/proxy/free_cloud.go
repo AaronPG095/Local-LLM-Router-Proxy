@@ -142,40 +142,39 @@ func (t freeTextTask) validOutput(output string) bool {
 	}
 }
 
-func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask) (*http.Response, router.RouteTarget) {
+func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask, budgets ...*dispatchBudget) (*http.Response, router.RouteTarget) {
+	dispatch := s.newDispatchBudget(r, nil, router.Decision{})
+	if len(budgets) > 0 {
+		dispatch = budgets[0]
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
 	defer cancel()
 	client := *s.client
 	client.CheckRedirect = refuseRedirect
-	if resp, target := s.runAttestedProviders(ctx, &client, task); resp != nil {
+	if resp, target := s.runAttestedProviders(ctx, &client, task, dispatch); resp != nil {
 		return resp, target
 	}
 	if s.geminiFree != nil && (task.kind == "classify" || s.geminiFree.attestedNoBilling) {
-		if ok, _ := s.tracker.ReserveAttempt("gemini", s.cfg.Providers["gemini"]); ok {
-			attempt, stop := context.WithTimeout(ctx, 7*time.Second)
-			resp, tryNext, status, retryAfter := s.geminiFree.classifyWithStatus(attempt, &client, s.cfg.ResolveGeminiFreeKey(), task)
-			stop()
-			if status == http.StatusTooManyRequests || status == 529 {
-				s.tracker.MarkCooldown("gemini", retryAfter, time.Now().UTC())
+		attempt, stop := context.WithTimeout(ctx, 7*time.Second)
+		resp, tryNext, status, retryAfter := s.geminiFree.classifyWithStatus(attempt, &client, s.cfg.ResolveGeminiFreeKey(), task, dispatch)
+		stop()
+		if status == http.StatusTooManyRequests || status == 529 {
+			s.tracker.MarkCooldown("gemini", retryAfter, time.Now().UTC())
+		}
+		if resp != nil {
+			model := geminiFreeModel
+			if len(s.geminiFree.models) > 0 {
+				model = s.geminiFree.models[0]
 			}
-			if resp != nil {
-				model := geminiFreeModel
-				if len(s.geminiFree.models) > 0 {
-					model = s.geminiFree.models[0]
-				}
-				return resp, router.RouteTarget{Provider: "gemini", Model: model}
-			}
-			if !tryNext || ctx.Err() != nil {
-				return nil, router.RouteTarget{}
-			}
+			return resp, router.RouteTarget{Provider: "gemini", Model: model}
+		}
+		if !tryNext || ctx.Err() != nil {
+			return nil, router.RouteTarget{}
 		}
 	}
 	models := s.cfg.FreeCloud.TaskModels(task.kind)
 	key := s.cfg.ResolveOpenRouterKey()
 	if len(models) == 0 || key == "" {
-		return nil, router.RouteTarget{}
-	}
-	if ok, _ := s.tracker.ReserveAttempt("openrouter", s.cfg.Providers["openrouter"]); !ok {
 		return nil, router.RouteTarget{}
 	}
 	for _, model := range models {
@@ -206,7 +205,7 @@ func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask) (*http.Resp
 		}
 		attemptStart := time.Now()
 		attemptCtx, stop := context.WithTimeout(ctx, timeout)
-		resp, tryNext := requestFreeTextModel(attemptCtx, &client, s.freeCloudURL, key, model, task)
+		resp, tryNext := requestFreeTextModel(attemptCtx, &client, s.freeCloudURL, key, model, task, dispatch)
 		stop()
 		if resp != nil {
 			s.tracker.RecordModelSuccess("openrouter", model, time.Since(attemptStart))
@@ -220,7 +219,7 @@ func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask) (*http.Resp
 	return nil, router.RouteTarget{}
 }
 
-func requestFreeTextModel(ctx context.Context, client *http.Client, baseURL, key, model string, task freeTextTask) (*http.Response, bool) {
+func requestFreeTextModel(ctx context.Context, client *http.Client, baseURL, key, model string, task freeTextTask, dispatch *dispatchBudget) (*http.Response, bool) {
 	maxTokens := 256
 	if task.kind == "classify" {
 		maxTokens = 192
@@ -250,7 +249,13 @@ func requestFreeTextModel(ctx context.Context, client *http.Client, baseURL, key
 			IsBYOK *bool           `json:"is_byok"`
 		} `json:"usage"`
 	}
-	status, decoded := readOpenRouterJSON(ctx, client, baseURL+"/chat/completions", key, payload, &result)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+"/chat/completions", bytes.NewReader(payload))
+	if err != nil {
+		return nil, false
+	}
+	req.Header.Set("Authorization", "Bearer "+key)
+	req.Header.Set("Content-Type", "application/json")
+	status, _, decoded := readInferenceJSON(client, req, &result, dispatch, router.RouteTarget{Provider: "openrouter", Model: model})
 	if !decoded {
 		return nil, status == http.StatusNotFound ||
 			status == http.StatusInternalServerError || isRetryableStatus(status)
@@ -306,18 +311,50 @@ func readCloudJSON(client *http.Client, req *http.Request, result any) (int, boo
 }
 
 func readCloudJSONWithRetry(client *http.Client, req *http.Request, result any) (int, string, bool) {
+	return readInferenceJSON(client, req, result, nil, router.RouteTarget{})
+}
+
+func readInferenceJSON(client *http.Client, req *http.Request, result any, dispatch *dispatchBudget, target router.RouteTarget) (int, string, bool) {
+	if dispatch != nil {
+		_, reason, err := dispatch.reserve(req, target, "", true)
+		if err != nil || reason != "" {
+			_ = req.Body.Close()
+			return http.StatusServiceUnavailable, "", false
+		}
+		defer dispatch.settle(0, 0, false)
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return 0, "", false
 	}
 	defer resp.Body.Close()
+	if dispatch != nil {
+		dispatch.server.tracker.UpdateRateLimitHeaders(target.Provider, resp.Header, time.Now().UTC())
+	}
 	retryAfter := resp.Header.Get("Retry-After")
 	if resp.StatusCode != http.StatusOK {
 		return resp.StatusCode, retryAfter, false
 	}
 	const maxResponseBytes = 64 << 10
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
-	return resp.StatusCode, retryAfter, err == nil && len(data) <= maxResponseBytes && json.Unmarshal(data, result) == nil
+	readComplete := err == nil && len(data) <= maxResponseBytes
+	if dispatch != nil {
+		var usage struct {
+			openAIEnvelope
+			geminiUsageEnvelope
+		}
+		var tokens int64
+		if readComplete && json.Unmarshal(data, &usage) == nil {
+			switch {
+			case usage.Usage != nil:
+				tokens = usage.Usage.PromptTokens + usage.Usage.CompletionTokens
+			case usage.UsageMetadata != nil:
+				tokens = usage.UsageMetadata.PromptTokenCount + usage.UsageMetadata.CandidatesTokenCount + usage.UsageMetadata.ThoughtsTokenCount
+			}
+		}
+		dispatch.settle(tokens, 0, readComplete)
+	}
+	return resp.StatusCode, retryAfter, readComplete && json.Unmarshal(data, result) == nil
 }
 
 func refuseRedirect(*http.Request, []*http.Request) error {

@@ -30,6 +30,62 @@ func NewGuard(store *storage.Store, cfg config.BudgetsConfig) *Guard {
 	return &Guard{store: store, cfg: cfg}
 }
 
+// Reserve claims estimated usage before dispatch.
+func (g *Guard) Reserve(ctx context.Context, attemptID, projectID, sessionID string,
+	estTokens int64, estCost float64, neverDowngrade bool,
+) (Decision, error) {
+	return g.ReserveForTarget(ctx, attemptID, projectID, sessionID, estTokens, estCost, neverDowngrade, "")
+}
+
+// ReserveForTarget permits a configured downgrade target to cross its own downgrade threshold.
+func (g *Guard) ReserveForTarget(ctx context.Context, attemptID, projectID, sessionID string,
+	estTokens int64, estCost float64, neverDowngrade bool, target string,
+) (Decision, error) {
+	session, daily := g.cfg.Session, g.cfg.ProjectDaily
+	for _, scope := range []*config.BudgetScopeConfig{&session, &daily} {
+		if !neverDowngrade && target != "" && scope.HardAction == "downgrade" && scope.DowngradeTarget == target {
+			scope.MaxTokens, scope.MaxCostUSD = 0, 0
+		}
+	}
+	reservation, err := g.store.ReserveBudget(ctx, attemptID, projectID, sessionID, estTokens, estCost,
+		session.MaxTokens, session.MaxCostUSD, daily.MaxTokens, daily.MaxCostUSD, neverDowngrade)
+	if err != nil {
+		return Decision{}, fmt.Errorf("reserve budget: %w", err)
+	}
+
+	decision := Decision{Allowed: true, Action: "allow"}
+	for _, scope := range []struct {
+		name  string
+		cfg   config.BudgetScopeConfig
+		usage storage.BudgetUsage
+	}{
+		{"session", session, reservation.Session},
+		{"project_daily", daily, reservation.ProjectDaily},
+	} {
+		ratio := usageRatio(scope.usage, scope.cfg)
+		if scope.usage.Exceeds(scope.cfg.MaxTokens, scope.cfg.MaxCostUSD) {
+			if scope.cfg.HardAction != "downgrade" || neverDowngrade {
+				return Decision{Action: "block", BlockReason: fmt.Sprintf("%s budget would be exceeded (tokens=%d/%d, cost=$%.4f/$%.4f)",
+					scope.name, scope.usage.TotalTokens, scope.cfg.MaxTokens, scope.usage.TotalCostUSD, scope.cfg.MaxCostUSD)}, nil
+			}
+			if decision.Action != "downgrade" {
+				decision = Decision{Action: "downgrade", DowngradeTarget: scope.cfg.DowngradeTarget, SoftWarn: true,
+					WarningMsg: fmt.Sprintf("%s budget would be exceeded (%.0f%%); downgrade to %s",
+						scope.name, ratio*100, scope.cfg.DowngradeTarget)}
+			}
+		} else if decision.Action == "allow" && scope.cfg.SoftWarnPct > 0 && ratio >= scope.cfg.SoftWarnPct {
+			decision.SoftWarn = true
+			decision.WarningMsg = fmt.Sprintf("%s budget at %.0f%%", scope.name, ratio*100)
+		}
+	}
+	return decision, nil
+}
+
+// Settle replaces the reservation with actual usage. The stored attempt owns its scopes.
+func (g *Guard) Settle(ctx context.Context, attemptID, _, _ string, actualTokens int64, actualCost float64) error {
+	return g.store.SettleBudget(ctx, attemptID, actualTokens, actualCost)
+}
+
 // Check evaluates session and project_daily budgets before forwarding a request.
 // Invariant: if neverDowngrade is true, an exceeded budget with hard_action="downgrade"
 // MUST still return Allowed=false, Action="block".
@@ -63,18 +119,7 @@ func (g *Guard) Check(ctx context.Context, projectID, sessionID string, neverDow
 			return Decision{}, fmt.Errorf("get %s budget usage: %w", sc.scopeType, err)
 		}
 
-		tokenRatio := 0.0
-		if sc.cfg.MaxTokens > 0 {
-			tokenRatio = float64(usage.TotalTokens) / float64(sc.cfg.MaxTokens)
-		}
-		costRatio := 0.0
-		if sc.cfg.MaxCostUSD > 0 {
-			costRatio = usage.TotalCostUSD / sc.cfg.MaxCostUSD
-		}
-		maxRatio := tokenRatio
-		if costRatio > maxRatio {
-			maxRatio = costRatio
-		}
+		maxRatio := usageRatio(usage, sc.cfg)
 
 		if maxRatio >= 1.0 {
 			if sc.cfg.HardAction == "downgrade" && !neverDowngrade {
@@ -100,6 +145,17 @@ func (g *Guard) Check(ctx context.Context, projectID, sessionID string, neverDow
 	}
 
 	return decision, nil
+}
+
+func usageRatio(usage storage.BudgetUsage, cfg config.BudgetScopeConfig) float64 {
+	var tokens, cost float64
+	if cfg.MaxTokens > 0 {
+		tokens = float64(usage.TotalTokens) / float64(cfg.MaxTokens)
+	}
+	if cfg.MaxCostUSD > 0 {
+		cost = usage.TotalCostUSD / cfg.MaxCostUSD
+	}
+	return max(tokens, cost)
 }
 
 // Record increments both session and project_daily budget counters after a request completes.

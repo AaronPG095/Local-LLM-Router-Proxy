@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
+	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
 	"golang.org/x/oauth2"
 )
 
@@ -138,7 +139,7 @@ func (g *geminiFreeAdapter) classify(ctx context.Context, client *http.Client, k
 	return resp, tryNext
 }
 
-func (g *geminiFreeAdapter) classifyWithStatus(ctx context.Context, client *http.Client, key string, task freeTextTask) (*http.Response, bool, int, string) {
+func (g *geminiFreeAdapter) classifyWithStatus(ctx context.Context, client *http.Client, key string, task freeTextTask, budgets ...*dispatchBudget) (*http.Response, bool, int, string) {
 	if !g.eligible(ctx, client, key) {
 		return nil, true, 0, ""
 	}
@@ -178,7 +179,11 @@ func (g *geminiFreeAdapter) classifyWithStatus(ctx context.Context, client *http
 			} `json:"content"`
 		} `json:"candidates"`
 	}
-	status, retryAfter, decoded := readCloudJSONWithRetry(client, req, &result)
+	var dispatch *dispatchBudget
+	if len(budgets) > 0 {
+		dispatch = budgets[0]
+	}
+	status, retryAfter, decoded := readInferenceJSON(client, req, &result, dispatch, router.RouteTarget{Provider: "gemini", Model: model})
 	if !decoded {
 		return nil, status == http.StatusNotFound || isRetryableStatus(status), status, retryAfter
 	}

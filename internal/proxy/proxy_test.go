@@ -161,18 +161,17 @@ func TestOpenAISSEStreamOptionsInjectionAndBudgetGuard(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		_, _ = w.Write([]byte("data: {\"id\":\"1\",\"choices\":[{\"delta\":{\"content\":\"ok\"}}]}\n\n"))
-		_, _ = w.Write([]byte("data: {\"id\":\"1\",\"choices\":[],\"usage\":{\"prompt_tokens\":85,\"completion_tokens\":10}}\n\n"))
+		_, _ = w.Write([]byte("data: {\"id\":\"1\",\"choices\":[],\"usage\":{\"prompt_tokens\":55,\"completion_tokens\":10}}\n\n"))
 		_, _ = w.Write([]byte("data: [DONE]\n\n"))
 	}))
 	defer openaiMock.Close()
 
-	// Session cap = 100 tokens, soft warn at 80
-	srv, _, _ := newTestServer(t, "http://127.0.0.1:1", openaiMock.URL, 100)
+	srv, _, _ := newTestServer(t, "http://127.0.0.1:1", openaiMock.URL, 110)
 	proxyTS := httptest.NewServer(srv.Handler())
 	defer proxyTS.Close()
 
-	// Request 1: 95 tokens recorded (85 + 10)
-	req1, _ := http.NewRequest(http.MethodPost, proxyTS.URL+"/v1/chat/completions", strings.NewReader(`{"model":"gpt-4o","stream":true,"messages":[{"role":"user","content":"hi"}]}`))
+	// Request 1 settles to 65 actual tokens.
+	req1, _ := http.NewRequest(http.MethodPost, proxyTS.URL+"/v1/chat/completions", strings.NewReader(`{"model":"gpt-4o","stream":true,"max_tokens":10,"messages":[{"role":"user","content":"hi"}]}`))
 	req1.Header.Set("Content-Type", "application/json")
 	req1.Header.Set("X-Router-Session", "s-budget")
 	resp1, err := http.DefaultClient.Do(req1)
@@ -185,8 +184,8 @@ func TestOpenAISSEStreamOptionsInjectionAndBudgetGuard(t *testing.T) {
 		t.Fatalf("expected proxy to inject stream_options.include_usage=true")
 	}
 
-	// Request 2: at 95/100 tokens -> soft warn header should be present
-	req2, _ := http.NewRequest(http.MethodPost, proxyTS.URL+"/v1/chat/completions", strings.NewReader(`{"model":"gpt-4o","stream":true,"messages":[{"role":"user","content":"hi2"}]}`))
+	// Request 2 crosses the warning threshold when its estimate is reserved.
+	req2, _ := http.NewRequest(http.MethodPost, proxyTS.URL+"/v1/chat/completions", strings.NewReader(`{"model":"gpt-4o","stream":true,"max_tokens":10,"messages":[{"role":"user","content":"hi2"}]}`))
 	req2.Header.Set("Content-Type", "application/json")
 	req2.Header.Set("X-Router-Session", "s-budget")
 	resp2, err := http.DefaultClient.Do(req2)
@@ -196,10 +195,13 @@ func TestOpenAISSEStreamOptionsInjectionAndBudgetGuard(t *testing.T) {
 	_, _ = io.ReadAll(resp2.Body)
 	resp2.Body.Close()
 	if resp2.Header.Get("X-Router-Budget-Warning") == "" {
-		t.Fatalf("expected X-Router-Budget-Warning header at 95%% budget")
+		t.Fatal("expected projected X-Router-Budget-Warning header")
+	}
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("expected second request to fit the budget estimate, got %d", resp2.StatusCode)
 	}
 
-	// Request 3: now at 190/100 tokens -> hard block 429
+	// Request 3 is blocked after actual usage reaches 130 tokens.
 	req3, _ := http.NewRequest(http.MethodPost, proxyTS.URL+"/v1/chat/completions", strings.NewReader(`{"model":"gpt-4o","stream":true,"messages":[{"role":"user","content":"hi3"}]}`))
 	req3.Header.Set("Content-Type", "application/json")
 	req3.Header.Set("X-Router-Session", "s-budget")
@@ -451,7 +453,7 @@ func TestAnthropicMessagesSSEAnd529Fallback(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
-		_, _ = w.Write([]byte("event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":60,\"cache_read_input_tokens\":15}}}\n\n"))
+		_, _ = w.Write([]byte("event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":60,\"cache_read_input_tokens\":15,\"cache_creation_input_tokens\":5}}}\n\n"))
 		_, _ = w.Write([]byte("event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\"hello\"}}\n\n"))
 		_, _ = w.Write([]byte("event: message_delta\ndata: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":25}}\n\n"))
 	}))
@@ -505,8 +507,16 @@ func TestAnthropicMessagesSSEAnd529Fallback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sum.PromptTokens != 60 || sum.CompletionTokens != 25 || sum.CachedTokens != 15 {
+	if sum.PromptTokens != 80 || sum.CompletionTokens != 25 || sum.CachedTokens != 15 {
 		t.Fatalf("unexpected anthropic usage summary: %+v", sum)
+	}
+	usage, err := store.GetBudgetUsage(t.Context(), "session", "default", 0)
+	if err != nil || usage.TotalTokens != 105 || usage.RequestCount != 1 {
+		t.Fatalf("expected one settlement including cached input after fallback: %+v, %v", usage, err)
+	}
+	health := srv.tracker.StatusSnapshot(cfg.Providers)
+	if health["anthropic"].DayTokens != 0 || health["anthropic-secondary"].DayTokens != 105 {
+		t.Fatalf("unexpected provider token settlement: %+v", health)
 	}
 }
 
