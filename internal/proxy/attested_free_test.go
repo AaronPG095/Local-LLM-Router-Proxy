@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
 )
@@ -53,6 +54,31 @@ func TestAttestedProviderConfigValidation(t *testing.T) {
 		NoBillingAttested: true, Models: []string{"llama-3.1-8b-instant"},
 	}).Validate(); err != nil {
 		t.Fatalf("unexpected validation error: %v", err)
+	}
+
+	provider := config.AttestedFreeProviderConfig{
+		Name: "trial", BaseURL: "https://example.com/v1", APIKeyEnv: "LLRP_TRIAL_KEY",
+		NoBillingAttested: true, Models: []string{"test-model"},
+	}
+	now := time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		value          string
+		valid, expired bool
+	}{
+		{"", true, false},
+		{"2026-12-09", true, true},
+		{"2026-12-10", true, false},
+		{"2026-12-08T19:00:00-05:00", true, true},
+		{"2026-12-09T01:00:00Z", true, false},
+		{"2026-02-30", false, true},
+	} {
+		provider.TrialExpiresAt = tc.value
+		if err := base(provider).Validate(); (err == nil) != tc.valid {
+			t.Errorf("Validate() for trial_expires_at=%q: %v, want valid=%t", tc.value, err, tc.valid)
+		}
+		if got := provider.IsTrialExpired(now); got != tc.expired {
+			t.Errorf("trial_expires_at=%q: expired=%t, want %t", tc.value, got, tc.expired)
+		}
 	}
 }
 

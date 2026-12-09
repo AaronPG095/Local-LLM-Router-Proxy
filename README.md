@@ -27,6 +27,8 @@ Run setup again to rotate one key. Press Enter at every other prompt to keep tho
 
 Run `bin/llm-router.exe doctor` for free-pool eligibility, credential presence, and local fallback readiness. Use `--json` for machine-readable output, `--config` to select a YAML file, and `--credential-store` to override the Windows credential store. Doctor reads cooldowns and quota headroom from the running router's loopback metrics endpoint when available.
 
+`server.max_fallback_attempts` caps inference attempts per request, including the first attempt. It defaults to four. Attested free providers can set `trial_expires_at` to an RFC3339 timestamp or a date (`YYYY-MM-DD`, midnight UTC at the start of that date). Doctor reports expired entries as `trial_expired`.
+
 `bin/llm-router.exe stats` shows estimated savings. For virtual aliases without explicit model pricing, `telemetry.baseline_pricing_per_1m` sets the comparison rates in USD per million tokens. An omitted or all-zero setting uses `input: 3.00`, `output: 15.00`, and `cached_input: 0.30`.
 
 - Health check: `GET http://127.0.0.1:8787/healthz`

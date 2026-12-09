@@ -143,9 +143,11 @@ func (t freeTextTask) validOutput(output string) bool {
 }
 
 func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask, budgets ...*dispatchBudget) (*http.Response, router.RouteTarget) {
-	dispatch := s.newDispatchBudget(r, nil, router.Decision{})
+	var dispatch *dispatchBudget
 	if len(budgets) > 0 {
 		dispatch = budgets[0]
+	} else {
+		dispatch = s.newDispatchBudget(r, nil, router.Decision{})
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
 	defer cancel()
@@ -154,12 +156,15 @@ func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask, budgets ...
 	if resp, target := s.runAttestedProviders(ctx, &client, task, dispatch); resp != nil {
 		return resp, target
 	}
+	if ctx.Err() != nil || dispatch.exhausted() {
+		return nil, router.RouteTarget{}
+	}
 	if s.geminiFree != nil && (task.kind == "classify" || s.geminiFree.attestedNoBilling) {
 		attempt, stop := context.WithTimeout(ctx, 7*time.Second)
 		resp, tryNext, status, retryAfter := s.geminiFree.classifyWithStatus(attempt, &client, s.cfg.ResolveGeminiFreeKey(), task, dispatch)
 		stop()
 		if status == http.StatusTooManyRequests || status == 529 {
-			s.tracker.MarkCooldown("gemini", retryAfter, time.Now().UTC())
+			s.tracker.markCooldown(r.Context(), "gemini", retryAfter, time.Now().UTC())
 		}
 		if resp != nil {
 			model := geminiFreeModel
@@ -168,7 +173,7 @@ func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask, budgets ...
 			}
 			return resp, router.RouteTarget{Provider: "gemini", Model: model}
 		}
-		if !tryNext || ctx.Err() != nil {
+		if !tryNext || ctx.Err() != nil || dispatch.exhausted() {
 			return nil, router.RouteTarget{}
 		}
 	}
@@ -196,7 +201,7 @@ func (s *Server) runFreeTextTask(r *http.Request, task freeTextTask, budgets ...
 
 	rankedModels := s.tracker.RankModels("openrouter", models)
 	for i, model := range rankedModels {
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || dispatch.exhausted() {
 			break
 		}
 		timeout := 12 * time.Second

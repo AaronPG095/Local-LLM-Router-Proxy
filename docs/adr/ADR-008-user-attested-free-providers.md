@@ -15,5 +15,6 @@ Allow explicit **user-attested no-billing** free providers in `free_cloud`:
 - **Strict default preserved:** `verified_only` remains enforced unless the user explicitly sets `no_billing_attested: true` / `gemini_no_billing_attested: true`.
 - **Transport safety:** `base_url` must be `https://` (loopback `http://127.0.0.1` / `http://localhost` allowed for local tests) and all requests use `refuseRedirect`.
 - **Explicit model allowlist:** Every attested provider must declare non-empty `models`.
+- **Trial expiry:** An optional `trial_expires_at` sets the expiry instant. A date without a time expires at midnight UTC at the start of that date. The router checks expiry before dispatch and excludes expired trials from the free pool.
 - **Quota & cooldown enforcement:** `ProviderTracker` enforces `max_rpm`, `max_rpd`, and `429`/`529` `Retry-After` cooldowns.
 - **Privacy fail-closed:** `X-Router-Privacy: local` blocks all attested cloud providers and routes strictly to loopback Ollama.

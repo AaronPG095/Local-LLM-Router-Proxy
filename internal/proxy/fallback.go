@@ -72,6 +72,14 @@ func executeWithFallbackReport(
 	multipleCandidates := len(candidates) > 1
 	attempts := 0
 	for len(candidates) > 0 {
+		if (reservation == nil && attempts >= config.DefaultMaxFallbackAttempts) ||
+			(reservation != nil && reservation.exhausted()) {
+			skipReasons = append(skipReasons, candidates[0].Provider+":attempt_limit")
+			if previous == nil {
+				lastErr = fmt.Errorf("upstream attempt limit reached")
+			}
+			break
+		}
 		target := candidates[0]
 		candidates = candidates[1:]
 		if err := ctx.Err(); err != nil {
@@ -86,6 +94,7 @@ func executeWithFallbackReport(
 			skipReasons = append(skipReasons, target.Provider+":build_error")
 			continue
 		}
+		req = req.WithContext(ctx)
 
 		var reason string
 		if reservation == nil {
@@ -152,7 +161,7 @@ func executeWithFallbackReport(
 			tracker.RecordModelFailure(target.Provider, target.Model, resp.StatusCode, "", time.Now().UTC())
 			retry = true
 		case resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == 529:
-			tracker.MarkCooldown(target.Provider, resp.Header.Get("Retry-After"), time.Now().UTC())
+			tracker.markCooldown(ctx, target.Provider, resp.Header.Get("Retry-After"), time.Now().UTC())
 		}
 		if retry {
 			skipReasons = append(skipReasons, fmt.Sprintf("%s:http_%d", target.Provider, resp.StatusCode))
@@ -167,6 +176,9 @@ func executeWithFallbackReport(
 		return resp, target, attempts - 1, skipReasons, nil
 	}
 	if previous != nil {
+		if previous.StatusCode == http.StatusTooManyRequests || previous.StatusCode == 529 {
+			clampRetryAfter(ctx, previous.Header, time.Now().UTC())
+		}
 		return previous, previousTarget, attempts - 1, skipReasons, nil
 	}
 	if lastErr == nil {

@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 )
 
 const openRouterKeyEnv = "OPENROUTER_API_KEY"
@@ -15,13 +16,30 @@ const geminiOAuthCredential = "GEMINI_READONLY_OAUTH"
 var openRouterFreeModel = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*:free$`)
 
 type AttestedFreeProviderConfig struct {
-	Name              string   `yaml:"name"`
-	BaseURL           string   `yaml:"base_url"`
-	APIKeyEnv         string   `yaml:"api_key_env"`
+	Name                string   `yaml:"name"`
+	BaseURL             string   `yaml:"base_url"`
+	APIKeyEnv           string   `yaml:"api_key_env"`
 	NoBillingAttested   bool     `yaml:"no_billing_attested"`
+	TrialExpiresAt      string   `yaml:"trial_expires_at"`
 	ExcludeFromFreePool bool     `yaml:"exclude_from_free_pool"`
 	Models              []string `yaml:"models"`
-	Tasks             []string `yaml:"tasks"`
+	Tasks               []string `yaml:"tasks"`
+}
+
+// IsTrialExpired reports whether the configured expiry has been reached.
+func (p AttestedFreeProviderConfig) IsTrialExpired(now time.Time) bool {
+	if p.TrialExpiresAt == "" {
+		return false
+	}
+	expiry, err := parseTrialExpiry(p.TrialExpiresAt)
+	return err != nil || !now.Before(expiry)
+}
+
+func parseTrialExpiry(value string) (time.Time, error) {
+	if expiry, err := time.Parse(time.RFC3339, value); err == nil {
+		return expiry, nil
+	}
+	return time.Parse(time.DateOnly, value)
 }
 
 type FreeCloudConfig struct {
@@ -55,6 +73,11 @@ func (c FreeCloudConfig) validateAttestedProviders() error {
 		}
 		if !p.NoBillingAttested {
 			return fmt.Errorf("attested_providers[%d] (%s): no_billing_attested must be true", i, p.Name)
+		}
+		if p.TrialExpiresAt != "" {
+			if _, err := parseTrialExpiry(p.TrialExpiresAt); err != nil {
+				return fmt.Errorf("attested_providers[%d] (%s): trial_expires_at must be RFC3339 or YYYY-MM-DD", i, p.Name)
+			}
 		}
 		u, err := url.Parse(strings.TrimSpace(p.BaseURL))
 		if err != nil || u.Host == "" {

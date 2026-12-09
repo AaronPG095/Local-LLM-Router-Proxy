@@ -156,7 +156,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	candidates := s.buildCandidates(r, routeDec, budgetDec)
 	expandedFreePool := false
 	if !routeDec.NeverDowngrade {
-		if poolCandidates, ok := s.expandFreePoolCandidates(requestedModel, private, len(reqBody)/4, task.kind); ok && len(poolCandidates) > 0 {
+		if poolCandidates, ok := s.expandFreePoolCandidates(requestedModel, private, len(reqBody)/4, task.kind); ok {
 			candidates = poolCandidates
 			expandedFreePool = true
 		}
@@ -235,10 +235,12 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 			return upReq, nil
 		}, client, dispatch)
 		if err != nil {
+			setSkipReasonsHeader(w, skipReasons)
 			writeDispatchError(w, err)
 			return
 		}
 	}
+	fallbackAttempts = max(0, dispatch.dispatched-1)
 	defer resp.Body.Close()
 	if !handledByFreeCloud && validTask && task.kind == "extract" && resp.StatusCode == http.StatusOK {
 		const maxExtractionResponse = 64 << 10
