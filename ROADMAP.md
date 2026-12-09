@@ -121,11 +121,30 @@
 - [x] **M12.1:** Auto-route by context size and task strength (`>32K` -> Gemini Direct; fast short tasks -> Groq / NVIDIA NIM; heavy coding -> NVIDIA NIM / SambaNova; private/offline -> Ollama).
 - [x] **M12.2:** Add `llm-router stats` CLI summary from SQLite telemetry (top tasks, cache hit rate, provider failure rates, estimated `$` saved).
 
-## Milestone 13 — Hard-Stopped Trial Credit Pool (Alibaba, Cerebras, GCP \$300, AWS Bedrock)
+## Milestone 13 — Hard-Stopped Trial Credit Pool (Deferred)
 
-- [ ] **M13.1:** Onboard **Alibaba Cloud Model Studio** (Singapore Intl, "Free Quota Only" ON, ~1M tokens/model × 90d) and **Cerebras Inference** (\$5 × 30d hard-stopped) via `add-provider.ps1`.
-- [ ] **M13.2:** Onboard **Google Cloud \$300 / 90-day Free Trial** (separate trial project, no auto-upgrade) via Gemini OpenAI-compatible endpoint (`https://generativelanguage.googleapis.com/v1beta/openai`).
-- [ ] **M13.3:** Onboard **AWS Free Plan (\$100–\$200 / 6-month credits)** via Amazon Bedrock's native OpenAI-compatible endpoint (`https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1` + Bedrock Bearer API Key).
-- [ ] **M13.4:** Verify all newly added trial pools with `go run ./bench -probe-providers` and `go run ./bench -discover`.
+> **Status: Deferred.** Alibaba Cloud Model Studio (Oct–Nov 2026) and Google Cloud \$300 Trial (Nov 16, 2026) removed/excluded text LLM inference from free trial credits; Cerebras (\$5/30d) and AWS Bedrock Free Plan onboarding are deferred to a later point. SubQ Savant 1.4 (`router/long`, 4M-context prepaid) is already live via PR #40.
+
+- [ ] **M13.1 (Deferred):** Evaluate/onboard remaining hard-stopped trial providers (e.g., AWS Free Plan Bedrock) when needed.
+
+---
+
+## Milestone 14 — Era 1: Predictable Dispatch & Diagnostics
+
+- [ ] **M14.1 · Explain route eligibility & savings:** Add `llm-router doctor --json` reporting pool eligibility, cooldowns, quota headroom, and fallback availability with stable reason codes, plus configurable frontier-baseline `$` savings attribution in `stats`.
+- [ ] **M14.2 · Reserve before dispatch:** Reserve estimated input + bounded output tokens per attempt against provider quota and session/project hard caps in a short SQLite transaction, settling by attempt ID (covering concurrency, cancellation, missing usage, and restart).
+- [ ] **M14.3 · Bound retries & trial exposure:** Give each request a single pre-commit fallback budget, enforce trial expiry / billing-control checks, and apply cooldown and `Retry-After` strictly within the caller deadline.
+
+## Milestone 15 — Era 2: Policy Parity & Cache Correctness
+
+- [ ] **M15.1 · Share dispatch policy:** Route all 4 HTTP adapters (`openai`, `responses`, `anthropic`, `gemini`) and the MCP path (`offload_llm`, including `router/long`) through one shared candidate-eligibility layer while keeping protocol framing per adapter.
+- [ ] **M15.2 · Verify cache compatibility:** Version cache keys around namespace, response format, and task schema; preserve deterministic L1 SSE replay and strict tool-free L2 opt-in.
+- [ ] **M15.3 · Gate changes with replay:** Extend `bench` with versioned synthetic workloads (`classify`, `extract`, `summarize`, bounded coding) capturing pass rate, fallback frequency, and p95 TTFB as a CI ratchet gate.
+
+## Milestone 16 — Era 3: Measured Adaptive Routing
+
+- [ ] **M16.1 · Shadow-rank eligible models:** Rank eligible candidates by task quality, context fit, quota headroom, and observed latency; log proposed routes locally without duplicate requests or storing prompt text.
+- [ ] **M16.2 · Canary one task:** Enable adaptive ranking for one opted-in free-pool classification cohort with automatic fallback to static order on sparse evidence or any breached M15 gate.
+- [ ] **M16.3 · Promote per task:** Publish versioned, reversible ranking profiles and expose active profile, sample counts, route reasons, and rollback status in `llm-router stats`.
 
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)
