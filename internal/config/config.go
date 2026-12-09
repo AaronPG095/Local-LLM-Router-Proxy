@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"strings"
 
@@ -116,9 +117,10 @@ type BudgetScopeConfig struct {
 }
 
 type TelemetryConfig struct {
-	SQLitePath   string `yaml:"sqlite_path"`
-	JSONLPath    string `yaml:"jsonl_path"`
-	OTLPEndpoint string `yaml:"otlp_endpoint"`
+	SQLitePath           string       `yaml:"sqlite_path"`
+	JSONLPath            string       `yaml:"jsonl_path"`
+	OTLPEndpoint         string       `yaml:"otlp_endpoint"`
+	BaselinePricingPer1M ModelPricing `yaml:"baseline_pricing_per_1m"`
 }
 
 // Load reads a YAML configuration file, applies defaults, and validates fields.
@@ -186,6 +188,12 @@ func applyBudgetDefaults(b *BudgetScopeConfig) {
 
 // Validate checks required configuration fields and invariants.
 func (c *Config) Validate() error {
+	pricing := c.Telemetry.BaselinePricingPer1M
+	for _, rate := range []float64{pricing.Input, pricing.Output, pricing.CachedInput} {
+		if rate < 0 || math.IsNaN(rate) || math.IsInf(rate, 0) {
+			return fmt.Errorf("telemetry.baseline_pricing_per_1m rates must be finite and non-negative")
+		}
+	}
 	if err := c.FreeCloud.validateGemini(); err != nil {
 		return err
 	}
