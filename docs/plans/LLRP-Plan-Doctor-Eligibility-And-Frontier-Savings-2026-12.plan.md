@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Doctor Eligibility And Frontier Savings
 ticket: local://LLRP:LLRP-Plan-Doctor-Eligibility-And-Frontier-Savings-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -17,6 +17,7 @@ reviewedBy: Codex
 reviewVerdict: pass
 baseBranch: main
 reviewFingerprint: 2949e59c12b2dc612577f41fa1941418d5348446703486bc51c19d6f7ae2b0c8
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/42
 ---
 # Doctor Eligibility And Frontier Savings
 
