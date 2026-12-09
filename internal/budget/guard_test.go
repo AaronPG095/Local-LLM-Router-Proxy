@@ -2,12 +2,97 @@ package budget
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 )
+
+func TestGuardReservesBothScopesConcurrently(t *testing.T) {
+	for _, scope := range []string{"session", "project_daily"} {
+		t.Run(scope, func(t *testing.T) {
+			store, err := storage.Open(filepath.Join(t.TempDir(), "router.db"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer store.Close()
+			caps := config.BudgetsConfig{Session: config.BudgetScopeConfig{MaxTokens: 50},
+				ProjectDaily: config.BudgetScopeConfig{MaxCostUSD: .5}}
+			guard := NewGuard(store, caps)
+			ctx := context.Background()
+			type reservation struct{ id, project, session string }
+			var wg sync.WaitGroup
+			accepted := make(chan reservation, 12)
+			for i := range cap(accepted) {
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					id := fmt.Sprint(i)
+					project, session := id, id
+					if scope == "session" {
+						session = "shared"
+					} else {
+						project = "shared"
+					}
+					decision, err := guard.Reserve(ctx, id, project, session, 25, .25, false)
+					if err != nil {
+						t.Error(err)
+					} else if decision.Allowed {
+						accepted <- reservation{id, project, session}
+					} else if decision.Action != "block" {
+						t.Errorf("expected block, got %+v", decision)
+					}
+				}()
+			}
+			wg.Wait()
+			close(accepted)
+			if len(accepted) != 2 {
+				t.Fatalf("admitted %d reservations, want 2", len(accepted))
+			}
+			for res := range accepted {
+				if err := guard.Settle(ctx, res.id, res.project, res.session, 0, 0); err != nil {
+					t.Fatal(err)
+				}
+				next, err := guard.Reserve(ctx, res.id+"-replacement", res.project, res.session, 25, .25, false)
+				if err != nil || !next.Allowed {
+					t.Fatalf("cancellation should restore headroom: %+v, %v", next, err)
+				}
+			}
+		})
+	}
+}
+
+func TestGuardReservationDowngrade(t *testing.T) {
+	store, err := storage.Open(filepath.Join(t.TempDir(), "router.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	guard := NewGuard(store, config.BudgetsConfig{
+		Session:      config.BudgetScopeConfig{MaxTokens: 50, HardAction: "downgrade", DowngradeTarget: "ollama:small"},
+		ProjectDaily: config.BudgetScopeConfig{MaxTokens: 100},
+	})
+	ctx := context.Background()
+	decision, err := guard.Reserve(ctx, "frontier", "p", "s", 51, 0, true)
+	if err != nil || decision.Allowed || decision.Action != "block" {
+		t.Fatalf("expected frontier block: %+v, %v", decision, err)
+	}
+	decision, err = guard.Reserve(ctx, "routine", "p", "s", 51, 0, false)
+	if err != nil || decision.Allowed || decision.Action != "downgrade" || decision.DowngradeTarget != "ollama:small" {
+		t.Fatalf("expected downgrade without reservation: %+v, %v", decision, err)
+	}
+	decision, err = guard.ReserveForTarget(ctx, "routine", "p", "s", 51, 0, false, "ollama:small")
+	if err != nil || !decision.Allowed {
+		t.Fatalf("expected the downgrade target to reserve: %+v, %v", decision, err)
+	}
+	decision, err = guard.ReserveForTarget(ctx, "blocked", "p", "s", 50, 0, false, "ollama:small")
+	if err != nil || decision.Allowed || decision.Action != "block" {
+		t.Fatalf("expected the project cap to block the downgrade target: %+v, %v", decision, err)
+	}
+}
 
 func TestBudgetGuardThresholdsAndNeverDowngrade(t *testing.T) {
 	store, err := storage.Open(filepath.Join(t.TempDir(), "router.db"))

@@ -18,7 +18,7 @@ func attestedProviderMatchesTask(p config.AttestedFreeProviderConfig, taskKind s
 	return len(p.Tasks) == 0 || slices.Contains(p.Tasks, taskKind)
 }
 
-func (s *Server) runAttestedProviders(ctx context.Context, client *http.Client, task freeTextTask) (*http.Response, router.RouteTarget) {
+func (s *Server) runAttestedProviders(ctx context.Context, client *http.Client, task freeTextTask, dispatch *dispatchBudget) (*http.Response, router.RouteTarget) {
 	for _, p := range s.cfg.FreeCloud.AttestedProviders {
 		if ctx.Err() != nil {
 			break
@@ -30,9 +30,6 @@ func (s *Server) runAttestedProviders(ctx context.Context, client *http.Client, 
 		if key == "" {
 			continue
 		}
-		if ok, _ := s.tracker.ReserveAttempt(p.Name, s.cfg.Providers[p.Name]); !ok {
-			continue
-		}
 		baseURL := strings.TrimRight(strings.TrimSpace(p.BaseURL), "/")
 		rankedModels := s.tracker.RankModels(p.Name, p.Models)
 		for _, model := range rankedModels {
@@ -41,7 +38,7 @@ func (s *Server) runAttestedProviders(ctx context.Context, client *http.Client, 
 			}
 			attemptStart := time.Now()
 			attemptCtx, stop := context.WithTimeout(ctx, 8*time.Second)
-			resp, tryNext, status, retryAfter := requestAttestedModel(attemptCtx, client, baseURL, key, model, task)
+			resp, tryNext, status, retryAfter := requestAttestedModel(attemptCtx, client, baseURL, key, router.RouteTarget{Provider: p.Name, Model: model}, task, dispatch)
 			stop()
 			if status == http.StatusTooManyRequests || status == 529 {
 				s.tracker.MarkCooldown(p.Name, retryAfter, time.Now().UTC())
@@ -59,7 +56,7 @@ func (s *Server) runAttestedProviders(ctx context.Context, client *http.Client, 
 	return nil, router.RouteTarget{}
 }
 
-func requestAttestedModel(ctx context.Context, client *http.Client, baseURL, key, model string, task freeTextTask) (*http.Response, bool, int, string) {
+func requestAttestedModel(ctx context.Context, client *http.Client, baseURL, key string, target router.RouteTarget, task freeTextTask, dispatch *dispatchBudget) (*http.Response, bool, int, string) {
 	maxTokens := 256
 	if task.kind == "classify" {
 		maxTokens = 192
@@ -67,7 +64,7 @@ func requestAttestedModel(ctx context.Context, client *http.Client, baseURL, key
 		maxTokens = 768
 	}
 	payload, _ := json.Marshal(map[string]any{
-		"model": model,
+		"model": target.Model,
 		"messages": []classificationMessage{{
 			Role: "user", Content: task.instruction(),
 		}},
@@ -89,7 +86,7 @@ func requestAttestedModel(ctx context.Context, client *http.Client, baseURL, key
 		} `json:"choices"`
 		Usage openAIUsage `json:"usage"`
 	}
-	status, retryAfter, decoded := readCloudJSONWithRetry(client, req, &result)
+	status, retryAfter, decoded := readInferenceJSON(client, req, &result, dispatch, target)
 	if !decoded {
 		return nil, status == http.StatusNotFound || status == http.StatusInternalServerError || isRetryableStatus(status), status, retryAfter
 	}

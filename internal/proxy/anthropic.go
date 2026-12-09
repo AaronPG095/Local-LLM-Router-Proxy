@@ -15,9 +15,10 @@ import (
 )
 
 type anthropicUsage struct {
-	InputTokens          int64 `json:"input_tokens"`
-	OutputTokens         int64 `json:"output_tokens"`
-	CacheReadInputTokens int64 `json:"cache_read_input_tokens"`
+	InputTokens              int64 `json:"input_tokens"`
+	OutputTokens             int64 `json:"output_tokens"`
+	CacheReadInputTokens     int64 `json:"cache_read_input_tokens"`
+	CacheCreationInputTokens int64 `json:"cache_creation_input_tokens"`
 }
 
 func extractAnthropicMeta(raw []byte) (model string, isStream bool, systemPrompt string, hasTools bool, hasReasoning bool) {
@@ -103,6 +104,8 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	dispatch := s.newDispatchBudget(r, w.Header(), routeDec)
+	defer dispatch.settle(0, 0, false)
 	candidates := s.buildCandidates(r, routeDec, budgetDec)
 	preUpstreamMs := time.Since(start).Milliseconds()
 
@@ -130,9 +133,9 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 			upReq.Header.Set("anthropic-version", "2023-06-01")
 		}
 		return upReq, nil
-	}, s.upstreamClient(r))
+	}, s.upstreamClient(r), dispatch)
 	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, "upstream request failed: "+err.Error())
+		writeDispatchError(w, err)
 		return
 	}
 	defer resp.Body.Close()
@@ -147,10 +150,12 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 
 	var usage anthropicUsage
 	var firstByte time.Time
+	var upstreamReadErr error
+	usageReported := false
 	var capturedBody []byte
 
 	if isStream && resp.StatusCode == http.StatusOK && strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
-		firstByte, capturedBody, _ = forwardSSEWithCapture(w, resp.Body, defaultMaxCaptureBytes, func(payload []byte) {
+		firstByte, capturedBody, upstreamReadErr = forwardSSEWithCapture(w, resp.Body, defaultMaxCaptureBytes, func(payload []byte) {
 			var ev struct {
 				Type    string `json:"type"`
 				Message *struct {
@@ -160,22 +165,27 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 			}
 			if json.Unmarshal(payload, &ev) == nil {
 				if ev.Type == "message_start" && ev.Message != nil && ev.Message.Usage != nil {
+					usageReported = true
 					usage.InputTokens = ev.Message.Usage.InputTokens
 					usage.CacheReadInputTokens = ev.Message.Usage.CacheReadInputTokens
+					usage.CacheCreationInputTokens = ev.Message.Usage.CacheCreationInputTokens
 				}
 				if ev.Type == "message_delta" && ev.Usage != nil {
+					usageReported = true
 					usage.OutputTokens = ev.Usage.OutputTokens
 				}
 			}
 		})
 	} else {
-		respBytes, readErr := io.ReadAll(resp.Body)
+		var respBytes []byte
+		respBytes, upstreamReadErr = io.ReadAll(resp.Body)
 		firstByte = time.Now()
-		if readErr == nil {
+		if upstreamReadErr == nil {
 			var env struct {
 				Usage *anthropicUsage `json:"usage"`
 			}
 			if json.Unmarshal(respBytes, &env) == nil && env.Usage != nil {
+				usageReported = true
 				usage = *env.Usage
 			}
 			if resp.StatusCode == http.StatusOK {
@@ -191,15 +201,16 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 		ttfbMs = firstByte.Sub(start).Milliseconds()
 	}
 
+	promptTokens := usage.InputTokens + usage.CacheReadInputTokens + usage.CacheCreationInputTokens
 	if resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
-		s.storeCacheResponse(r.Context(), lookupReq, lookupRes, w.Header().Get("Content-Type"), capturedBody, usage.InputTokens, usage.OutputTokens)
+		s.storeCacheResponse(r.Context(), lookupReq, lookupRes, w.Header().Get("Content-Type"), capturedBody, promptTokens, usage.OutputTokens)
 	}
 
 	pricing, _ := s.cfg.LookupPricing(winner.Provider, winner.Model)
-	cost := telemetry.CalculateCost(pricing, usage.InputTokens, usage.OutputTokens, usage.CacheReadInputTokens)
-	baselineCost, savedCost, savedTokens := s.computeSavings("anthropic", requestedModel, winner.Provider, winner.Model, usage.InputTokens, usage.OutputTokens, usage.CacheReadInputTokens, cost)
+	cost := telemetry.CalculateCost(pricing, promptTokens, usage.OutputTokens, usage.CacheReadInputTokens)
+	baselineCost, savedCost, savedTokens := s.computeSavings("anthropic", requestedModel, winner.Provider, winner.Model, promptTokens, usage.OutputTokens, usage.CacheReadInputTokens, cost)
 
-	_ = s.guard.Record(r.Context(), projectID, sessionID, usage.InputTokens+usage.OutputTokens, cost)
+	dispatch.settle(promptTokens+usage.OutputTokens, cost, resp.StatusCode >= 200 && resp.StatusCode < 300 && upstreamReadErr == nil && !usageReported)
 	_ = s.recorder.Record(r.Context(), storage.RequestLog{
 		TsUTC:            start.UTC().UnixMilli(),
 		ProjectID:        projectID,
@@ -213,7 +224,7 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 		IsStream:         isStream,
 		StatusCode:       resp.StatusCode,
 		CacheStatus:      "miss",
-		PromptTokens:     usage.InputTokens,
+		PromptTokens:     promptTokens,
 		CompletionTokens: usage.OutputTokens,
 		CachedTokens:     usage.CacheReadInputTokens,
 		EstimatedCostUSD: cost,

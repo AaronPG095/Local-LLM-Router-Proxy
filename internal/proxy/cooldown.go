@@ -49,6 +49,8 @@ type providerState struct {
 	dayHits             int
 	minuteTokenHits     []tokenHit
 	dayTokens           int
+	tokenReservations   map[string]int
+	reservedTokens      int
 	remainingTokens     *int
 	tokenResetAt        time.Time
 }
@@ -121,8 +123,16 @@ func utcDayString(now time.Time) string {
 
 // ReserveAttempt checks cooldown and rate limits and records the attempt atomically.
 func (t *ProviderTracker) ReserveAttempt(provider string, pCfg config.ProviderConfig) (bool, string) {
+	return t.ReserveAttemptWithTokens(provider, pCfg, "", 0)
+}
+
+// ReserveAttemptWithTokens admits a request and holds its estimated tokens until settlement.
+func (t *ProviderTracker) ReserveAttemptWithTokens(provider string, pCfg config.ProviderConfig, attemptID string, estTokens int) (bool, string) {
 	if t == nil {
 		return true, ""
+	}
+	if estTokens < 0 || (estTokens > 0 && attemptID == "") {
+		return false, "invalid_reservation"
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -150,20 +160,55 @@ func (t *ProviderTracker) ReserveAttempt(provider string, pCfg config.ProviderCo
 	if pCfg.MaxRPD > 0 && st.dayHits >= pCfg.MaxRPD {
 		return false, "max_rpd"
 	}
-	if st.remainingTokens != nil && *st.remainingTokens <= 0 && now.Before(st.tokenResetAt) {
+	if _, exists := st.tokenReservations[attemptID]; exists {
+		return false, "duplicate_attempt"
+	}
+	if st.remainingTokens != nil && now.Before(st.tokenResetAt) &&
+		(*st.remainingTokens <= 0 || estTokens > *st.remainingTokens-st.reservedTokens) {
 		return false, "header_token_limit"
 	}
 	var minuteTokens int
 	st.minuteTokenHits, minuteTokens = pruneTokenHits(st.minuteTokenHits, now)
-	if pCfg.MaxTPM > 0 && minuteTokens >= pCfg.MaxTPM {
+	minuteHeadroom := pCfg.MaxTPM - minuteTokens - st.reservedTokens
+	if pCfg.MaxTPM > 0 && (minuteHeadroom <= 0 || estTokens > minuteHeadroom) {
 		return false, "max_tpm"
 	}
-	if pCfg.MaxTPD > 0 && st.dayTokens >= pCfg.MaxTPD {
+	dayHeadroom := pCfg.MaxTPD - st.dayTokens - st.reservedTokens
+	if pCfg.MaxTPD > 0 && (dayHeadroom <= 0 || estTokens > dayHeadroom) {
 		return false, "max_tpd"
 	}
 	st.minuteHits = append(st.minuteHits, now)
 	st.dayHits++
+	if attemptID != "" {
+		if st.tokenReservations == nil {
+			st.tokenReservations = make(map[string]int)
+		}
+		st.tokenReservations[attemptID] = estTokens
+		st.reservedTokens += estTokens
+	}
 	return true, ""
+}
+
+// SettleAttemptTokens replaces a pending estimate with actual usage once.
+func (t *ProviderTracker) SettleAttemptTokens(provider, attemptID string, actualTokens int) {
+	if t == nil {
+		return
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	st := t.states[provider]
+	if st == nil {
+		return
+	}
+	estimate, exists := st.tokenReservations[attemptID]
+	if !exists {
+		return
+	}
+	delete(st.tokenReservations, attemptID)
+	st.reservedTokens -= estimate
+	if actualTokens > 0 {
+		st.recordTokenUsage(actualTokens, t.now().UTC())
+	}
 }
 
 // RecordTokenUsage records token consumption for TPM/TPD tracking.
@@ -174,8 +219,10 @@ func (t *ProviderTracker) RecordTokenUsage(provider string, tokens int, now time
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	now = now.UTC()
-	st := t.stateLocked(provider)
+	t.stateLocked(provider).recordTokenUsage(tokens, now.UTC())
+}
+
+func (st *providerState) recordTokenUsage(tokens int, now time.Time) {
 	day := utcDayString(now)
 	if st.dayKey != day {
 		st.dayKey = day
@@ -288,7 +335,7 @@ func (t *ProviderTracker) StatusSnapshot(providers map[string]config.ProviderCon
 		if pCfg.MaxTPD > 0 || pCfg.MaxRPD > 0 {
 			pct := 100.0
 			if pCfg.MaxTPD > 0 {
-				tpdPct := float64(pCfg.MaxTPD-st.dayTokens) * 100.0 / float64(pCfg.MaxTPD)
+				tpdPct := float64(pCfg.MaxTPD-st.dayTokens-st.reservedTokens) * 100.0 / float64(pCfg.MaxTPD)
 				if tpdPct < pct {
 					pct = tpdPct
 				}

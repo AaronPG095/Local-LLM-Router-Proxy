@@ -132,7 +132,7 @@
 ## Milestone 14 — Era 1: Predictable Dispatch & Diagnostics
 
 - [x] **M14.1 · Explain route eligibility & savings:** Add `llm-router doctor --json` reporting pool eligibility, cooldowns, quota headroom, and fallback availability with stable reason codes, plus configurable frontier-baseline `$` savings attribution in `stats`.
-- [ ] **M14.2 · Reserve before dispatch:** Reserve estimated input + bounded output tokens per attempt against provider quota and session/project hard caps in a short SQLite transaction, settling by attempt ID (covering concurrency, cancellation, missing usage, and restart).
+- [x] **M14.2 · Reserve before dispatch:** Reserve estimated input + bounded output tokens per attempt against provider quota and session/project hard caps in a short SQLite transaction, settling by attempt ID (covering concurrency, cancellation, missing usage, and restart).
 - [ ] **M14.3 · Bound retries & trial exposure:** Give each request a single pre-commit fallback budget, enforce trial expiry / billing-control checks, and apply cooldown and `Retry-After` strictly within the caller deadline.
 
 ## Milestone 15 — Era 2: Policy Parity & Cache Correctness

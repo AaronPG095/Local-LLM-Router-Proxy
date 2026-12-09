@@ -2,14 +2,127 @@ package proxy
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/budget"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 )
+
+func TestProviderTokenReservationsUnderConcurrency(t *testing.T) {
+	for _, cfg := range []config.ProviderConfig{{MaxTPM: 100}, {MaxTPD: 100}} {
+		tracker := NewProviderTracker()
+		var wg sync.WaitGroup
+		admitted := make(chan string, 16)
+		for i := range cap(admitted) {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				id := fmt.Sprint(i)
+				if ok, _ := tracker.ReserveAttemptWithTokens("cloud", cfg, id, 25); ok {
+					admitted <- id
+				}
+			}()
+		}
+		wg.Wait()
+		close(admitted)
+		if len(admitted) != 4 {
+			t.Fatalf("admitted %d reservations, want 4 for %+v", len(admitted), cfg)
+		}
+		for id := range admitted {
+			tracker.SettleAttemptTokens("cloud", id, 10)
+			tracker.SettleAttemptTokens("cloud", id, 25)
+		}
+		if ok, reason := tracker.ReserveAttemptWithTokens("cloud", cfg, "replacement", 60); !ok {
+			t.Fatalf("expected 60 remaining tokens after settling actuals: %s", reason)
+		}
+	}
+}
+
+func TestDispatchHoldsTokensUntilCancellationOrSettlement(t *testing.T) {
+	const payload = `{"model":"gpt-4o","messages":[{"role":"user","content":"hello"}],"max_tokens":40}`
+	estimate := (len(payload)+3)/4 + 40
+	for _, limit := range []string{"session", "project_daily", "max_tpm", "max_tpd"} {
+		t.Run(limit, func(t *testing.T) {
+			started := make(chan struct{})
+			var calls atomic.Int32
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if calls.Add(1) == 1 {
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusOK)
+					w.(http.Flusher).Flush()
+					close(started)
+					<-r.Context().Done()
+					return
+				}
+				fmt.Fprint(w, `{"choices":[{"message":{"content":"ok"}}]}`)
+			}))
+			defer upstream.Close()
+			srv, store, _ := newTestServer(t, "", upstream.URL, 10000)
+			wantRejected := http.StatusTooManyRequests
+			pCfg := srv.cfg.Providers["openai"]
+			switch limit {
+			case "session":
+				srv.cfg.Budgets.Session.MaxTokens = int64(estimate)
+			case "project_daily":
+				srv.cfg.Budgets.ProjectDaily.MaxTokens = int64(estimate)
+			case "max_tpm":
+				pCfg.MaxTPM = estimate
+				wantRejected = http.StatusBadGateway
+			case "max_tpd":
+				pCfg.MaxTPD = estimate
+				wantRejected = http.StatusBadGateway
+			}
+			srv.cfg.Providers["openai"] = pCfg
+			srv.guard = budget.NewGuard(store, srv.cfg.Budgets)
+			run := func(ctx context.Context) *httptest.ResponseRecorder {
+				req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(payload)).WithContext(ctx)
+				res := httptest.NewRecorder()
+				srv.Handler().ServeHTTP(res, req)
+				return res
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				run(ctx)
+			}()
+			select {
+			case <-started:
+			case <-time.After(5 * time.Second):
+				t.Fatal("first attempt did not reach upstream")
+			}
+			if res := run(context.Background()); res.Code != wantRejected {
+				t.Fatalf("second request status = %d, want %d, body %s", res.Code, wantRejected, res.Body)
+			}
+			cancel()
+			<-done
+			if res := run(context.Background()); res.Code != http.StatusOK {
+				t.Fatalf("cancellation should restore headroom, got %d: %s", res.Code, res.Body)
+			}
+			usage, err := store.GetBudgetUsage(context.Background(), "session", "default", 0)
+			if err != nil || usage.TotalTokens != int64(estimate) || usage.RequestCount != 1 {
+				t.Fatalf("missing usage should charge exactly the successful estimate: %+v, %v", usage, err)
+			}
+			if res := run(context.Background()); res.Code != wantRejected || calls.Load() != 2 {
+				t.Fatalf("missing usage should consume headroom, got %d and %d upstream calls", res.Code, calls.Load())
+			}
+			var pending int
+			if err := store.DB().QueryRow("SELECT COUNT(*) FROM budget_reservations").Scan(&pending); err != nil || pending != 0 {
+				t.Fatalf("reservations left after requests finished: %d, %v", pending, err)
+			}
+		})
+	}
+}
 
 func TestTokenQuotaTPMAndTPDEnforcement(t *testing.T) {
 	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)

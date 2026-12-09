@@ -120,6 +120,8 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	dispatch := s.newDispatchBudget(r, w.Header(), routeDec)
+	defer dispatch.settle(0, 0, false)
 	candidates := s.buildCandidates(r, routeDec, budgetDec)
 	preUpstreamMs := time.Since(start).Milliseconds()
 
@@ -162,9 +164,9 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		return upReq, nil
-	}, s.upstreamClient(r))
+	}, s.upstreamClient(r), dispatch)
 	if err != nil {
-		writeJSONError(w, http.StatusBadGateway, "upstream request failed: "+err.Error())
+		writeDispatchError(w, err)
 		return
 	}
 	defer resp.Body.Close()
@@ -189,15 +191,18 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 
 	var usage geminiUsageMetadata
 	var firstByte time.Time
+	var upstreamReadErr error
+	usageReported := false
 	var capturedBody []byte
 
 	if translated {
 		if isStream && resp.StatusCode == http.StatusOK && strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
 			flusher, _ := w.(http.Flusher)
 			var capBuf bytes.Buffer
-			firstByte, _ = forwardSSETransform(resp.Body, func(payload []byte) {
+			firstByte, upstreamReadErr = forwardSSETransform(resp.Body, func(payload []byte) {
 				gemChunk, u := openAISSEChunkToGemini(payload)
 				if u != nil {
+					usageReported = true
 					usage = *u
 				}
 				if len(gemChunk) > 0 {
@@ -216,35 +221,40 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 			})
 			capturedBody = capBuf.Bytes()
 		} else {
-			respBytes, readErr := io.ReadAll(resp.Body)
+			var respBytes []byte
+			respBytes, upstreamReadErr = io.ReadAll(resp.Body)
 			firstByte = time.Now()
-			if readErr == nil && resp.StatusCode == http.StatusOK {
+			if upstreamReadErr == nil && resp.StatusCode == http.StatusOK {
 				gemBytes, u, convErr := openAIToGeminiResponse(respBytes)
 				if convErr == nil {
+					usageReported = u != (geminiUsageMetadata{})
 					usage = u
 					capturedBody = gemBytes
 					_, _ = w.Write(gemBytes)
 				} else {
 					_, _ = w.Write(respBytes)
 				}
-			} else if readErr == nil {
+			} else if upstreamReadErr == nil {
 				_, _ = w.Write(respBytes)
 			}
 		}
 	} else {
 		if isStream && resp.StatusCode == http.StatusOK && strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
-			firstByte, capturedBody, _ = forwardSSEWithCapture(w, resp.Body, defaultMaxCaptureBytes, func(payload []byte) {
+			firstByte, capturedBody, upstreamReadErr = forwardSSEWithCapture(w, resp.Body, defaultMaxCaptureBytes, func(payload []byte) {
 				var env geminiUsageEnvelope
 				if json.Unmarshal(payload, &env) == nil && env.UsageMetadata != nil {
+					usageReported = true
 					usage = *env.UsageMetadata
 				}
 			})
 		} else {
-			respBytes, readErr := io.ReadAll(resp.Body)
+			var respBytes []byte
+			respBytes, upstreamReadErr = io.ReadAll(resp.Body)
 			firstByte = time.Now()
-			if readErr == nil {
+			if upstreamReadErr == nil {
 				var env geminiUsageEnvelope
 				if json.Unmarshal(respBytes, &env) == nil && env.UsageMetadata != nil {
+					usageReported = true
 					usage = *env.UsageMetadata
 				}
 				if resp.StatusCode == http.StatusOK {
@@ -269,7 +279,7 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 	cost := telemetry.CalculateCost(pricing, usage.PromptTokenCount, completionTokens, usage.CachedContentTokenCount)
 	baselineCost, savedCost, savedTokens := s.computeSavings("gemini", model, winner.Provider, winner.Model, usage.PromptTokenCount, completionTokens, usage.CachedContentTokenCount, cost)
 
-	_ = s.guard.Record(r.Context(), projectID, sessionID, usage.PromptTokenCount+completionTokens, cost)
+	dispatch.settle(usage.PromptTokenCount+completionTokens, cost, resp.StatusCode >= 200 && resp.StatusCode < 300 && upstreamReadErr == nil && !usageReported)
 	_ = s.recorder.Record(r.Context(), storage.RequestLog{
 		TsUTC:            start.UTC().UnixMilli(),
 		ProjectID:        projectID,
