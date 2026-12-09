@@ -1,8 +1,10 @@
 package proxy
 
 import (
+	"context"
 	"encoding/json"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -177,4 +179,11 @@ func TestBoundedCodingFreeCloudAndLocalFallback(t *testing.T) {
 	}
 	var parsed map[string]any
 	_ = json.Unmarshal(b2, &parsed)
+	summary, err := store.GetMetricsSummary(context.Background(), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(summary.SavedCostUSD-0.000246) > 1e-9 {
+		t.Errorf("stats savings = %.6f, want 0.000246", summary.SavedCostUSD)
+	}
 }

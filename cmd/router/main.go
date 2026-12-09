@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -19,6 +21,10 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "doctor" {
+		runDoctor(os.Args[2:])
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "stats" {
 		runStats(os.Args[2:])
 		return
@@ -72,6 +78,46 @@ func main() {
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		log.Printf("shutdown error: %v", err)
 	}
+}
+
+func runDoctor(args []string) {
+	fs := flag.NewFlagSet("doctor", flag.ExitOnError)
+	cfgPath := fs.String("config", "router.config.yaml", "path to router YAML config")
+	credentialStore := fs.String("credential-store", os.Getenv("LLM_ROUTER_CREDENTIAL_STORE"), "override the Windows DPAPI credential store path")
+	asJSON := fs.Bool("json", false, "output JSON")
+	_ = fs.Parse(args)
+
+	cfg, err := config.Load(*cfgPath)
+	if err != nil {
+		log.Fatalf("load doctor config: invalid or unreadable configuration")
+	}
+	if err := cfg.LoadCredentials(*credentialStore); err != nil {
+		log.Fatalf("load doctor credentials: credential store unavailable")
+	}
+	report := proxy.Doctor(context.Background(), cfg)
+	if *asJSON {
+		if err := json.NewEncoder(os.Stdout).Encode(report); err != nil {
+			log.Fatalf("write doctor JSON: %v", err)
+		}
+		return
+	}
+	fmt.Println("# Local LLM Router Doctor")
+	fmt.Printf("\nLive provider health available: %t\n\n", report.LiveHealthAvailable)
+	fmt.Println("| Provider | Credential present | Free-pool eligible | Reason | Daily headroom |")
+	fmt.Println("| --- | --- | --- | --- | ---: |")
+	for _, p := range report.Providers {
+		headroom := "—"
+		if p.Health != nil && p.Health.DayHeadroomPct != nil {
+			headroom = fmt.Sprintf("%.1f%%", *p.Health.DayHeadroomPct)
+		}
+		fmt.Printf("| %s | %t | %t | %s | %s |\n", strings.ReplaceAll(p.Name, "|", "\\|"), p.CredentialPresent, p.FreePoolEligible, p.Reason, headroom)
+	}
+	fallback := report.LocalFallback
+	fmt.Printf("\nLocal fallback: %t (%s)", fallback.Ready, fallback.Reason)
+	if fallback.Provider != "" {
+		fmt.Printf(" — %s:%s", fallback.Provider, fallback.Model)
+	}
+	fmt.Println()
 }
 
 func runStats(args []string) {

@@ -3,6 +3,7 @@ package proxy
 import (
 	"strings"
 
+	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
 )
 
@@ -31,7 +32,7 @@ func (s *Server) expandFreePoolCandidates(requestedModel string, private bool, e
 	var cloud []router.RouteTarget
 	if !private {
 		for _, p := range s.cfg.FreeCloud.AttestedProviders {
-			if p.ExcludeFromFreePool || !p.NoBillingAttested || s.cfg.ResolveProviderKey(p.APIKeyEnv) == "" {
+			if freePoolReason(p, s.cfg.ResolveProviderKey(p.APIKeyEnv) != "") != "eligible" {
 				continue
 			}
 			ranked := s.tracker.RankModels(p.Name, p.Models)
@@ -62,12 +63,33 @@ func (s *Server) expandFreePoolCandidates(requestedModel string, private bool, e
 		out = append(out, heavy...)
 	}
 
-	if def, ok := router.ParseTarget(s.cfg.Routing.DefaultTarget); ok && router.IsLocalProvider(s.cfg.Providers[def.Provider]) {
-		out = append(out, def)
-	} else if ol, exists := s.cfg.Providers["ollama"]; exists && router.IsLocalProvider(ol) {
-		out = append(out, router.RouteTarget{Provider: "ollama", Model: "gemma3:4b"})
+	if fallback, ok := freePoolLocalFallback(s.cfg); ok {
+		out = append(out, fallback)
 	}
 	return out, true
+}
+
+func freePoolReason(p config.AttestedFreeProviderConfig, credentialPresent bool) string {
+	switch {
+	case p.ExcludeFromFreePool:
+		return "excluded_from_free_pool"
+	case !p.NoBillingAttested:
+		return "not_attested"
+	case !credentialPresent:
+		return "missing_key"
+	default:
+		return "eligible"
+	}
+}
+
+func freePoolLocalFallback(cfg *config.Config) (router.RouteTarget, bool) {
+	if def, ok := router.ParseTarget(cfg.Routing.DefaultTarget); ok && router.IsLocalProvider(cfg.Providers[def.Provider]) {
+		return def, true
+	}
+	if router.IsLocalProvider(cfg.Providers["ollama"]) {
+		return router.RouteTarget{Provider: "ollama", Model: "gemma3:4b"}, true
+	}
+	return router.RouteTarget{}, false
 }
 
 func (s *Server) resolveAttestedKey(provider string) string {

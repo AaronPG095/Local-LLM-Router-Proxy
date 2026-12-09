@@ -46,17 +46,6 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 		MaxIdleConns:          100,
 		IdleConnTimeout:       90 * time.Second,
 	}
-	privateDialer := dialer
-	privateDialer.Control = func(_, address string, _ syscall.RawConn) error {
-		host, _, err := net.SplitHostPort(address)
-		if err != nil || !net.ParseIP(host).IsLoopback() {
-			return fmt.Errorf("private upstream address is not loopback")
-		}
-		return nil
-	}
-	privateTransport := transport.Clone()
-	privateTransport.DialContext = privateDialer.DialContext
-
 	eng, err := router.NewEngine(cfg)
 	if err != nil {
 		eng, _ = router.NewEngine(&config.Config{Providers: cfg.Providers, Routing: config.RoutingConfig{DefaultTarget: cfg.Routing.DefaultTarget, NeverDowngrade: cfg.Routing.NeverDowngrade}})
@@ -73,23 +62,18 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 	cacheEng := cache.NewEngine(store, cfg.Cache, embedder)
 
 	s := &Server{
-		cfg:      cfg,
-		store:    store,
-		recorder: recorder,
-		guard:    guard,
-		engine:   eng,
-		cache:    cacheEng,
-		tracker:  NewProviderTracker(),
-		client:   &http.Client{Transport: transport},
-		privateClient: &http.Client{
-			Transport: privateTransport,
-			CheckRedirect: func(*http.Request, []*http.Request) error {
-				return fmt.Errorf("private upstream redirect refused")
-			},
-		},
-		freeCloudURL: "https://openrouter.ai/api/v1",
-		geminiFree:   newGeminiFreeAdapter(cfg),
-		mux:          http.NewServeMux(),
+		cfg:           cfg,
+		store:         store,
+		recorder:      recorder,
+		guard:         guard,
+		engine:        eng,
+		cache:         cacheEng,
+		tracker:       NewProviderTracker(),
+		client:        &http.Client{Transport: transport},
+		privateClient: newLoopbackClient(transport.Clone(), dialer),
+		freeCloudURL:  "https://openrouter.ai/api/v1",
+		geminiFree:    newGeminiFreeAdapter(cfg),
+		mux:           http.NewServeMux(),
 	}
 
 	s.mux.HandleFunc("/healthz", s.handleHealthz)
@@ -101,6 +85,23 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 	s.mux.HandleFunc("/v1/messages", s.handleAnthropicMessages)
 
 	return s
+}
+
+func newLoopbackClient(transport *http.Transport, dialer net.Dialer) *http.Client {
+	dialer.Control = func(_, address string, _ syscall.RawConn) error {
+		host, _, err := net.SplitHostPort(address)
+		if err != nil || !net.ParseIP(host).IsLoopback() {
+			return fmt.Errorf("private upstream address is not loopback")
+		}
+		return nil
+	}
+	transport.DialContext = dialer.DialContext
+	return &http.Client{
+		Transport: transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return fmt.Errorf("private upstream redirect refused")
+		},
+	}
 }
 
 // Handler returns the HTTP handler for the proxy server.
@@ -185,8 +186,7 @@ func (s *Server) serveCacheHit(
 	}
 
 	totalMs := time.Since(start).Milliseconds()
-	baselinePricing, _ := s.cfg.LookupPricing(baselineProvider, requestedModel)
-	baselineCost := telemetry.CalculateCost(baselinePricing, entry.PromptTokens, entry.CompletionTokens, 0)
+	baselineCost, savedCost, _ := s.computeSavings(baselineProvider, requestedModel, routeDec.Primary.Provider, entry.Model, entry.PromptTokens, entry.CompletionTokens, 0, 0)
 
 	_ = s.recorder.Record(ctx, storage.RequestLog{
 		TsUTC:            start.UTC().UnixMilli(),
@@ -205,7 +205,7 @@ func (s *Server) serveCacheHit(
 		CompletionTokens: entry.CompletionTokens,
 		EstimatedCostUSD: 0,
 		BaselineCostUSD:  baselineCost,
-		SavedCostUSD:     baselineCost,
+		SavedCostUSD:     savedCost,
 		SavedTokens:      entry.PromptTokens + entry.CompletionTokens,
 		TTFBMs:           totalMs,
 		TotalMs:          totalMs,
@@ -330,6 +330,12 @@ func (s *Server) upstreamClient(r *http.Request) *http.Client {
 
 func (s *Server) computeSavings(baselineProvider, baselineModel, routedProvider, routedModel string, promptTokens, completionTokens, cachedTokens int64, actualCost float64) (baselineCost, savedCost float64, savedTokens int64) {
 	baselinePricing, ok := s.cfg.LookupPricing(baselineProvider, baselineModel)
+	if !ok && (isFreePoolAlias(baselineModel) || baselineModel == "router/local" || baselineModel == "router/long") {
+		baselinePricing, ok = s.cfg.Telemetry.BaselinePricingPer1M, true
+		if baselinePricing == (config.ModelPricing{}) {
+			baselinePricing = config.ModelPricing{Input: 3, Output: 15, CachedInput: 0.30}
+		}
+	}
 	if ok {
 		baselineCost = telemetry.CalculateCost(baselinePricing, promptTokens, completionTokens, cachedTokens)
 	} else {
