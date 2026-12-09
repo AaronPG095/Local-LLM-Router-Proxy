@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Reserve Before Dispatch
 ticket: local://LLRP:LLRP-Plan-Reserve-Before-Dispatch-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -17,6 +17,7 @@ reviewedBy: Codex
 reviewVerdict: pass
 baseBranch: main
 reviewFingerprint: 7a890ddb4baa2c3cd03662a37232ce4333d750b1d05c160b67c93025f62d4bb5
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/43
 ---
 # Reserve Before Dispatch
 
