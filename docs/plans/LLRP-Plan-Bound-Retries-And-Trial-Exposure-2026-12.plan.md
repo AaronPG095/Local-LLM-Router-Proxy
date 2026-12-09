@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Bound Retries And Trial Exposure
 ticket: local://LLRP:LLRP-Plan-Bound-Retries-And-Trial-Exposure-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -17,6 +17,7 @@ reviewedBy: Codex
 reviewVerdict: pass
 baseBranch: main
 reviewFingerprint: 5fb11217371d60fb43f76b033bb77add34c27976d4a147db87a89db143493e88
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/44
 ---
 # Bound Retries And Trial Exposure
 
