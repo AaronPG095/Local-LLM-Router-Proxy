@@ -35,6 +35,9 @@ func TestBuildDoctorReport(t *testing.T) {
 		p.ExcludeFromFreePool = name == "subq"
 		cfg.FreeCloud.AttestedProviders = append(cfg.FreeCloud.AttestedProviders, p)
 	}
+	cfg.FreeCloud.AttestedProviders = append(cfg.FreeCloud.AttestedProviders, config.AttestedFreeProviderConfig{
+		Name: "expired", APIKeyEnv: keyEnv, NoBillingAttested: true, TrialExpiresAt: "2000-01-01",
+	})
 
 	tracker := NewProviderTracker()
 	now := time.Now()
@@ -63,6 +66,7 @@ func TestBuildDoctorReport(t *testing.T) {
 	}{
 		{"billing", "billing_blocked", true},
 		{"cooling", "cooldown", true},
+		{"expired", "trial_expired", true},
 		{"missing", "missing_key", false},
 		{"ollama", "not_attested", false},
 		{"paid", "not_attested", true},

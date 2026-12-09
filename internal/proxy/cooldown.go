@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"context"
 	"net/http"
 	"sort"
 	"strconv"
@@ -286,18 +287,46 @@ func (t *ProviderTracker) MarkBillingBlocked(provider string, now time.Time) {
 
 // MarkCooldown puts provider into cooldown based on Retry-After (seconds or HTTP-date), defaulting to 60s.
 func (t *ProviderTracker) MarkCooldown(provider string, retryAfterHeader string, now time.Time) {
+	t.markCooldown(context.Background(), provider, retryAfterHeader, now)
+}
+
+func (t *ProviderTracker) markCooldown(ctx context.Context, provider string, retryAfterHeader string, now time.Time) {
 	if t == nil {
 		return
 	}
-	dur := parseRetryAfter(retryAfterHeader, now)
+	until := cooldownUntil(ctx, retryAfterHeader, now)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	st := t.stateLocked(provider)
-	until := now.Add(dur)
 	if until.After(st.cooldownUntil) {
 		st.cooldownUntil = until
 	}
+}
+
+func cooldownUntil(ctx context.Context, header string, now time.Time) time.Time {
+	until := now.Add(parseRetryAfter(header, now))
+	if deadline, ok := ctx.Deadline(); ok && deadline.Before(until) {
+		return deadline
+	}
+	return until
+}
+
+func clampRetryAfter(ctx context.Context, header http.Header, now time.Time) {
+	deadline, ok := ctx.Deadline()
+	value := strings.TrimSpace(header.Get("Retry-After"))
+	if !ok || value == "" {
+		return
+	}
+	remaining := int64(max(0, deadline.Sub(now)) / time.Second)
+	if seconds, err := strconv.ParseInt(value, 10, 64); err == nil {
+		if seconds <= remaining {
+			return
+		}
+	} else if date, err := http.ParseTime(value); err != nil || !date.After(deadline) {
+		return
+	}
+	header.Set("Retry-After", strconv.FormatInt(remaining, 10))
 }
 
 // StatusSnapshot returns live health and quota counters for all configured providers.
@@ -388,7 +417,7 @@ func parseRetryAfter(header string, now time.Time) time.Duration {
 	}
 	var dur time.Duration
 	if secs, err := strconv.Atoi(h); err == nil {
-		dur = time.Duration(secs) * time.Second
+		dur = time.Duration(min(max(0, secs), int(maxCooldown/time.Second))) * time.Second
 	} else if t, err := http.ParseTime(h); err == nil {
 		dur = t.Sub(now)
 	} else {
@@ -436,6 +465,10 @@ func (t *ProviderTracker) RecordModelSuccess(provider, model string, latency tim
 
 // RecordModelFailure increments failure count and sets a model-level cooldown on 429/529 or 24h quarantine on 404/410.
 func (t *ProviderTracker) RecordModelFailure(provider, model string, status int, retryAfterHeader string, now time.Time) {
+	t.recordModelFailure(context.Background(), provider, model, status, retryAfterHeader, now)
+}
+
+func (t *ProviderTracker) recordModelFailure(ctx context.Context, provider, model string, status int, retryAfterHeader string, now time.Time) {
 	if t == nil {
 		return
 	}
@@ -454,7 +487,7 @@ func (t *ProviderTracker) RecordModelFailure(provider, model string, status int,
 		return
 	}
 	if status == http.StatusTooManyRequests || status == 529 {
-		until := now.Add(parseRetryAfter(retryAfterHeader, now))
+		until := cooldownUntil(ctx, retryAfterHeader, now)
 		if until.After(st.cooldownUntil) {
 			st.cooldownUntil = until
 		}

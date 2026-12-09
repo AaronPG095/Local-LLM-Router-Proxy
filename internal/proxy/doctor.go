@@ -80,13 +80,21 @@ func buildDoctorReport(cfg *config.Config, health map[string]ProviderHealth, che
 			attested[provider.Name] = provider
 		}
 	}
+	now := time.Now()
+	providerNames := make(map[string]struct{}, len(cfg.Providers))
 	for name := range cfg.Providers {
+		providerNames[name] = struct{}{}
+	}
+	for name := range attested {
+		providerNames[name] = struct{}{}
+	}
+	for name := range providerNames {
 		p := DoctorProvider{Name: name, CredentialPresent: cfg.ResolveAPIKey(name) != ""}
 		attestation, hasAttestation := attested[name]
 		if hasAttestation {
 			p.CredentialPresent = cfg.ResolveProviderKey(attestation.APIKeyEnv) != ""
 		}
-		p.Reason = freePoolReason(attestation, p.CredentialPresent)
+		p.Reason = freePoolReason(attestation, p.CredentialPresent, now)
 		if h, ok := health[name]; ok {
 			p.Health = &h
 			if p.Reason == "eligible" {

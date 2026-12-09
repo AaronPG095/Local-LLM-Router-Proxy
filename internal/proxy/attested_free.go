@@ -20,34 +20,35 @@ func attestedProviderMatchesTask(p config.AttestedFreeProviderConfig, taskKind s
 
 func (s *Server) runAttestedProviders(ctx context.Context, client *http.Client, task freeTextTask, dispatch *dispatchBudget) (*http.Response, router.RouteTarget) {
 	for _, p := range s.cfg.FreeCloud.AttestedProviders {
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || dispatch.exhausted() {
 			break
 		}
-		if !p.NoBillingAttested || !attestedProviderMatchesTask(p, task.kind) {
+		if !attestedProviderMatchesTask(p, task.kind) {
 			continue
 		}
 		key := s.cfg.ResolveProviderKey(p.APIKeyEnv)
-		if key == "" {
+		if attestedDispatchReason(p, key != "", time.Now()) != "" {
 			continue
 		}
 		baseURL := strings.TrimRight(strings.TrimSpace(p.BaseURL), "/")
 		rankedModels := s.tracker.RankModels(p.Name, p.Models)
 		for _, model := range rankedModels {
-			if ctx.Err() != nil {
+			if ctx.Err() != nil || dispatch.exhausted() {
 				break
 			}
 			attemptStart := time.Now()
 			attemptCtx, stop := context.WithTimeout(ctx, 8*time.Second)
 			resp, tryNext, status, retryAfter := requestAttestedModel(attemptCtx, client, baseURL, key, router.RouteTarget{Provider: p.Name, Model: model}, task, dispatch)
 			stop()
+			now := time.Now().UTC()
 			if status == http.StatusTooManyRequests || status == 529 {
-				s.tracker.MarkCooldown(p.Name, retryAfter, time.Now().UTC())
+				s.tracker.markCooldown(dispatch.ctx, p.Name, retryAfter, now)
 			}
 			if resp != nil {
 				s.tracker.RecordModelSuccess(p.Name, model, time.Since(attemptStart))
 				return resp, router.RouteTarget{Provider: p.Name, Model: model}
 			}
-			s.tracker.RecordModelFailure(p.Name, model, status, retryAfter, time.Now().UTC())
+			s.tracker.recordModelFailure(dispatch.ctx, p.Name, model, status, retryAfter, now)
 			if !tryNext {
 				break
 			}

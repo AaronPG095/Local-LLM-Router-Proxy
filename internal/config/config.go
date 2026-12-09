@@ -32,11 +32,14 @@ type CompressionConfig struct {
 }
 
 type ServerConfig struct {
-	Host               string `yaml:"host"`
-	Port               int    `yaml:"port"`
-	ConnectTimeoutMs   int    `yaml:"connect_timeout_ms"`
-	FirstByteTimeoutMs int    `yaml:"first_byte_timeout_ms"`
+	Host                string `yaml:"host"`
+	Port                int    `yaml:"port"`
+	ConnectTimeoutMs    int    `yaml:"connect_timeout_ms"`
+	FirstByteTimeoutMs  int    `yaml:"first_byte_timeout_ms"`
+	MaxFallbackAttempts int    `yaml:"max_fallback_attempts"`
 }
+
+const DefaultMaxFallbackAttempts = 4
 
 type ProviderConfig struct {
 	Type         string                  `yaml:"type"`
@@ -154,6 +157,9 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Server.FirstByteTimeoutMs <= 0 {
 		c.Server.FirstByteTimeoutMs = 30000
+	}
+	if c.Server.MaxFallbackAttempts <= 0 {
+		c.Server.MaxFallbackAttempts = DefaultMaxFallbackAttempts
 	}
 	if c.Telemetry.SQLitePath == "" {
 		c.Telemetry.SQLitePath = "./data/router.db"

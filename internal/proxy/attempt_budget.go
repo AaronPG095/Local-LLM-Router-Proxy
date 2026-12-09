@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/budget"
+	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/telemetry"
 )
@@ -21,14 +22,16 @@ import (
 const defaultAttemptOutputTokens = 1024
 
 type dispatchBudget struct {
-	server    *Server
-	ctx       context.Context
-	header    http.Header
-	project   string
-	session   string
-	never     bool
-	downgrade func(string) (router.RouteTarget, bool)
-	pending   *attemptReservation
+	server      *Server
+	ctx         context.Context
+	header      http.Header
+	project     string
+	session     string
+	never       bool
+	downgrade   func(string) (router.RouteTarget, bool)
+	pending     *attemptReservation
+	dispatched  int
+	maxAttempts int
 }
 
 type attemptReservation struct {
@@ -59,8 +62,13 @@ func writeDispatchError(w http.ResponseWriter, err error) {
 
 func (s *Server) newDispatchBudget(r *http.Request, header http.Header, route router.Decision) *dispatchBudget {
 	project, session := extractScopes(r)
+	limit := s.cfg.Server.MaxFallbackAttempts
+	if limit <= 0 {
+		limit = config.DefaultMaxFallbackAttempts
+	}
 	return &dispatchBudget{
 		server: s, ctx: r.Context(), header: header, project: project, session: session, never: route.NeverDowngrade,
+		maxAttempts: limit,
 		downgrade: func(spec string) (router.RouteTarget, bool) {
 			target, valid := router.ParseTarget(spec)
 			if !valid {
@@ -76,7 +84,26 @@ func (s *Server) newDispatchBudget(r *http.Request, header http.Header, route ro
 	}
 }
 
+func (d *dispatchBudget) exhausted() bool {
+	return d.dispatched >= d.maxAttempts
+}
+
 func (d *dispatchBudget) reserve(req *http.Request, target router.RouteTarget, downgradeSpec string, free bool) (budget.Decision, string, error) {
+	if d.exhausted() {
+		return budget.Decision{}, "attempt_limit", nil
+	}
+	if err := req.Context().Err(); err != nil {
+		return budget.Decision{}, "request_canceled", err
+	}
+	for _, provider := range d.server.cfg.FreeCloud.AttestedProviders {
+		if provider.Name == target.Provider {
+			credentialPresent := d.server.cfg.ResolveProviderKey(provider.APIKeyEnv) != ""
+			if reason := attestedDispatchReason(provider, credentialPresent, time.Now()); reason != "" {
+				return budget.Decision{}, reason, nil
+			}
+			break
+		}
+	}
 	pCfg := d.server.cfg.Providers[target.Provider]
 	input, output, err := boundAttemptTokens(req, pCfg.Type == "openai")
 	if err != nil {
@@ -105,6 +132,7 @@ func (d *dispatchBudget) reserve(req *http.Request, target router.RouteTarget, d
 	if decision.SoftWarn && d.header != nil && d.header.Get("X-Router-Budget-Warning") == "" {
 		d.header.Set("X-Router-Budget-Warning", decision.WarningMsg)
 	}
+	d.dispatched++
 	return decision, "", nil
 }
 

@@ -69,7 +69,7 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 		engine:        eng,
 		cache:         cacheEng,
 		tracker:       NewProviderTracker(),
-		client:        &http.Client{Transport: transport},
+		client:        &http.Client{Transport: transport, CheckRedirect: refuseRedirect},
 		privateClient: newLoopbackClient(transport.Clone(), dialer),
 		freeCloudURL:  "https://openrouter.ai/api/v1",
 		geminiFree:    newGeminiFreeAdapter(cfg),

@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"strings"
+	"time"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
@@ -31,8 +32,9 @@ func (s *Server) expandFreePoolCandidates(requestedModel string, private bool, e
 
 	var cloud []router.RouteTarget
 	if !private {
+		now := time.Now()
 		for _, p := range s.cfg.FreeCloud.AttestedProviders {
-			if freePoolReason(p, s.cfg.ResolveProviderKey(p.APIKeyEnv) != "") != "eligible" {
+			if freePoolReason(p, s.cfg.ResolveProviderKey(p.APIKeyEnv) != "", now) != "eligible" {
 				continue
 			}
 			ranked := s.tracker.RankModels(p.Name, p.Models)
@@ -69,16 +71,27 @@ func (s *Server) expandFreePoolCandidates(requestedModel string, private bool, e
 	return out, true
 }
 
-func freePoolReason(p config.AttestedFreeProviderConfig, credentialPresent bool) string {
-	switch {
-	case p.ExcludeFromFreePool:
+func freePoolReason(p config.AttestedFreeProviderConfig, credentialPresent bool, now time.Time) string {
+	reason := attestedDispatchReason(p, credentialPresent, now)
+	if p.ExcludeFromFreePool && reason != "trial_expired" {
 		return "excluded_from_free_pool"
+	}
+	if reason != "" {
+		return reason
+	}
+	return "eligible"
+}
+
+func attestedDispatchReason(p config.AttestedFreeProviderConfig, credentialPresent bool, now time.Time) string {
+	switch {
+	case p.IsTrialExpired(now):
+		return "trial_expired"
 	case !p.NoBillingAttested:
 		return "not_attested"
 	case !credentialPresent:
 		return "missing_key"
 	default:
-		return "eligible"
+		return ""
 	}
 }
 
