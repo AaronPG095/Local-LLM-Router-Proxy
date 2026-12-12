@@ -586,6 +586,7 @@ func TestL1CacheHitNonStreamAndSSEReplay(t *testing.T) {
 
 	// 2. Streaming SSE miss then L1 SSE replay
 	s1, _ := http.Post(proxyTS.URL+"/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse", "application/json", strings.NewReader(payload))
+	sb1, _ := io.ReadAll(s1.Body)
 	s1.Body.Close()
 	s2, _ := http.Post(proxyTS.URL+"/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse", "application/json", strings.NewReader(payload))
 	sb2, _ := io.ReadAll(s2.Body)
@@ -593,6 +594,9 @@ func TestL1CacheHitNonStreamAndSSEReplay(t *testing.T) {
 
 	if s2.Header.Get("X-Router-Cache") != "l1_hit" || !strings.Contains(string(sb2), "cached-sse") {
 		t.Fatalf("expected l1_hit SSE replay, got header=%q body=%s", s2.Header.Get("X-Router-Cache"), string(sb2))
+	}
+	if !bytes.Equal(sb1, sb2) {
+		t.Fatalf("live and replayed SSE framing differ:\nlive: %q\nreplay: %q", sb1, sb2)
 	}
 	if upstreamCalls != 2 {
 		t.Fatalf("expected 2 upstream calls (1 non-stream + 1 SSE), got %d", upstreamCalls)

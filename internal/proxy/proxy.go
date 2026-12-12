@@ -223,6 +223,14 @@ func (s *Server) buildCacheLookupReq(
 	ns := fmt.Sprintf("%s:%s:%s", projectID, routeDec.RuleName, routeDec.Primary.Model)
 	headers := r.Header
 	semantic := routeDec.SemanticCacheAllowed
+	task := strings.TrimSpace(r.Header.Get("X-Router-Task"))
+	taskSchema := strings.TrimSpace(r.Header.Get("X-Router-Task-Schema"))
+	if taskSchema == "" {
+		taskSchema = "v1"
+	}
+	if task == "" {
+		task = "default"
+	}
 	exactDomain := ""
 	if s.loopbackOnly(r) {
 		headers = headers.Clone()
@@ -241,6 +249,7 @@ func (s *Server) buildCacheLookupReq(
 		APIFormat:          apiFormat,
 		TargetModel:        routeDec.Primary.Model,
 		RouteNamespace:     ns,
+		TaskSchema:         task + ":" + taskSchema,
 		ExactKeyDomain:     exactDomain,
 		IsStream:           isStream,
 		HasTools:           hasTools,

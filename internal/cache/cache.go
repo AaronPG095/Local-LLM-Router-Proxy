@@ -10,11 +10,16 @@ import (
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 )
 
+// CacheSchemaVersion invalidates entries whenever cache compatibility rules change.
+const CacheSchemaVersion = "v2"
+
 // LookupRequest describes an incoming request eligible for L1/L2 cache lookup.
 type LookupRequest struct {
+	CacheSchemaVersion string
 	APIFormat          string
 	TargetModel        string
 	RouteNamespace     string
+	TaskSchema         string
 	ExactKeyDomain     string
 	IsStream           bool
 	HasTools           bool
@@ -25,11 +30,22 @@ type LookupRequest struct {
 }
 
 func (r LookupRequest) exactKey() string {
-	key := CanonicalKey(r.APIFormat, r.TargetModel, r.IsStream, r.Body)
+	key := CanonicalCompatibilityKey(r.schemaVersion(), r.RouteNamespace, r.APIFormat, r.TargetModel, r.IsStream, r.TaskSchema, r.Body)
 	if r.ExactKeyDomain != "" {
 		return r.ExactKeyDomain + ":" + key
 	}
 	return key
+}
+
+func (r LookupRequest) compatibilityNamespace() string {
+	return CanonicalCompatibilityKey(r.schemaVersion(), r.RouteNamespace, r.APIFormat, r.TargetModel, r.IsStream, r.TaskSchema, nil)
+}
+
+func (r LookupRequest) schemaVersion() string {
+	if strings.TrimSpace(r.CacheSchemaVersion) != "" {
+		return r.CacheSchemaVersion
+	}
+	return CacheSchemaVersion
 }
 
 // LookupResult represents the outcome of a cache lookup.
@@ -112,7 +128,7 @@ func (e *Engine) Lookup(ctx context.Context, req LookupRequest) (LookupResult, e
 			return LookupResult{Status: "miss"}, nil
 		}
 
-		cands, err := e.store.ListSemanticCandidates(ctx, req.RouteNamespace, nowMs, e.cfg.L2Semantic.MaxCandidates)
+		cands, err := e.store.ListSemanticCandidates(ctx, req.compatibilityNamespace(), nowMs, e.cfg.L2Semantic.MaxCandidates)
 		if err != nil {
 			return LookupResult{Status: "miss", QueryVec: qVec}, err
 		}
@@ -188,7 +204,7 @@ func (e *Engine) Store(ctx context.Context, sr StoreRequest) error {
 	key := sr.Lookup.exactKey()
 	return e.store.PutCacheEntry(ctx, storage.CacheEntry{
 		CacheKey:            key,
-		RouteNamespace:      sr.Lookup.RouteNamespace,
+		RouteNamespace:      sr.Lookup.compatibilityNamespace(),
 		APIFormat:           sr.Lookup.APIFormat,
 		Model:               sr.Lookup.TargetModel,
 		IsStream:            sr.Lookup.IsStream,
