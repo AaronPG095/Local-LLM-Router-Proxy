@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Replay Gate Workloads
 ticket: local://LLRP:LLRP-Plan-Replay-Gate-Workloads-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -17,6 +17,7 @@ reviewedBy: Codex
 reviewVerdict: pass
 baseBranch: main
 reviewFingerprint: bec9f6210c65d601dc6050c0890f1710a8d565f0fd9db3da10a889d19cc51ef7
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/48
 ---
 # Replay Gate Workloads
 
