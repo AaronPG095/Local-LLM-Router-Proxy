@@ -11,6 +11,20 @@ This document records verified MCP and native proxy protocol support for `Local-
 | **Claude Code** | Native Proxy | `/v1/messages` | Anthropic Messages API with SSE framing, `cache_control: {"type": "ephemeral"}` prefix booster, and rune-safe old-tool-output trimming | Respects `X-Router-Privacy: local`, `never_downgrade`, and pre-first-byte `429`/`529` fallback chains |
 | **Gemini CLI / Google GenAI SDK** | Native Proxy | `/v1beta/models/{model}:generateContent` & `:streamGenerateContent?alt=sse` | Zero-buffering SSE, `usageMetadata` extraction, `thinkingConfig` detection, and ADR-007 guarded free-tier classification | Free-tier Gemini routing requires explicit opt-in and uncached OAuth billing verification |
 
+## Codex Astra escalation
+
+For a demanding review, call `codex_exec` with `model` set to `gpt-6.3-astra` and `reasoning_effort` set to `medium`.
+
+```json
+{
+  "prompt": "Review the current changes for correctness regressions.",
+  "model": "gpt-6.3-astra",
+  "reasoning_effort": "medium"
+}
+```
+
+Each omitted field inherits its setting from `~/.codex/config.toml`.
+
 ## Privacy & Attribution Guarantees
 
 - **Fail-closed local privacy:** `X-Router-Privacy: local` (or MCP `privacy="local"`) blocks all non-loopback dispatch, including after budget downgrades and fallback selection.

@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+	"unicode"
 )
 
 const (
@@ -17,11 +18,22 @@ const (
 	maxCodexOutputBytes        = 64 * 1024
 )
 
+type CodexExecArgs struct {
+	Prompt          string `json:"prompt"`
+	Workdir         string `json:"workdir"`
+	Sandbox         string `json:"sandbox"`
+	TimeoutSeconds  *int   `json:"timeout_seconds"`
+	Model           string `json:"model,omitempty"`
+	ReasoningEffort string `json:"reasoning_effort,omitempty"`
+}
+
 type codexExecRequest struct {
-	Prompt  string
-	Workdir string
-	Sandbox string
-	Timeout time.Duration
+	Prompt          string
+	Workdir         string
+	Sandbox         string
+	Timeout         time.Duration
+	Model           string
+	ReasoningEffort string
 }
 
 type codexExecResult struct {
@@ -44,12 +56,7 @@ func sanitizedCodexEnv(environ []string) []string {
 }
 
 func (s *Server) callCodexExec(ctx context.Context, rawArgs json.RawMessage) map[string]any {
-	var args struct {
-		Prompt         string `json:"prompt"`
-		Workdir        string `json:"workdir"`
-		Sandbox        string `json:"sandbox"`
-		TimeoutSeconds *int   `json:"timeout_seconds"`
-	}
+	var args CodexExecArgs
 	if err := json.Unmarshal(rawArgs, &args); err != nil {
 		return mcpError("invalid arguments for codex_exec: " + err.Error())
 	}
@@ -57,6 +64,14 @@ func (s *Server) callCodexExec(ctx context.Context, rawArgs json.RawMessage) map
 	prompt := strings.TrimSpace(args.Prompt)
 	if prompt == "" {
 		return mcpError("codex_exec requires a non-empty 'prompt'")
+	}
+	if strings.HasPrefix(args.Model, "-") || strings.ContainsFunc(args.Model, unicode.IsSpace) {
+		return mcpError("invalid model: must not start with '-' or contain whitespace")
+	}
+	switch args.ReasoningEffort {
+	case "", "low", "medium", "high":
+	default:
+		return mcpError("invalid reasoning_effort: must be 'low', 'medium', or 'high'")
 	}
 
 	sandbox := strings.TrimSpace(args.Sandbox)
@@ -89,10 +104,12 @@ func (s *Server) callCodexExec(ctx context.Context, rawArgs json.RawMessage) map
 	}
 
 	req := codexExecRequest{
-		Prompt:  prompt,
-		Workdir: workdir,
-		Sandbox: sandbox,
-		Timeout: time.Duration(timeoutSec) * time.Second,
+		Prompt:          prompt,
+		Workdir:         workdir,
+		Sandbox:         sandbox,
+		Timeout:         time.Duration(timeoutSec) * time.Second,
+		Model:           args.Model,
+		ReasoningEffort: args.ReasoningEffort,
 	}
 
 	runner := s.runCodexFn
@@ -109,6 +126,17 @@ func (s *Server) callCodexExec(ctx context.Context, rawArgs json.RawMessage) map
 	}
 
 	return mcpText(fmt.Sprintf("[tool=codex_exec, sandbox=%s, duration_ms=%d]\n%s", req.Sandbox, res.Duration.Milliseconds(), res.Output))
+}
+
+func (req codexExecRequest) cliArgs() []string {
+	args := []string{"exec", "--skip-git-repo-check", "-s", req.Sandbox}
+	if req.Model != "" {
+		args = append(args, "-m", req.Model)
+	}
+	if req.ReasoningEffort != "" {
+		args = append(args, "-c", "model_reasoning_effort="+req.ReasoningEffort)
+	}
+	return append(args, req.Prompt)
 }
 
 func defaultRunCodex(ctx context.Context, req codexExecRequest) (codexExecResult, error) {
@@ -130,7 +158,7 @@ func defaultRunCodex(ctx context.Context, req codexExecRequest) (codexExecResult
 	}
 
 	start := time.Now()
-	cmd := exec.CommandContext(ctx, codexPath, "exec", "--skip-git-repo-check", "-s", req.Sandbox, req.Prompt)
+	cmd := exec.CommandContext(ctx, codexPath, req.cliArgs()...)
 	cmd.Stdin = nil
 	cmd.Env = env
 	if req.Workdir != "" {

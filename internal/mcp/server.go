@@ -249,6 +249,15 @@ func toolDefinitions() []map[string]any {
 						"type":        "integer",
 						"description": "Execution timeout in seconds (default 120, clamped to [10, 300]).",
 					},
+					"model": map[string]any{
+						"type":        "string",
+						"description": "Optional Codex model override. Omit to use ~/.codex/config.toml.",
+					},
+					"reasoning_effort": map[string]any{
+						"type":        "string",
+						"enum":        []string{"low", "medium", "high"},
+						"description": "Optional reasoning effort override. Omit to use ~/.codex/config.toml.",
+					},
 				},
 				"required": []string{"prompt"},
 			},
