@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Codex Astra Escalation
 ticket: local://LLRP:LLRP-Plan-Codex-Astra-Escalation-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,15 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Codex-Astra-Escalation-2026-12
 agent: Gemini
+branch: feat/codex-astra-escalation
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-12
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: /root/reviewer
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 204cbd5c9185c30c016981fee4793020d06f3b306c775afe25618c83e0ebe271
 ---
 # Codex Astra Escalation
 
@@ -27,14 +36,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `codex_exec` accepts optional `model` and `reasoning_effort` (`low|medium|high`) and passes `-m <model>` and `-c model_reasoning_effort=<effort>` as separate args when supplied, inheriting `~/.codex/config.toml` when omitted.
-- [ ] AC2: Unit tests in `internal/mcp/codex_test.go` and `server_test.go` verify omitted fields, both overrides, and invalid `reasoning_effort` rejection.
-- [ ] AC3: `ROADMAP.md` and `docs/CLIENT_MATRIX.md` document `gpt-6.3-astra` escalation, and `go test -v ./...` + `go build -o bin/llm-router-mcp.exe ./cmd/router-mcp` pass.
+- [x] AC1: `codex_exec` accepts optional `model` and `reasoning_effort` (`low|medium|high`) and passes `-m <model>` and `-c model_reasoning_effort=<effort>` as separate args when supplied, inheriting `~/.codex/config.toml` when omitted. verified(test): go test -v ./internal/mcp -run CodexExec passed, covering schema, omitted and independent overrides, exact argv, and rejected input.
+- [x] AC2: Unit tests in `internal/mcp/codex_test.go` and `server_test.go` verify omitted fields, both overrides, and invalid `reasoning_effort` rejection. verified(test): go test -v ./internal/mcp -run CodexExec passed, covering schema, omitted and independent overrides, exact argv, and rejected input.
+- [x] AC3: `ROADMAP.md` and `docs/CLIENT_MATRIX.md` document `gpt-6.3-astra` escalation, and `go test -v ./...` + `go build -o bin/llm-router-mcp.exe ./cmd/router-mcp` pass. verified(cmd): M15.4 and the client example are documented. go test -v ./... and go build -o bin/llm-router-mcp.exe ./cmd/router-mcp passed.
 
 ## Steps
 
-- [ ] Add `model` and `reasoning_effort` to `codex_exec` (`internal/mcp/codex.go`, `internal/mcp/server.go`) and unit tests (`codex_test.go`, `server_test.go`). (AC1, AC2)
-- [ ] Update `ROADMAP.md` and `docs/CLIENT_MATRIX.md`, run `go test -v ./...`, and rebuild `bin/llm-router-mcp.exe`. (AC3)
+- [x] Add `model` and `reasoning_effort` to `codex_exec` (`internal/mcp/codex.go`, `internal/mcp/server.go`) and unit tests (`codex_test.go`, `server_test.go`). (AC1, AC2) verified(test): go test -v ./internal/mcp -run CodexExec passed, covering schema, omitted and independent overrides, exact argv, and rejected input.
+- [x] Update `ROADMAP.md` and `docs/CLIENT_MATRIX.md`, run `go test -v ./...`, and rebuild `bin/llm-router-mcp.exe`. (AC3) verified(cmd): M15.4 and the client example are documented. go test -v ./... and go build -o bin/llm-router-mcp.exe ./cmd/router-mcp passed.
 
 ## Risks
 
@@ -51,3 +60,6 @@ User approval: "Use all recommendations. Do we really need Astra at high reasoni
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-12 09:27 UTC, Codex (handoff): Done: Implemented model and reasoning overrides and verified all five checklist items with the Go tests and Windows builds.; Next: Run the live Astra smoke test and Sol/Astra benchmark from a signed-in Codex CLI.; Open: The current Codex CLI reports Not logged in.; Tree: 7 dirty file(s)
+- 2026-12-12 09:27 UTC, Codex (review: pass): Independent review confirmed all three acceptance criteria and both steps, including optional schema, exact argv, and rejected input. Live verification requires a signed-in Codex CLI. [reviewer: /root/reviewer]
+- 2026-12-12 09:28 UTC, Codex (review: pass): Independent review confirmed all acceptance criteria, including optional schema, exact argv, rejected input, and the final client example. Live verification requires a signed-in Codex CLI. [reviewer: /root/reviewer]

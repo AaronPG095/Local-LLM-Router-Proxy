@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -36,6 +37,12 @@ func TestToolDefinitionsIncludeCodexExec(t *testing.T) {
 	enumVals, _ := sb["enum"].([]string)
 	if len(enumVals) != 2 || enumVals[0] != "read-only" || enumVals[1] != "workspace-write" {
 		t.Fatalf("unexpected sandbox enum: %v", enumVals)
+	}
+	model, _ := props["model"].(map[string]any)
+	effort, _ := props["reasoning_effort"].(map[string]any)
+	effortValues, _ := effort["enum"].([]string)
+	if model["type"] != "string" || effort["type"] != "string" || !slices.Equal(effortValues, []string{"low", "medium", "high"}) {
+		t.Fatalf("unexpected override schemas: model=%v, reasoning_effort=%v", model, effort)
 	}
 }
 
@@ -77,6 +84,10 @@ func TestCodexExecValidation(t *testing.T) {
 	}{
 		{"empty prompt", `{"prompt":"   "}`},
 		{"disallowed sandbox", `{"prompt":"hi","sandbox":"danger-full-access"}`},
+		{"invalid reasoning effort", `{"prompt":"hi","reasoning_effort":"extra-high"}`},
+		{"model starts with dash", `{"prompt":"hi","model":"-astra"}`},
+		{"model starts with whitespace", `{"prompt":"hi","model":"\tastra"}`},
+		{"model contains whitespace", `{"prompt":"hi","model":"gpt 6"}`},
 		{"nonexistent workdir", `{"prompt":"hi","workdir":"Z:\\definitely\\missing\\dir"}`},
 		{"file not dir", `{"prompt":"hi","workdir":` + mustJSON(t, tmpFile) + `}`},
 	}
@@ -89,6 +100,27 @@ func TestCodexExecValidation(t *testing.T) {
 			}
 			if called {
 				t.Fatal("runCodexFn should not be called on validation error")
+			}
+		})
+	}
+}
+
+func TestCodexExecCLIArgs(t *testing.T) {
+	for _, tc := range []struct {
+		name, model, effort string
+		flags               []string
+	}{
+		{name: "omitted"},
+		{name: "model only", model: "gpt-6.3-astra", flags: []string{"-m", "gpt-6.3-astra"}},
+		{name: "effort only", effort: "low", flags: []string{"-c", "model_reasoning_effort=low"}},
+		{name: "both", model: "gpt-6.3-astra", effort: "medium", flags: []string{"-m", "gpt-6.3-astra", "-c", "model_reasoning_effort=medium"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := codexExecRequest{Prompt: "Review this", Sandbox: "read-only", Model: tc.model, ReasoningEffort: tc.effort}
+			want := append([]string{"exec", "--skip-git-repo-check", "-s", "read-only"}, tc.flags...)
+			want = append(want, "Review this")
+			if got := req.cliArgs(); !slices.Equal(got, want) {
+				t.Fatalf("CLI args = %q, want %q", got, want)
 			}
 		})
 	}
