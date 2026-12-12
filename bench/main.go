@@ -30,16 +30,16 @@ type workloadItem struct {
 }
 
 type benchReport struct {
-	TotalRequests        int     `json:"total_requests"`
-	DirectFrontierTokens int64   `json:"direct_frontier_tokens"`
-	ProxiedFrontierTokens int64  `json:"proxied_frontier_tokens"`
+	TotalRequests          int     `json:"total_requests"`
+	DirectFrontierTokens   int64   `json:"direct_frontier_tokens"`
+	ProxiedFrontierTokens  int64   `json:"proxied_frontier_tokens"`
 	FrontierTokensSavedPct float64 `json:"frontier_tokens_saved_pct"`
-	DirectCostUSD        float64 `json:"direct_cost_usd"`
-	ProxiedCostUSD       float64 `json:"proxied_cost_usd"`
-	CostSavedPct         float64 `json:"cost_saved_pct"`
-	CacheHitRatePct      float64 `json:"cache_hit_rate_pct"`
-	P50OverheadMs        int64   `json:"p50_overhead_ms"`
-	P95OverheadMs        int64   `json:"p95_overhead_ms"`
+	DirectCostUSD          float64 `json:"direct_cost_usd"`
+	ProxiedCostUSD         float64 `json:"proxied_cost_usd"`
+	CostSavedPct           float64 `json:"cost_saved_pct"`
+	CacheHitRatePct        float64 `json:"cache_hit_rate_pct"`
+	P50OverheadMs          int64   `json:"p50_overhead_ms"`
+	P95OverheadMs          int64   `json:"p95_overhead_ms"`
 }
 
 func boolPtr(b bool) *bool { return &b }
@@ -49,8 +49,13 @@ func main() {
 	liveURL := flag.String("url", "http://127.0.0.1:8787", "base URL for -live benchmark")
 	probe := flag.Bool("probe-providers", false, "probe each configured free provider individually")
 	discover := flag.Bool("discover", false, "discover live chat models and run 3-prompt quality canary")
+	replayGate := flag.Bool("replay-gate", false, "run deterministic versioned synthetic replay ratchet gate")
 	cfgPath := flag.String("config", "router.config.yaml", "config file path for -probe-providers/-discover")
 	flag.Parse()
+	if *replayGate {
+		runReplayGateCLI()
+		return
+	}
 	if *discover {
 		runDiscover(*cfgPath)
 		return
