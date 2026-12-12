@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Codex Astra Escalation
 ticket: local://LLRP:LLRP-Plan-Codex-Astra-Escalation-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: /root/reviewer
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 204cbd5c9185c30c016981fee4793020d06f3b306c775afe25618c83e0ebe271
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/45
 ---
 # Codex Astra Escalation
 
