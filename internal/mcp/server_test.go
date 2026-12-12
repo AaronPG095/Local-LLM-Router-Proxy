@@ -97,17 +97,50 @@ func TestMCPServerInitializeListAndToolCalls(t *testing.T) {
 }
 
 func TestSelectOffloadModel(t *testing.T) {
-	if got := selectOffloadModel("draft_tests", "non_sensitive"); got != "router/free" {
-		t.Fatalf("expected router/free for non_sensitive draft_tests, got %q", got)
+	tests := []struct {
+		name, task, privacy string
+		chars               int
+		long                bool
+		want                string
+	}{
+		{"normal free", "draft_tests", "non_sensitive", 10, false, "router/free"},
+		{"normal fast", "classify", "non_sensitive", 10, false, "router/free-fast"},
+		{"long threshold", "summarize", "non_sensitive", offloadLongContextThreshold + 1, false, "router/long"},
+		{"explicit long", "classify", "non_sensitive", 10, true, "router/long"},
+		{"local overrides long", "summarize", "local", offloadLongContextThreshold + 1, true, "router/local"},
+		{"default local", "draft_tests", "", 10, false, "router/local"},
 	}
-	if got := selectOffloadModel("classify", "non_sensitive"); got != "router/free-fast" {
-		t.Fatalf("expected router/free-fast for non_sensitive classify, got %q", got)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := selectOffloadModel(tt.task, tt.privacy, tt.chars, tt.long); got != tt.want {
+				t.Fatalf("selectOffloadModel() = %q, want %q", got, tt.want)
+			}
+		})
 	}
-	if got := selectOffloadModel("draft_tests", "local"); got != "router/local" {
-		t.Fatalf("expected router/local for local privacy, got %q", got)
-	}
-	if got := selectOffloadModel("draft_tests", ""); got != "router/local" {
-		t.Fatalf("expected router/local for default privacy, got %q", got)
+}
+
+func TestOffloadLongContextModel(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/healthz" {
+			return
+		}
+		var payload struct {
+			Model string `json:"model"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			t.Fatal(err)
+		}
+		if payload.Model != "router/long" {
+			t.Errorf("model = %q, want router/long", payload.Model)
+		}
+		w.Header().Set("X-Router-Model", "router/long")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}]}`))
+	}))
+	defer mock.Close()
+	result := NewServer(mock.URL).callOffloadLLM(context.Background(), json.RawMessage(`{"task":"summarize","prompt":"long","privacy":"non_sensitive","long_context":true}`))
+	encoded, _ := json.Marshal(result)
+	if strings.Contains(string(encoded), `"isError":true`) {
+		t.Fatalf("long context call failed: %s", encoded)
 	}
 }
 

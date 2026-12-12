@@ -156,7 +156,7 @@ func toolDefinitions() []map[string]any {
 	return []map[string]any{
 		{
 			"name":        "offload_llm",
-			"description": "Offload supported tasks to the local LLM Router Proxy. Use non_sensitive for text approved for verified free cloud routing, or local for work that must stay on this machine.",
+			"description": "Offload supported tasks to the local LLM Router Proxy. Use non_sensitive for text approved for verified free cloud routing; ultra-long context requests may use router/long. Use local for work that must stay on this machine.",
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
@@ -168,6 +168,10 @@ func toolDefinitions() []map[string]any {
 					"prompt": map[string]any{
 						"type":        "string",
 						"description": "User prompt or text payload to process.",
+					},
+					"long_context": map[string]any{
+						"type":        "boolean",
+						"description": "Explicitly request the router/long model for an ultra-long context task. Requires privacy=non_sensitive.",
 					},
 					"system": map[string]any{
 						"type":        "string",
@@ -285,6 +289,7 @@ func (s *Server) callOffloadLLM(ctx context.Context, rawArgs json.RawMessage) ma
 	var args struct {
 		Task           string   `json:"task"`
 		Prompt         string   `json:"prompt"`
+		LongContext    bool     `json:"long_context"`
 		System         string   `json:"system"`
 		Deterministic  *bool    `json:"deterministic"`
 		SemanticCache  bool     `json:"semantic_cache"`
@@ -304,7 +309,7 @@ func (s *Server) callOffloadLLM(ctx context.Context, rawArgs json.RawMessage) ma
 	msgs = append(msgs, map[string]string{"role": "user", "content": args.Prompt})
 
 	payload := map[string]any{
-		"model":    selectOffloadModel(args.Task, args.Privacy),
+		"model":    selectOffloadModel(args.Task, args.Privacy, len(args.Prompt), args.LongContext),
 		"messages": msgs,
 		"stream":   false,
 	}
@@ -443,9 +448,14 @@ func mcpError(msg string) map[string]any {
 	}
 }
 
-func selectOffloadModel(task, privacy string) string {
+const offloadLongContextThreshold = 128 * 1024
+
+func selectOffloadModel(task, privacy string, promptChars int, longContext bool) string {
 	if !strings.EqualFold(strings.TrimSpace(privacy), "non_sensitive") {
 		return "router/local"
+	}
+	if longContext || promptChars > offloadLongContextThreshold {
+		return "router/long"
 	}
 	switch task {
 	case "draft_tests", "boilerplate", "explain", "pr_summary", "summarize":

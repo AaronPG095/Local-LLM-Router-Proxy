@@ -116,7 +116,7 @@ func (s *Server) resolveAttestedKey(provider string) string {
 
 func (s *Server) isAttestedProvider(name string) bool {
 	for _, p := range s.cfg.FreeCloud.AttestedProviders {
-		if p.Name == name && p.NoBillingAttested && s.cfg.ResolveProviderKey(p.APIKeyEnv) != "" {
+		if p.Name == name && p.NoBillingAttested && !p.IsTrialExpired(time.Now()) && s.cfg.ResolveProviderKey(p.APIKeyEnv) != "" {
 			return true
 		}
 	}

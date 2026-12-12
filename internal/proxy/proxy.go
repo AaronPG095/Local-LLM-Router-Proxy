@@ -273,6 +273,50 @@ func (s *Server) storeCacheResponse(
 	})
 }
 
+type dispatchPlanOptions struct {
+	RequestedModel  string
+	TaskKind        string
+	EstimatedTokens int
+	AllowFreeCloud  bool
+}
+
+type dispatchPlan struct {
+	Candidates       []router.RouteTarget
+	Client           *http.Client
+	ExpandedFreePool bool
+}
+
+// resolveDispatchPlan applies candidate eligibility and transport privacy policy
+// once for every HTTP protocol adapter. Adapters retain request/response framing.
+func (s *Server) resolveDispatchPlan(r *http.Request, dec router.Decision, budgetDec budget.Decision, opts dispatchPlanOptions) dispatchPlan {
+	candidates := s.buildCandidates(r, dec, budgetDec)
+	private := localPrivacy(r)
+	expandedFreePool := false
+	if !dec.NeverDowngrade {
+		if pool, ok := s.expandFreePoolCandidates(opts.RequestedModel, private, opts.EstimatedTokens, opts.TaskKind); ok {
+			candidates, expandedFreePool = pool, true
+		}
+	}
+	client := s.upstreamClient(r)
+	if (expandedFreePool || (dec.RuleName != "" && s.isAttestedProvider(dec.Primary.Provider))) && !private {
+		client = s.client
+	}
+	if opts.AllowFreeCloud {
+		if !s.blocksCloudPrimary(dec) {
+			candidates = s.localChatCandidates(candidates)
+		}
+	} else if opts.RequestedModel == "router/local" && s.cfg.FreeCloud.VerifiedOnly && !dec.NeverDowngrade {
+		if target, ok := router.ParseTarget(s.cfg.Routing.DefaultTarget); ok && router.IsLocalProvider(s.cfg.Providers[target.Provider]) {
+			for i, candidate := range candidates {
+				if candidate.Model == opts.RequestedModel {
+					candidates[i] = target
+				}
+			}
+		}
+	}
+	return dispatchPlan{Candidates: candidates, Client: client, ExpandedFreePool: expandedFreePool}
+}
+
 func (s *Server) buildCandidates(r *http.Request, dec router.Decision, budgetDec budget.Decision) []router.RouteTarget {
 	if s.blocksCloudPrimary(dec) {
 		return nil
