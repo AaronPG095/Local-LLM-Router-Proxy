@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Shared Dispatch Policy
 ticket: local://LLRP:LLRP-Plan-Shared-Dispatch-Policy-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -17,6 +17,7 @@ reviewedBy: Codex
 reviewVerdict: pass
 baseBranch: main
 reviewFingerprint: 69652fc46c014e93e6db0a91d4c72df5e07a3b160187f9d1c36b0a92b31dde59
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/46
 ---
 # Shared Dispatch Policy
 
