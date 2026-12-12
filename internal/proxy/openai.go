@@ -153,31 +153,11 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 
 	dispatch := s.newDispatchBudget(r, w.Header(), routeDec)
 	defer dispatch.settle(0, 0, false)
-	candidates := s.buildCandidates(r, routeDec, budgetDec)
-	expandedFreePool := false
-	if !routeDec.NeverDowngrade {
-		if poolCandidates, ok := s.expandFreePoolCandidates(requestedModel, private, len(reqBody)/4, task.kind); ok {
-			candidates = poolCandidates
-			expandedFreePool = true
-		}
-	}
-	client := s.upstreamClient(r)
-	if (expandedFreePool || (routeDec.RuleName != "" && s.isAttestedProvider(routeDec.Primary.Provider))) && !private {
-		client = s.client
-	}
-	if allowFreeCloud {
-		if !s.blocksCloudPrimary(routeDec) {
-			candidates = s.localChatCandidates(candidates)
-		}
-	} else if requestedModel == "router/local" && s.cfg.FreeCloud.VerifiedOnly && !routeDec.NeverDowngrade {
-		if target, ok := router.ParseTarget(s.cfg.Routing.DefaultTarget); ok && router.IsLocalProvider(s.cfg.Providers[target.Provider]) {
-			for i, candidate := range candidates {
-				if candidate.Model == requestedModel {
-					candidates[i] = target
-				}
-			}
-		}
-	}
+	dispatchPlan := s.resolveDispatchPlan(r, routeDec, budgetDec, dispatchPlanOptions{
+		RequestedModel: requestedModel, TaskKind: task.kind, EstimatedTokens: len(reqBody) / 4, AllowFreeCloud: allowFreeCloud,
+	})
+	candidates, client := dispatchPlan.Candidates, dispatchPlan.Client
+	expandedFreePool := dispatchPlan.ExpandedFreePool
 	if allowFreeCloud {
 		downgrade := dispatch.downgrade
 		dispatch.downgrade = func(spec string) (router.RouteTarget, bool) {

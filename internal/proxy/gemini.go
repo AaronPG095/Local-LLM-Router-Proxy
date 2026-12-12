@@ -122,7 +122,8 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 
 	dispatch := s.newDispatchBudget(r, w.Header(), routeDec)
 	defer dispatch.settle(0, 0, false)
-	candidates := s.buildCandidates(r, routeDec, budgetDec)
+	dispatchPlan := s.resolveDispatchPlan(r, routeDec, budgetDec, dispatchPlanOptions{RequestedModel: model, EstimatedTokens: len(reqBody) / 4})
+	candidates := dispatchPlan.Candidates
 	preUpstreamMs := time.Since(start).Milliseconds()
 
 	resp, winner, fallbackAttempts, err := executeWithFallbackTracked(r.Context(), candidates, s.tracker, s.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
@@ -164,7 +165,7 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		return upReq, nil
-	}, s.upstreamClient(r), dispatch)
+	}, dispatchPlan.Client, dispatch)
 	if err != nil {
 		writeDispatchError(w, err)
 		return
