@@ -46,6 +46,12 @@ func IsDeterministic(body []byte, h http.Header, requireDeterministic bool) bool
 
 // CanonicalKey produces a deterministic SHA-256 hex key for the request tuple.
 func CanonicalKey(apiFormat, targetModel string, isStream bool, body []byte) string {
+	return CanonicalCompatibilityKey(CacheSchemaVersion, "", apiFormat, targetModel, isStream, "", body)
+}
+
+// CanonicalCompatibilityKey versions exact entries across all request dimensions
+// that can change response meaning or wire compatibility.
+func CanonicalCompatibilityKey(schemaVersion, namespace, apiFormat, targetModel string, isStream bool, taskSchema string, body []byte) string {
 	var parsed any
 	canonicalBody := body
 	if err := json.Unmarshal(body, &parsed); err == nil {
@@ -55,7 +61,7 @@ func CanonicalKey(apiFormat, targetModel string, isStream bool, body []byte) str
 	}
 
 	h := sha256.New()
-	_, _ = fmt.Fprintf(h, "%s|%s|%t|", apiFormat, targetModel, isStream)
+	_, _ = fmt.Fprintf(h, "%s|%s|%s|%s|%t|%s|", schemaVersion, namespace, apiFormat, targetModel, isStream, taskSchema)
 	_, _ = h.Write(canonicalBody)
 	return hex.EncodeToString(h.Sum(nil))
 }

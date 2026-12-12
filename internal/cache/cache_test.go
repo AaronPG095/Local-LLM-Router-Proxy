@@ -41,6 +41,42 @@ func TestCanonicalKeyDeterministicAndBypass(t *testing.T) {
 	}
 }
 
+func TestL1CompatibilityDimensionsMiss(t *testing.T) {
+	store, err := storage.Open(filepath.Join(t.TempDir(), "compat.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	eng := NewEngine(store, config.CacheConfig{L1Exact: config.L1CacheConfig{Enabled: true, TTLSeconds: 3600, MaxEntries: 100}}, nil)
+	base := LookupRequest{APIFormat: "openai_chat", TargetModel: "model", RouteNamespace: "project-a:route", TaskSchema: "classify:v1", Headers: http.Header{}, Body: []byte(`{"temperature":0,"messages":[{"role":"user","content":"same"}]}`)}
+	if err := eng.Store(context.Background(), StoreRequest{Lookup: base, ResponseBody: []byte(`{"answer":1}`)}); err != nil {
+		t.Fatal(err)
+	}
+	variants := []struct {
+		name string
+		edit func(*LookupRequest)
+	}{
+		{"schema version", func(r *LookupRequest) { r.CacheSchemaVersion = "v999" }},
+		{"stream mode", func(r *LookupRequest) { r.IsStream = true }},
+		{"api format", func(r *LookupRequest) { r.APIFormat = "anthropic_messages" }},
+		{"task schema", func(r *LookupRequest) { r.TaskSchema = "classify:v2" }},
+		{"namespace", func(r *LookupRequest) { r.RouteNamespace = "project-b:route" }},
+	}
+	for _, tc := range variants {
+		t.Run(tc.name, func(t *testing.T) {
+			req := base
+			tc.edit(&req)
+			res, err := eng.Lookup(context.Background(), req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res.Hit {
+				t.Fatalf("incompatible request hit cache: %+v", res)
+			}
+		})
+	}
+}
+
 func TestL1ExactAndL2OptInSemanticCache(t *testing.T) {
 	embServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
@@ -135,5 +171,11 @@ func TestL1ExactAndL2OptInSemanticCache(t *testing.T) {
 	resNoOpt, _ := eng.Lookup(ctx, lrNoOpt)
 	if resNoOpt.Hit {
 		t.Fatalf("expected L2 miss when not opted in, got %+v", resNoOpt)
+	}
+	lrOtherProject := lr2
+	lrOtherProject.RouteNamespace = "other-project:commit:qwen"
+	resOtherProject, _ := eng.Lookup(ctx, lrOtherProject)
+	if resOtherProject.Hit {
+		t.Fatalf("expected L2 namespace miss across projects, got %+v", resOtherProject)
 	}
 }
