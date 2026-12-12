@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Cache Compatibility Versioning
 ticket: local://LLRP:LLRP-Plan-Cache-Compatibility-Versioning-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -17,6 +17,7 @@ reviewedBy: Codex
 reviewVerdict: pass
 baseBranch: main
 reviewFingerprint: aef79e7b57c6d71ec18818e32b237071d3b6763ddf9b6300cb79ce271f68354e
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/47
 ---
 # Cache Compatibility Versioning
 
