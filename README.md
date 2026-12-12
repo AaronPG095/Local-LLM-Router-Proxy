@@ -76,6 +76,12 @@ Run the reproducible benchmark comparing Direct frontier calls vs. Proxied (Rout
 go run ./bench
 ```
 
+Run the deterministic versioned synthetic workload ratchet gate used in CI:
+
+```powershell
+go run ./bench -replay-gate
+```
+
 ## Documentation
 - [ROADMAP.md](./ROADMAP.md) — Phased milestones (M0 → M3) and current progress
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — Streaming mechanics, cache invariants, and telemetry contract

@@ -27,5 +27,6 @@ jobs:
           cache: true
       - run: go vet ./...
       - run: go test ./...
+      - run: go run ./bench -replay-gate
       - run: go build ./cmd/router
       - run: go build ./cmd/router-mcp

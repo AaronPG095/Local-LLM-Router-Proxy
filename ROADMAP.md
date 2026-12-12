@@ -139,7 +139,7 @@
 
 - [x] **M15.1 · Share dispatch policy:** Route all 4 HTTP adapters (`openai`, `responses`, `anthropic`, `gemini`) and the MCP path (`offload_llm`, including `router/long`) through one shared candidate-eligibility layer while keeping protocol framing per adapter.
 - [x] **M15.2 · Verify cache compatibility:** Version cache keys around namespace, response format, and task schema; preserve deterministic L1 SSE replay and strict tool-free L2 opt-in.
-- [ ] **M15.3 · Gate changes with replay:** Extend `bench` with versioned synthetic workloads (`classify`, `extract`, `summarize`, bounded coding) capturing pass rate, fallback frequency, and p95 TTFB as a CI ratchet gate.
+- [x] **M15.3 · Gate changes with replay:** Extend `bench` with versioned synthetic workloads (`classify`, `extract`, `summarize`, bounded coding) capturing pass rate, fallback frequency, and p95 TTFB as a CI ratchet gate.
 - [x] **M15.4 · Codex Astra escalation:** Allow `codex_exec` callers to select `gpt-6.3-astra` at `medium` reasoning effort while inheriting Codex configuration for omitted overrides.
 
 ## Milestone 16 — Era 3: Measured Adaptive Routing
