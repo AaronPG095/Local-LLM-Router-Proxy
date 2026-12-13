@@ -148,4 +148,22 @@
 - [x] **M16.2 · Canary one task:** Enable adaptive ranking for one opted-in free-pool classification cohort with automatic fallback to static order on sparse evidence or any breached M15 gate.
 - [x] **M16.3 · Promote per task:** Publish versioned, reversible ranking profiles and expose active profile, sample counts, route reasons, and rollback status in `llm-router stats`.
 
+## Milestone 17 — Era 4: Zero-Downtime Ops & Live Observability
+
+- [ ] **M17.1 · Live fallback telemetry & hot-reload:** Wire live `GetFallbackRate` into `ApplyAdaptiveCanary` (replacing the M16.2 literal `0` placeholder) and add atomic config hot-reload (`POST /admin/reload` + file watcher) without restarting `llm-router.exe`.
+- [ ] **M17.2 · Embedded Web UI dashboard:** Serve a zero-dependency `go:embed` web dashboard at `http://127.0.0.1:8787/dashboard` (loopback-only interactive control plane: `$` saved, `% tokens at $0`, provider headroom bars, last 50 requests table via `GetRecentRequests`, Adaptive Routing status, 5s polling with Pause/Refresh toggle, and Reload Config / Purge Cache / Rollback to Static actions).
+- [ ] **M17.3 · Native OTel OTLP exporter:** Emit `gen_ai.*` spans over OTLP/HTTP when `telemetry.otlp_endpoint` is configured.
+
+## Milestone 18 — Era 5: Modularity, Prefix-Cache Affinity & Multi-Client Isolation
+
+- [ ] **M18.1 · Split core hotspots:** Refactor `internal/storage/sqlite.go` and `internal/proxy/cooldown.go` into focused files (`<350` lines each) with zero behavior change.
+- [ ] **M18.2 · Prefix-cache-aware sticky routing:** Track prompt-prefix hashes to prefer the warm provider/model when eligible and within headroom.
+- [ ] **M18.3 · Per-client virtual keys & budget scopes:** Support scoped client keys with independent session/daily budget limits and telemetry attribution.
+
+## Milestone 19 — Era 6: Closed-Loop Bandit & Autonomous Pool Steward
+
+- [ ] **M19.1 · Constrained Thompson/UCB bandit ranker:** Add bounded exploration (`explore_pct` cap) over eligible free-pool candidates using observed latency, quality, and error telemetry.
+- [ ] **M19.2 · Auto-rollback circuit breaker:** Automatically flip adaptive routing back to static order when rolling error or fallback rates breach configured thresholds.
+- [ ] **M19.3 · Steward auto-apply:** Wire `bench -discover -apply` with `/admin/reload` and `-replay-gate` verification for autonomous pool updates.
+
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)
