@@ -175,7 +175,7 @@
 ## Milestone 21 — Era 8: Concurrency Hardening & Cross-Adapter Parity
 
 - [x] **M21.1 · Lock-free request state snapshot:** Snapshot `(cfg, engine, cache, geminiFree, guard)` via `s.snapshot()` across all 4 HTTP adapters (`openai`, `responses`, `anthropic`, `gemini`) so hot-reload is 100% race-free.
-- [ ] **M21.2 · Cross-adapter virtual keys & budget scopes:** Extend `resolveClientScope` and `budgetGuardForClient` to `anthropic.go`, `responses.go`, and `gemini.go`.
+- [x] **M21.2 · Cross-adapter virtual keys & budget scopes:** Extend `resolveClientScope` and `budgetGuardForClient` to `anthropic.go`, `responses.go`, and `gemini.go`.
 - [ ] **M21.3 · Cross-adapter prefix-cache affinity:** Extend `PrefixAffinity` to Anthropic Messages and OpenAI Responses so Claude Code and Codex sessions stick to warm KV caches.
 
 ## Milestone 22 — Era 9: Input Guardrails, Secret Diversion & Schema Cascading
