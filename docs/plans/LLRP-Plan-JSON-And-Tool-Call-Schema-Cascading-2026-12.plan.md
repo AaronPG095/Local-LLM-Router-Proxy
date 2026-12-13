@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: JSON And Tool Call Schema Cascading
 ticket: local://LLRP:LLRP-Plan-JSON-And-Tool-Call-Schema-Cascading-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 80731f00ed2bdf205bf2bb98f38cba639d11aa254753f8b95265ae6df2bef19b
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/70
 ---
 # JSON And Tool Call Schema Cascading
 
