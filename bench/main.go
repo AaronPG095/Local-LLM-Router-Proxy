@@ -49,6 +49,8 @@ func main() {
 	liveURL := flag.String("url", "http://127.0.0.1:8787", "base URL for -live benchmark")
 	probe := flag.Bool("probe-providers", false, "probe each configured free provider individually")
 	discover := flag.Bool("discover", false, "discover live chat models and run 3-prompt quality canary")
+	apply := flag.Bool("apply", false, "trigger /admin/reload and verify -replay-gate after -discover")
+	proxyURL := flag.String("proxy-url", "http://127.0.0.1:8787", "proxy base URL for -apply")
 	replayGate := flag.Bool("replay-gate", false, "run deterministic versioned synthetic replay ratchet gate")
 	cfgPath := flag.String("config", "router.config.yaml", "config file path for -probe-providers/-discover")
 	flag.Parse()
@@ -58,6 +60,13 @@ func main() {
 	}
 	if *discover {
 		runDiscover(*cfgPath)
+		if *apply {
+			if err := RunStewardApply(context.Background(), nil, *proxyURL); err != nil {
+				fmt.Fprintf(os.Stderr, "steward apply failed: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Println("steward apply: /admin/reload + replay-gate PASSED")
+		}
 		return
 	}
 	if *probe {
