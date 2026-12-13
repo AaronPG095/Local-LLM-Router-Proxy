@@ -112,8 +112,9 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		HasReasoningParams: hasReasoning,
 	})
 
-	projectID, sessionID := extractScopes(r)
-	budgetDec, err := s.guard.Check(r.Context(), projectID, sessionID, routeDec.NeverDowngrade)
+	projectID, sessionID, vk := s.resolveClientScope(r)
+	guard := s.budgetGuardForClient(vk)
+	budgetDec, err := guard.Check(r.Context(), projectID, sessionID, routeDec.NeverDowngrade)
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "budget check failed")
 		return

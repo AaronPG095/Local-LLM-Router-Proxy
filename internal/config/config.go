@@ -1,6 +1,7 @@
 package config
 
 import (
+	"crypto/subtle"
 	"fmt"
 	"math"
 	"os"
@@ -19,7 +20,34 @@ type Config struct {
 	Compression CompressionConfig         `yaml:"compression"`
 	Budgets     BudgetsConfig             `yaml:"budgets"`
 	Telemetry   TelemetryConfig           `yaml:"telemetry"`
+	VirtualKeys []VirtualKeyConfig        `yaml:"virtual_keys"`
 	desktopKeys map[string]string
+}
+
+// VirtualKeyConfig defines a scoped client key with optional budget overrides.
+type VirtualKeyConfig struct {
+	Key              string  `yaml:"key"`
+	ClientID         string  `yaml:"client_id"`
+	ProjectID        string  `yaml:"project_id"`
+	MaxSessionTokens int64   `yaml:"max_session_tokens"`
+	MaxDailyTokens   int64   `yaml:"max_daily_tokens"`
+	MaxDailyCostUSD  float64 `yaml:"max_daily_cost_usd"`
+}
+
+// ResolveVirtualKey matches token against configured virtual keys in constant time.
+func (c *Config) ResolveVirtualKey(token string) (VirtualKeyConfig, bool) {
+	if c == nil || token == "" {
+		return VirtualKeyConfig{}, false
+	}
+	for _, vk := range c.VirtualKeys {
+		if vk.Key == "" {
+			continue
+		}
+		if len(token) == len(vk.Key) && subtle.ConstantTimeCompare([]byte(token), []byte(vk.Key)) == 1 {
+			return vk, true
+		}
+	}
+	return VirtualKeyConfig{}, false
 }
 
 type CompressionConfig struct {
