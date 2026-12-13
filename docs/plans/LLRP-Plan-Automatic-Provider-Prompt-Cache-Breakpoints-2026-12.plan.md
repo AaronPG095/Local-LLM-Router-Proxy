@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Automatic Provider Prompt Cache Breakpoints
 ticket: local://LLRP:LLRP-Plan-Automatic-Provider-Prompt-Cache-Breakpoints-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,15 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Automatic-Provider-Prompt-Cache-Breakpoints-2026-12
 agent: Codex
+branch: feat/m23-2-prompt-cache-breakpoints
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-13
+reviewedBy: Other
+reviewVerdict: pass
+reviewSession: llm-router-offload
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 9e60ba394bd16823d23e537a3b60976b07a04b0c9f975253cc870d36c20aea01
 ---
 # Automatic Provider Prompt Cache Breakpoints
 
@@ -28,15 +37,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `injectAnthropicCacheControl` injects `cache_control: {"type": "ephemeral"}` on long `system` (string or block array) and `tools` arrays while leaving short or already-annotated payloads unchanged.
-- [ ] AC2: `anthropic.go` invokes `injectAnthropicCacheControl` when `st.cfg.Compression.AnthropicCacheControl` is true and sets `X-Router-Prompt-Cache-Control: injected`.
-- [ ] AC3: `go test ./internal/proxy` and `go build` pass, and `ROADMAP.md` M23.2 is checked off.
+- [x] AC1: `injectAnthropicCacheControl` injects `cache_control: {"type": "ephemeral"}` on long `system` (string or block array) and `tools` arrays while leaving short or already-annotated payloads unchanged. verified: TestInjectAnthropicCacheControl passed
+- [x] AC2: `anthropic.go` invokes `injectAnthropicCacheControl` when `st.cfg.Compression.AnthropicCacheControl` is true and sets `X-Router-Prompt-Cache-Control: injected`. verified: anthropic.go wired with X-Router-Prompt-Cache-Control: injected
+- [x] AC3: `go test ./internal/proxy` and `go build` pass, and `ROADMAP.md` M23.2 is checked off. verified: go test ./internal/proxy and go build passed; ROADMAP.md M23.2 checked
 
 ## Steps
 
-- [ ] Create `internal/proxy/prompt_cache_control.go` with `injectAnthropicCacheControl` (AC1)
-- [ ] Wire `injectAnthropicCacheControl` into `internal/proxy/anthropic.go` (AC2)
-- [ ] Add `internal/proxy/prompt_cache_control_test.go`, run `go test ./internal/proxy` + `go build`, and check off M23.2 in `ROADMAP.md` (AC3)
+- [x] Create `internal/proxy/prompt_cache_control.go` with `injectAnthropicCacheControl` (AC1)
+- [x] Wire `injectAnthropicCacheControl` into `internal/proxy/anthropic.go` (AC2)
+- [x] Add `internal/proxy/prompt_cache_control_test.go`, run `go test ./internal/proxy` + `go build`, and check off M23.2 in `ROADMAP.md` (AC3)
 
 ## Risks
 
@@ -53,3 +62,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-13 21:36 UTC, Other (review: pass): injectAnthropicCacheControl, anthropic.go wiring, and unit tests verified. [reviewer: llm-router-offload]
