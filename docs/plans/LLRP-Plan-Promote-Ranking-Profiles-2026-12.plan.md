@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Promote Ranking Profiles
 ticket: local://LLRP:LLRP-Plan-Promote-Ranking-Profiles-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: 7b22c337-92df-4cad-99b4-bfcfb2254ea6
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 5ad33851e9af8759531bdbef0bf50569f3cb57613b188d84477deb912467e7d1
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/51
 ---
 # Promote Ranking Profiles
 
