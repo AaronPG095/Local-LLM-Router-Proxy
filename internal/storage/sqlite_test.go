@@ -179,3 +179,36 @@ func TestStoreWALMigrationsBudgetsAndSummary(t *testing.T) {
 		t.Errorf("unexpected summary: %+v", sum)
 	}
 }
+
+func TestGetFallbackRate(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "fallback.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	ctx := context.Background()
+	rate, err := store.GetFallbackRate(ctx, 0)
+	if err != nil || rate != 0 {
+		t.Fatalf("expected 0 on empty store, got %v (err=%v)", rate, err)
+	}
+
+	now := time.Now().Unix()
+	for i, fb := range []int{0, 1, 0, 2} {
+		if err := store.InsertRequestLog(ctx, RequestLog{
+			ID:               fmt.Sprintf("fb-%d", i),
+			TsUTC:            now,
+			FallbackAttempts: fb,
+			StatusCode:       200,
+		}); err != nil {
+			t.Fatalf("InsertRequestLog: %v", err)
+		}
+	}
+	rate, err = store.GetFallbackRate(ctx, 0)
+	if err != nil {
+		t.Fatalf("GetFallbackRate: %v", err)
+	}
+	if rate != 0.5 {
+		t.Fatalf("expected fallback rate 0.5, got %v", rate)
+	}
+}

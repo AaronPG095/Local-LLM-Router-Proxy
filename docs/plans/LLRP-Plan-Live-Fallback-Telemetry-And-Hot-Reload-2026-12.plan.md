@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Live Fallback Telemetry And Hot Reload
 ticket: local://LLRP:LLRP-Plan-Live-Fallback-Telemetry-And-Hot-Reload-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Live-Fallback-Telemetry-And-Hot-Reload-2026-12
 agent: Gemini
+branch: feat/m17-1-fallback-hot-reload
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-13
 ---
 # Live Fallback Telemetry And Hot Reload
 
@@ -29,16 +32,16 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `Store.GetFallbackRate(ctx, sinceUTC)` returns accurate fallback rate from `requests_log` and is wired into `ApplyAdaptiveCanary`.
-- [ ] AC2: `Server.ReloadConfig`, `POST /admin/reload`, `POST /admin/adaptive/rollback`, and `StartConfigWatcher` atomically swap config on valid YAML, reject invalid YAML while preserving the previous config, and enforce loopback-only `POST`.
-- [ ] AC3: `go test -v ./...` and `go build` pass, and `ROADMAP.md` M17.1 is checked off.
+- [x] AC1: `Store.GetFallbackRate(ctx, sinceUTC)` returns accurate fallback rate from `requests_log` and is wired into `ApplyAdaptiveCanary`. verified: TestGetFallbackRate + openai.go wiring passed
+- [x] AC2: `Server.ReloadConfig`, `POST /admin/reload`, `POST /admin/adaptive/rollback`, and `StartConfigWatcher` atomically swap config on valid YAML, reject invalid YAML while preserving the previous config, and enforce loopback-only `POST`. verified: TestReloadConfigAndAdminEndpoints + TestStartConfigWatcher passed
+- [x] AC3: `go test -v ./...` and `go build` pass, and `ROADMAP.md` M17.1 is checked off. verified: go test -v ./... and go build passed; ROADMAP.md M17.1 checked
 
 ## Steps
 
-- [ ] Add `GetFallbackRate` to `internal/storage/sqlite.go` and `TestGetFallbackRate` to `internal/storage/sqlite_test.go` (AC1)
-- [ ] Wire `GetFallbackRate` into `internal/proxy/openai.go` (AC1)
-- [ ] Add `internal/proxy/reload.go`, update `internal/proxy/proxy.go` and `cmd/router/main.go` for atomic hot-reload, loopback admin endpoints, and file watcher (AC2)
-- [ ] Add `internal/proxy/reload_test.go`, run `go test -v ./...` and `go build`, and check off M17.1 in `ROADMAP.md` (AC3)
+- [x] Add `GetFallbackRate` to `internal/storage/sqlite.go` and `TestGetFallbackRate` to `internal/storage/sqlite_test.go` (AC1)
+- [x] Wire `GetFallbackRate` into `internal/proxy/openai.go` (AC1)
+- [x] Add `internal/proxy/reload.go`, update `internal/proxy/proxy.go` and `cmd/router/main.go` for atomic hot-reload, loopback admin endpoints, and file watcher (AC2)
+- [x] Add `internal/proxy/reload_test.go`, run `go test -v ./...` and `go build`, and check off M17.1 in `ROADMAP.md` (AC3)
 
 ## Risks
 
