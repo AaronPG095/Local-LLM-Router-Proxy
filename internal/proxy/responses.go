@@ -51,6 +51,7 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 	}
 
 	requestedModel, isStream, sysPrompt, hasTools, hasReasoning := extractResponsesMeta(rawBody)
+	prefixHash := ComputePrefixHash(rawBody)
 	routeDec := st.engine.Evaluate(router.RequestContext{
 		APIFormat:          "openai_responses",
 		RequestedModel:     requestedModel,
@@ -88,6 +89,13 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 	defer dispatch.settle(0, 0, false)
 	dispatchPlan := s.resolveDispatchPlan(r, routeDec, budgetDec, dispatchPlanOptions{RequestedModel: requestedModel, EstimatedTokens: len(rawBody) / 4})
 	candidates := dispatchPlan.Candidates
+	if s.affinity != nil && len(candidates) > 1 && prefixHash != "" {
+		var stickyHit bool
+		candidates, stickyHit = s.affinity.PreferWarm(candidates, prefixHash, time.Now())
+		if stickyHit {
+			w.Header().Set("X-Router-Prefix-Affinity", "hit")
+		}
+	}
 	preUpstreamMs := time.Since(start).Milliseconds()
 
 	resp, winner, fallbackAttempts, err := executeWithFallbackTracked(r.Context(), candidates, s.tracker, st.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
@@ -138,6 +146,9 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeDispatchError(w, err)
 		return
+	}
+	if resp != nil && resp.StatusCode < 400 && prefixHash != "" && s.affinity != nil {
+		s.affinity.Record(prefixHash, winner, time.Now())
 	}
 	defer resp.Body.Close()
 
