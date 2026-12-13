@@ -83,8 +83,9 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 		HasReasoningParams: hasReasoning,
 	})
 
-	projectID, sessionID := extractScopes(r)
-	budgetDec, err := st.guard.Check(r.Context(), projectID, sessionID, routeDec.NeverDowngrade)
+	projectID, sessionID, vk := s.resolveClientScope(r)
+	guard := s.budgetGuardForClient(vk)
+	budgetDec, err := guard.Check(r.Context(), projectID, sessionID, routeDec.NeverDowngrade)
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "budget check failed")
 		return
@@ -126,6 +127,10 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 			return nil, reqErr
 		}
 		copyRequestHeaders(r.Header, upReq.Header)
+		if vk != nil {
+			upReq.Header.Del("Authorization")
+			upReq.Header.Del("x-api-key")
+		}
 		if upReq.Header.Get("x-api-key") == "" {
 			if key := st.cfg.ResolveAPIKey(t.Provider); key != "" {
 				upReq.Header.Set("x-api-key", key)
