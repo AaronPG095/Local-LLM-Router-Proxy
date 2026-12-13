@@ -144,7 +144,7 @@
 
 ## Milestone 16 — Era 3: Measured Adaptive Routing
 
-- [ ] **M16.1 · Shadow-rank eligible models:** Rank eligible candidates by task quality, context fit, quota headroom, and observed latency; log proposed routes locally without duplicate requests or storing prompt text.
+- [x] **M16.1 · Shadow-rank eligible models:** Rank eligible candidates by task quality, context fit, quota headroom, and observed latency; log proposed routes locally without duplicate requests or storing prompt text.
 - [ ] **M16.2 · Canary one task:** Enable adaptive ranking for one opted-in free-pool classification cohort with automatic fallback to static order on sparse evidence or any breached M15 gate.
 - [ ] **M16.3 · Promote per task:** Publish versioned, reversible ranking profiles and expose active profile, sample counts, route reasons, and rollback status in `llm-router stats`.
 

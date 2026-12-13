@@ -158,6 +158,9 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	})
 	candidates, client := dispatchPlan.Candidates, dispatchPlan.Client
 	expandedFreePool := dispatchPlan.ExpandedFreePool
+	if expandedFreePool && !private && len(candidates) > 0 {
+		_ = s.recordShadowRank(r.Context(), requestedModel, task.kind, len(reqBody)/4, candidates)
+	}
 	if allowFreeCloud {
 		downgrade := dispatch.downgrade
 		dispatch.downgrade = func(spec string) (router.RouteTarget, bool) {

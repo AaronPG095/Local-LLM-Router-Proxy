@@ -196,6 +196,23 @@ CREATE INDEX IF NOT EXISTS idx_budget_res_session ON budget_reservations(session
 CREATE INDEX IF NOT EXISTS idx_budget_res_project ON budget_reservations(project_id, created_at_ms);
 CREATE INDEX IF NOT EXISTS idx_budget_res_created ON budget_reservations(created_at_ms);
 
+CREATE TABLE IF NOT EXISTS shadow_routes (
+    id                        INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts_utc                    INTEGER NOT NULL,
+    task_kind                 TEXT NOT NULL DEFAULT '',
+    requested_model           TEXT NOT NULL,
+    estimated_tokens          INTEGER NOT NULL DEFAULT 0,
+    static_provider           TEXT NOT NULL,
+    static_model              TEXT NOT NULL,
+    shadow_provider           TEXT NOT NULL,
+    shadow_model              TEXT NOT NULL,
+    differs                   INTEGER NOT NULL DEFAULT 0,
+    reason                    TEXT NOT NULL DEFAULT '',
+    predicted_latency_delta_ms INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_shadow_routes_ts ON shadow_routes(ts_utc);
+CREATE INDEX IF NOT EXISTS idx_shadow_routes_task ON shadow_routes(task_kind, ts_utc);
+
 CREATE TABLE IF NOT EXISTS cache_entries (
     cache_key             TEXT PRIMARY KEY,
     route_namespace       TEXT NOT NULL,
@@ -522,4 +539,71 @@ ORDER BY COUNT(*) DESC, routed_provider ASC`
 		out = append(out, ps)
 	}
 	return out, rows.Err()
+}
+
+// ShadowRoute records a non-intrusive shadow ranking observation without prompt content.
+type ShadowRoute struct {
+	TsUTC                   int64  `json:"ts_utc"`
+	TaskKind                string `json:"task_kind"`
+	RequestedModel          string `json:"requested_model"`
+	EstimatedTokens         int    `json:"estimated_tokens"`
+	StaticProvider          string `json:"static_provider"`
+	StaticModel             string `json:"static_model"`
+	ShadowProvider          string `json:"shadow_provider"`
+	ShadowModel             string `json:"shadow_model"`
+	Differs                 bool   `json:"differs"`
+	Reason                  string `json:"reason"`
+	PredictedLatencyDeltaMs int64  `json:"predicted_latency_delta_ms"`
+}
+
+// ShadowSummary aggregates shadow ranking observations for telemetry and canary gates.
+type ShadowSummary struct {
+	TotalSamples               int64   `json:"total_samples"`
+	DiffCount                  int64   `json:"diff_count"`
+	DiffRate                   float64 `json:"diff_rate"`
+	AvgPredictedLatencyDeltaMs int64   `json:"avg_predicted_latency_delta_ms"`
+}
+
+// InsertShadowRoute persists one shadow-ranking observation (metadata only, zero prompt text).
+func (s *Store) InsertShadowRoute(ctx context.Context, sr ShadowRoute) error {
+	if s == nil || s.db == nil {
+		return nil
+	}
+	differs := 0
+	if sr.Differs {
+		differs = 1
+	}
+	_, err := s.db.ExecContext(ctx, `
+INSERT INTO shadow_routes (
+	ts_utc, task_kind, requested_model, estimated_tokens,
+	static_provider, static_model, shadow_provider, shadow_model,
+	differs, reason, predicted_latency_delta_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		sr.TsUTC, sr.TaskKind, sr.RequestedModel, sr.EstimatedTokens,
+		sr.StaticProvider, sr.StaticModel, sr.ShadowProvider, sr.ShadowModel,
+		differs, sr.Reason, sr.PredictedLatencyDeltaMs,
+	)
+	return err
+}
+
+// GetShadowSummary returns aggregate shadow-ranking metrics since sinceUTC.
+func (s *Store) GetShadowSummary(ctx context.Context, sinceUTC int64) (ShadowSummary, error) {
+	if s == nil || s.db == nil {
+		return ShadowSummary{}, nil
+	}
+	var sum ShadowSummary
+	err := s.db.QueryRowContext(ctx, `
+SELECT
+	COUNT(*),
+	COALESCE(SUM(differs), 0),
+	CAST(COALESCE(AVG(predicted_latency_delta_ms), 0) AS INTEGER)
+FROM shadow_routes
+WHERE ts_utc >= ?`, sinceUTC).Scan(&sum.TotalSamples, &sum.DiffCount, &sum.AvgPredictedLatencyDeltaMs)
+	if err != nil {
+		return ShadowSummary{}, err
+	}
+	if sum.TotalSamples > 0 {
+		sum.DiffRate = float64(sum.DiffCount) / float64(sum.TotalSamples)
+	}
+	return sum, nil
 }
