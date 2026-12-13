@@ -170,7 +170,7 @@
 
 - [x] **M20.1 · 1-Command Client Wiring (`llm-router wire`):** Add `llm-router wire claude-code|openai|status|unwire` to configure/revert `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` so external coding tools route through `127.0.0.1:8787` automatically.
 - [x] **M20.2 · Live UCB bandit wiring:** Wire `RankWithBandit` (M19.1) into `handleOpenAIChat` using live `ProviderStats` + `ModelAvgLatencyMs` and add handler-level bandit/circuit-breaker tests.
-- [ ] **M20.3 · Dashboard v2:** Add per-virtual-key spend, live bandit explore/exploit counters, and privacy-divert counters to `http://127.0.0.1:8787/dashboard`.
+- [x] **M20.3 · Dashboard v2:** Add per-virtual-key spend, live bandit explore/exploit counters, and privacy-divert counters to `http://127.0.0.1:8787/dashboard`.
 
 ## Milestone 21 — Era 8: Concurrency Hardening & Cross-Adapter Parity
 

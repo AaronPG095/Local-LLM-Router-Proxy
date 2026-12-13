@@ -78,6 +78,7 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 		Summary        storage.MetricsSummary    `json:"summary"`
 		ProviderHealth map[string]ProviderHealth `json:"provider_health"`
 		RecentRequests []storage.RequestLog      `json:"recent_requests"`
+		ProjectStats   []storage.ProjectStats    `json:"project_stats"`
 		Adaptive       dashboardAdaptiveStatus   `json:"adaptive"`
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &payload); err != nil {
@@ -85,6 +86,9 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 	}
 	if len(payload.RecentRequests) != 1 || payload.RecentRequests[0].ID != "dash-1" {
 		t.Fatalf("unexpected recent_requests: %+v", payload.RecentRequests)
+	}
+	if len(payload.ProjectStats) != 1 || payload.ProjectStats[0].Requests != 1 {
+		t.Fatalf("unexpected project_stats: %+v", payload.ProjectStats)
 	}
 
 	// Non-loopback /api/dashboard -> 403

@@ -260,3 +260,45 @@ LIMIT ?`
 	}
 	return out, rows.Err()
 }
+
+// ProjectStats summarizes per-project request, token, and cost metrics.
+type ProjectStats struct {
+	ProjectID        string  `json:"project_id"`
+	Requests         int64   `json:"requests"`
+	TotalTokens      int64   `json:"total_tokens"`
+	EstimatedCostUSD float64 `json:"estimated_cost_usd"`
+	SavedCostUSD     float64 `json:"saved_cost_usd"`
+}
+
+// GetProjectStats returns per-project aggregated stats since sinceUTC.
+func (s *Store) GetProjectStats(ctx context.Context, sinceUTC int64) ([]ProjectStats, error) {
+	if s == nil || s.db == nil {
+		return nil, nil
+	}
+	const q = `
+SELECT
+	COALESCE(NULLIF(project_id, ''), 'default'),
+	COUNT(*),
+	COALESCE(SUM(prompt_tokens + completion_tokens), 0),
+	COALESCE(SUM(estimated_cost_usd), 0),
+	COALESCE(SUM(saved_cost_usd), 0)
+FROM requests_log
+WHERE ts_utc >= ?
+GROUP BY COALESCE(NULLIF(project_id, ''), 'default')
+ORDER BY COUNT(*) DESC, 1 ASC`
+	rows, err := s.db.QueryContext(ctx, q, sinceUTC)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []ProjectStats
+	for rows.Next() {
+		var ps ProjectStats
+		if err := rows.Scan(&ps.ProjectID, &ps.Requests, &ps.TotalTokens, &ps.EstimatedCostUSD, &ps.SavedCostUSD); err != nil {
+			return nil, err
+		}
+		out = append(out, ps)
+	}
+	return out, rows.Err()
+}

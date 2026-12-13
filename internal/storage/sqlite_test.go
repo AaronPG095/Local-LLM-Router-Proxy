@@ -243,3 +243,25 @@ func TestGetRecentRequests(t *testing.T) {
 		t.Fatalf("unexpected recent requests order/len: %+v", got)
 	}
 }
+
+func TestGetProjectStats(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "proj.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	ctx := context.Background()
+	now := time.Now().Unix()
+	_ = store.InsertRequestLog(ctx, RequestLog{ID: "p1", TsUTC: now, ProjectID: "alpha", PromptTokens: 100, SavedCostUSD: 0.01, StatusCode: 200})
+	_ = store.InsertRequestLog(ctx, RequestLog{ID: "p2", TsUTC: now, ProjectID: "alpha", PromptTokens: 50, SavedCostUSD: 0.02, StatusCode: 200})
+	_ = store.InsertRequestLog(ctx, RequestLog{ID: "p3", TsUTC: now, ProjectID: "beta", PromptTokens: 40, SavedCostUSD: 0.005, StatusCode: 200})
+
+	got, err := store.GetProjectStats(ctx, 0)
+	if err != nil {
+		t.Fatalf("GetProjectStats: %v", err)
+	}
+	if len(got) != 2 || got[0].ProjectID != "alpha" || got[0].Requests != 2 || got[0].TotalTokens != 150 {
+		t.Fatalf("unexpected project stats: %+v", got)
+	}
+}
