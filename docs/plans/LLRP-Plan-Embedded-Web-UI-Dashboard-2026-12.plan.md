@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Embedded Web UI Dashboard
 ticket: local://LLRP:LLRP-Plan-Embedded-Web-UI-Dashboard-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,15 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Embedded-Web-UI-Dashboard-2026-12
 agent: Gemini
+branch: feat/m17-2-embedded-dashboard
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-13
+reviewedBy: Gemini
+reviewVerdict: pass
+reviewSession: research-02543409
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 2238f0ea6dbc5550a6a43b614422425b08cf149b7c7c7950eb054b27d6062836
 ---
 # Embedded Web UI Dashboard
 
@@ -28,15 +37,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `Store.GetRecentRequests(ctx, limit)` returns recent `RequestLog` rows ordered by `ts_utc DESC` with default 50 and cap 200.
-- [ ] AC2: `GET /dashboard` and `GET /api/dashboard` enforce loopback-only `GET`, serving the embedded UI and live JSON telemetry + adaptive status.
-- [ ] AC3: `go test -v ./...` and `go build` pass, and `ROADMAP.md` M17.2 is checked off.
+- [x] AC1: `Store.GetRecentRequests(ctx, limit)` returns recent `RequestLog` rows ordered by `ts_utc DESC` with default 50 and cap 200. verified: TestGetRecentRequests passed
+- [x] AC2: `GET /dashboard` and `GET /api/dashboard` enforce loopback-only `GET`, serving the embedded UI and live JSON telemetry + adaptive status. verified: TestDashboardAndDashboardAPI passed
+- [x] AC3: `go test -v ./...` and `go build` pass, and `ROADMAP.md` M17.2 is checked off. verified: go test ./... and go build passed; ROADMAP.md M17.2 checked
 
 ## Steps
 
-- [ ] Add `GetRecentRequests` to `internal/storage/sqlite.go` and `TestGetRecentRequests` to `internal/storage/sqlite_test.go` (AC1)
-- [ ] Create `internal/proxy/dashboard/index.html` and `internal/proxy/dashboard.go`, and register `/dashboard` and `/api/dashboard` in `internal/proxy/proxy.go` (AC2)
-- [ ] Add `internal/proxy/dashboard_test.go`, run `go test -v ./...` and `go build`, and check off M17.2 in `ROADMAP.md` (AC3)
+- [x] Add `GetRecentRequests` to `internal/storage/sqlite.go` and `TestGetRecentRequests` to `internal/storage/sqlite_test.go` (AC1)
+- [x] Create `internal/proxy/dashboard/index.html` and `internal/proxy/dashboard.go`, and register `/dashboard` and `/api/dashboard` in `internal/proxy/proxy.go` (AC2)
+- [x] Add `internal/proxy/dashboard_test.go`, run `go test -v ./...` and `go build`, and check off M17.2 in `ROADMAP.md` (AC3)
 
 ## Risks
 
@@ -53,3 +62,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-13 11:38 UTC, Gemini (review: pass): Store.GetRecentRequests, loopback-only /dashboard and /api/dashboard, XSS escaping, and JSON key fixes verified. [reviewer: research-02543409]
