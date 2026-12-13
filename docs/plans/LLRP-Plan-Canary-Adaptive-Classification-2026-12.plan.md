@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Canary Adaptive Classification
 ticket: local://LLRP:LLRP-Plan-Canary-Adaptive-Classification-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: 7d5bc6a3-8684-4de3-bdc2-2f8252143a0a
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: adf86c9976ee9e4ca53dbf4ee27e221c2c38551c52abbb1ff7f29adf481064b6
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/50
 ---
 # Canary Adaptive Classification
 
