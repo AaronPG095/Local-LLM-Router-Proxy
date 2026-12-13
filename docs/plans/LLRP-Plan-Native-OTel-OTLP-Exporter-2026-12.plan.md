@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Native OTel OTLP Exporter
 ticket: local://LLRP:LLRP-Plan-Native-OTel-OTLP-Exporter-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: research-0c124535
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 31d69dc855bb10f7c350566a26f49db3635e539046e1680060f151c372e63783
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/55
 ---
 # Native OTel OTLP Exporter
 
