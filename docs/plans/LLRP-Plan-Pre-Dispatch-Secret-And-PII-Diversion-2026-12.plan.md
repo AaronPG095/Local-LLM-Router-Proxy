@@ -18,7 +18,7 @@ reviewVerdict: pass
 reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: 5e65f5826576793767a5cd8e12009f9cafc717e89d536c3f8696a7a4dd71ae14
+reviewFingerprint: fbcd433862ccdd240b5a8ebd56aa2a0eb0d2ef7d2b7ad14ddbf5f8adb424cd3c
 ---
 # Pre Dispatch Secret And PII Diversion
 
@@ -63,3 +63,4 @@ None
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-13 21:14 UTC, Other (review: pass): ContainsSecret, local Ollama diversion, X-Router-Privacy-Divert, and tests verified. [reviewer: llm-router-offload]
+- 2026-12-13 21:14 UTC, Other (review: pass): Synthetic secret test strings constructed dynamically; noSecretsPatterns and tests pass. [reviewer: llm-router-offload]
