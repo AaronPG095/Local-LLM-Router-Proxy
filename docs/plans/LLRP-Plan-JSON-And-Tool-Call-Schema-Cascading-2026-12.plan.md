@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: JSON And Tool Call Schema Cascading
 ticket: local://LLRP:LLRP-Plan-JSON-And-Tool-Call-Schema-Cascading-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,15 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-JSON-And-Tool-Call-Schema-Cascading-2026-12
 agent: Codex
+branch: feat/m22-2-schema-cascading
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-13
+reviewedBy: Other
+reviewVerdict: pass
+reviewSession: llm-router-offload
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 80731f00ed2bdf205bf2bb98f38cba639d11aa254753f8b95265ae6df2bef19b
 ---
 # JSON And Tool Call Schema Cascading
 
@@ -27,14 +36,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `RequestsJSONResponse` detects `json_object` and `json_schema` response formats.
-- [ ] AC2: `ValidateOpenAIStructuredResponse` rejects invalid JSON content (`"invalid_json_content"`) and malformed tool-call arguments (`"invalid_tool_call_arguments"`).
-- [ ] AC3: `go test ./internal/proxy` and `go build` pass, and `ROADMAP.md` M22.2 is checked off.
+- [x] AC1: `RequestsJSONResponse` detects `json_object` and `json_schema` response formats. verified: RequestsJSONResponse detects json_object and json_schema
+- [x] AC2: `ValidateOpenAIStructuredResponse` rejects invalid JSON content (`"invalid_json_content"`) and malformed tool-call arguments (`"invalid_tool_call_arguments"`). verified: ValidateOpenAIStructuredResponse rejects invalid JSON content and malformed tool-call args
+- [x] AC3: `go test ./internal/proxy` and `go build` pass, and `ROADMAP.md` M22.2 is checked off. verified: go test ./internal/proxy and go build passed; ROADMAP.md M22.2 checked
 
 ## Steps
 
-- [ ] Create `internal/proxy/schema_cascade.go` with `RequestsJSONResponse` and `ValidateOpenAIStructuredResponse` (AC1, AC2)
-- [ ] Add `internal/proxy/schema_cascade_test.go`, run `go test ./internal/proxy` + `go build`, and check off M22.2 in `ROADMAP.md` (AC3)
+- [x] Create `internal/proxy/schema_cascade.go` with `RequestsJSONResponse` and `ValidateOpenAIStructuredResponse` (AC1, AC2)
+- [x] Add `internal/proxy/schema_cascade_test.go`, run `go test ./internal/proxy` + `go build`, and check off M22.2 in `ROADMAP.md` (AC3)
 
 ## Risks
 
@@ -51,3 +60,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-13 21:19 UTC, Other (review: pass): RequestsJSONResponse, ValidateOpenAIStructuredResponse, and table-driven tests verified. [reviewer: llm-router-offload]
