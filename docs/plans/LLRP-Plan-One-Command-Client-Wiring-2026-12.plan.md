@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: One Command Client Wiring
 ticket: local://LLRP:LLRP-Plan-One-Command-Client-Wiring-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: research-f29c8c16
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 643278503d3ee046f920fd3ca24f4e810cf9d027baf9d0c06f47c77a7f6e61ab
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/63
 ---
 # One Command Client Wiring
 
