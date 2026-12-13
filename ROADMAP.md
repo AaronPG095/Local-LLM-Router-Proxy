@@ -152,7 +152,7 @@
 
 - [x] **M17.1 · Live fallback telemetry & hot-reload:** Wire live `GetFallbackRate` into `ApplyAdaptiveCanary` (replacing the M16.2 literal `0` placeholder) and add atomic config hot-reload (`POST /admin/reload` + file watcher) without restarting `llm-router.exe`.
 - [x] **M17.2 · Embedded Web UI dashboard:** Serve a zero-dependency `go:embed` web dashboard at `http://127.0.0.1:8787/dashboard` (loopback-only interactive control plane: `$` saved, `% tokens at $0`, provider headroom bars, last 50 requests table via `GetRecentRequests`, Adaptive Routing status, 5s polling with Pause/Refresh toggle, and Reload Config / Purge Cache / Rollback to Static actions).
-- [ ] **M17.3 · Native OTel OTLP exporter:** Emit `gen_ai.*` spans over OTLP/HTTP when `telemetry.otlp_endpoint` is configured.
+- [x] **M17.3 · Native OTel OTLP exporter:** Emit `gen_ai.*` spans over OTLP/HTTP when `telemetry.otlp_endpoint` is configured.
 
 ## Milestone 18 — Era 5: Modularity, Prefix-Cache Affinity & Multi-Client Isolation
 
