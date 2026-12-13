@@ -17,6 +17,20 @@ import (
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
 )
 
+type serverState struct {
+	cfg        *config.Config
+	engine     *router.Engine
+	cache      *cache.Engine
+	geminiFree *geminiFreeAdapter
+	guard      *budget.Guard
+}
+
+func (s *Server) snapshot() serverState {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return serverState{cfg: s.cfg, engine: s.engine, cache: s.cache, geminiFree: s.geminiFree, guard: s.guard}
+}
+
 // ReloadConfig validates newCfg and atomically swaps router, cache, budget guard,
 // and free-cloud adapter state without interrupting in-flight requests.
 func (s *Server) ReloadConfig(newCfg *config.Config) error {

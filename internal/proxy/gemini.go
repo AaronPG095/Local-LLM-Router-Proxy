@@ -68,6 +68,7 @@ func extractGeminiMeta(body []byte) (systemPrompt string, hasTools bool, hasReas
 }
 
 func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
+	st := s.snapshot()
 	start := time.Now()
 	if r.Method != http.MethodPost {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -88,7 +89,7 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 
 	isStream := action == "streamGenerateContent"
 	sysPrompt, hasTools, hasReasoning := extractGeminiMeta(reqBody)
-	routeDec := s.engine.Evaluate(router.RequestContext{
+	routeDec := st.engine.Evaluate(router.RequestContext{
 		APIFormat:          "gemini_native",
 		RequestedModel:     model,
 		Headers:            r.Header,
@@ -99,7 +100,7 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 	})
 
 	projectID, sessionID := extractScopes(r)
-	budgetDec, err := s.guard.Check(r.Context(), projectID, sessionID, routeDec.NeverDowngrade)
+	budgetDec, err := st.guard.Check(r.Context(), projectID, sessionID, routeDec.NeverDowngrade)
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "budget check failed")
 		return
@@ -114,7 +115,7 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 	}
 
 	lookupReq := s.buildCacheLookupReq(r, projectID, "gemini_native", routeDec, isStream, hasTools, reqBody)
-	lookupRes, _ := s.cache.Lookup(r.Context(), lookupReq)
+	lookupRes, _ := st.cache.Lookup(r.Context(), lookupReq)
 	if lookupRes.Hit {
 		s.serveCacheHit(r.Context(), w, start, projectID, sessionID, "gemini_native", "gemini", model, routeDec, lookupRes)
 		return
@@ -126,8 +127,8 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 	candidates := dispatchPlan.Candidates
 	preUpstreamMs := time.Since(start).Milliseconds()
 
-	resp, winner, fallbackAttempts, err := executeWithFallbackTracked(r.Context(), candidates, s.tracker, s.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
-		pCfg, exists := s.cfg.Providers[t.Provider]
+	resp, winner, fallbackAttempts, err := executeWithFallbackTracked(r.Context(), candidates, s.tracker, st.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
+		pCfg, exists := st.cfg.Providers[t.Provider]
 		if !exists {
 			return nil, fmt.Errorf("provider %q not configured", t.Provider)
 		}
@@ -144,7 +145,7 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 				return nil, reqErr
 			}
 			upReq.Header.Set("Content-Type", "application/json")
-			if key := s.cfg.ResolveAPIKey(t.Provider); key != "" {
+			if key := st.cfg.ResolveAPIKey(t.Provider); key != "" {
 				upReq.Header.Set("Authorization", "Bearer "+key)
 			}
 			return upReq, nil
@@ -160,7 +161,7 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 		}
 		copyRequestHeaders(r.Header, upReq.Header)
 		if upReq.Header.Get("x-goog-api-key") == "" {
-			if key := s.cfg.ResolveAPIKey(t.Provider); key != "" {
+			if key := st.cfg.ResolveAPIKey(t.Provider); key != "" {
 				upReq.Header.Set("x-goog-api-key", key)
 			}
 		}
@@ -172,7 +173,7 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 	}
 	defer resp.Body.Close()
 
-	winCfg := s.cfg.Providers[winner.Provider]
+	winCfg := st.cfg.Providers[winner.Provider]
 	translated := winCfg.Type == "openai" || winCfg.Type == "openai_compatible"
 
 	copyResponseHeaders(resp.Header, w.Header())
@@ -276,7 +277,7 @@ func (s *Server) handleGemini(w http.ResponseWriter, r *http.Request) {
 	if resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
 		s.storeCacheResponse(r.Context(), lookupReq, lookupRes, w.Header().Get("Content-Type"), capturedBody, usage.PromptTokenCount, completionTokens)
 	}
-	pricing, _ := s.cfg.LookupPricing(winner.Provider, winner.Model)
+	pricing, _ := st.cfg.LookupPricing(winner.Provider, winner.Model)
 	cost := telemetry.CalculateCost(pricing, usage.PromptTokenCount, completionTokens, usage.CachedContentTokenCount)
 	baselineCost, savedCost, savedTokens := s.computeSavings("gemini", model, winner.Provider, winner.Model, usage.PromptTokenCount, completionTokens, usage.CachedContentTokenCount, cost)
 
