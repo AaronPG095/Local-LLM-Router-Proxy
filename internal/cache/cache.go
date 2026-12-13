@@ -133,10 +133,7 @@ func (e *Engine) Lookup(ctx context.Context, req LookupRequest) (LookupResult, e
 			return LookupResult{Status: "miss", QueryVec: qVec}, err
 		}
 
-		threshold := e.cfg.L2Semantic.SimilarityThreshold
-		if threshold <= 0 {
-			threshold = 0.94
-		}
+		threshold, _ := TaskL2Policy(req.TaskSchema, e.cfg.L2Semantic.SimilarityThreshold, e.cfg.L2Semantic.TTLSeconds)
 
 		var best *storage.CacheEntry
 		bestSim := 0.0
@@ -183,8 +180,8 @@ func (e *Engine) Store(ctx context.Context, sr StoreRequest) error {
 	nowMs := now.UnixMilli()
 
 	ttlSec := e.cfg.L1Exact.TTLSeconds
-	if !l1Eligible && l2Eligible && e.cfg.L2Semantic.TTLSeconds > 0 {
-		ttlSec = e.cfg.L2Semantic.TTLSeconds
+	if !l1Eligible && l2Eligible {
+		_, ttlSec = TaskL2Policy(sr.Lookup.TaskSchema, e.cfg.L2Semantic.SimilarityThreshold, e.cfg.L2Semantic.TTLSeconds)
 	}
 	if ttlSec <= 0 {
 		ttlSec = 86400
