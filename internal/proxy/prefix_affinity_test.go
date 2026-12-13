@@ -37,6 +37,31 @@ func TestComputePrefixHashDeterministicAndMinLength(t *testing.T) {
 	}
 }
 
+func TestComputePrefixHashAnthropicSystem(t *testing.T) {
+	system := strings.Repeat("Follow these coding guidelines carefully. ", 3)
+	bodies := []string{
+		`{"system":"` + system + `"}`,
+		`{"system":[{"type":"text","text":"` + system + `"}]}`,
+	}
+	for _, body := range bodies {
+		if got := ComputePrefixHash([]byte(body)); got == "" {
+			t.Fatalf("expected hash for Anthropic system prefix %s", body[:min(len(body), 40)])
+		}
+	}
+}
+
+func TestComputePrefixHashResponsesInstructionsAndInput(t *testing.T) {
+	prefix := strings.Repeat("You are a careful assistant. ", 4)
+	for _, body := range []string{
+		`{"instructions":"` + prefix + `"}`,
+		`{"input":"` + prefix + `"}`,
+	} {
+		if got := ComputePrefixHash([]byte(body)); got == "" {
+			t.Fatalf("expected hash for Responses prefix %s", body[:min(len(body), 40)])
+		}
+	}
+}
+
 func TestPrefixAffinityPreferWarmAndExpiry(t *testing.T) {
 	aff := NewPrefixAffinity(5*time.Minute, 8)
 	now := time.Now()

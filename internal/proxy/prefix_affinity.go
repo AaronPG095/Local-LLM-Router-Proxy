@@ -47,12 +47,38 @@ func ComputePrefixHash(reqBody []byte) string {
 			Role    string `json:"role"`
 			Content any    `json:"content"`
 		} `json:"messages"`
+		System       json.RawMessage `json:"system"`
+		Instructions string          `json:"instructions"`
+		Input        string          `json:"input"`
 	}
-	if err := json.Unmarshal(reqBody, &parsed); err != nil || len(parsed.Messages) == 0 {
+	if err := json.Unmarshal(reqBody, &parsed); err != nil {
 		return ""
 	}
 
 	var b strings.Builder
+	if len(parsed.Messages) == 0 && len(parsed.System) > 0 && string(parsed.System) != "null" {
+		var systemText string
+		if json.Unmarshal(parsed.System, &systemText) == nil {
+			b.WriteString(systemText)
+		} else {
+			var blocks []struct {
+				Text string `json:"text"`
+			}
+			if json.Unmarshal(parsed.System, &blocks) == nil {
+				for _, block := range blocks {
+					b.WriteString(block.Text)
+					b.WriteByte('\n')
+				}
+			}
+		}
+	}
+	if len(parsed.Messages) == 0 && len(parsed.System) == 0 {
+		if parsed.Instructions != "" {
+			b.WriteString(parsed.Instructions)
+		} else {
+			b.WriteString(parsed.Input)
+		}
+	}
 	for _, m := range parsed.Messages {
 		if strings.EqualFold(strings.TrimSpace(m.Role), "system") {
 			if txt, ok := m.Content.(string); ok && txt != "" {
@@ -61,7 +87,7 @@ func ComputePrefixHash(reqBody []byte) string {
 			}
 		}
 	}
-	if b.Len() == 0 {
+	if b.Len() == 0 && len(parsed.Messages) > 0 {
 		for _, m := range parsed.Messages {
 			if txt, ok := m.Content.(string); ok && strings.TrimSpace(txt) != "" {
 				b.WriteString(txt)
