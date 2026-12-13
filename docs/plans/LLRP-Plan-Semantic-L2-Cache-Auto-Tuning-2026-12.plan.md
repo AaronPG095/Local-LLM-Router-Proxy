@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Semantic L2 Cache Auto Tuning
 ticket: local://LLRP:LLRP-Plan-Semantic-L2-Cache-Auto-Tuning-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: c8804d5619be6a761377e6032d3c702927d94d176c2272fb6236e2c63a59be2c
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/74
 ---
 # Semantic L2 Cache Auto Tuning
 
