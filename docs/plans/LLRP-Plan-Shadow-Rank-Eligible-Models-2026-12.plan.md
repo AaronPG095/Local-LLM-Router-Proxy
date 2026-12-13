@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Shadow Rank Eligible Models
 ticket: local://LLRP:LLRP-Plan-Shadow-Rank-Eligible-Models-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: eeae1401-b172-4ca9-9347-51ea5783bfde
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 0360f1da69c385cd3d732da97f6b90c80c4b532e81437b19d5e14a8c64f719ff
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/49
 ---
 # Shadow Rank Eligible Models
 
