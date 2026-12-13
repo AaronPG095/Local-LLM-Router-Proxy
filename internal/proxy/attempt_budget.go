@@ -61,7 +61,7 @@ func writeDispatchError(w http.ResponseWriter, err error) {
 }
 
 func (s *Server) newDispatchBudget(r *http.Request, header http.Header, route router.Decision) *dispatchBudget {
-	project, session := extractScopes(r)
+	project, session, _ := s.resolveClientScope(r)
 	limit := s.cfg.Server.MaxFallbackAttempts
 	if limit <= 0 {
 		limit = config.DefaultMaxFallbackAttempts

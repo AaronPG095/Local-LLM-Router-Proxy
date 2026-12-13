@@ -246,6 +246,10 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 				return upReq, nil
 			}
 			copyRequestHeaders(r.Header, upReq.Header)
+			upReq.Header.Del("X-Router-Key")
+			if vk != nil {
+				upReq.Header.Del("Authorization")
+			}
 			if expandedFreePool || upReq.Header.Get("Authorization") == "" {
 				if key := s.cfg.ResolveAPIKey(t.Provider); key != "" {
 					upReq.Header.Set("Authorization", "Bearer "+key)
