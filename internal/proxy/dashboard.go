@@ -13,6 +13,9 @@ type dashboardAdaptiveStatus struct {
 	PromotedTasks    []string `json:"promoted_tasks,omitempty"`
 	RollbackToStatic bool     `json:"rollback_to_static"`
 	ShadowSamples    int64    `json:"shadow_samples"`
+	BanditExplore    int64    `json:"bandit_explore"`
+	BanditExploit    int64    `json:"bandit_exploit"`
+	PrivacyDiverts   int64    `json:"privacy_diverts"`
 }
 
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
@@ -49,6 +52,7 @@ func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	shadowSum, _ := s.store.GetShadowSummary(r.Context(), 0)
+	projectStats, _ := s.store.GetProjectStats(r.Context(), 0)
 
 	s.mu.RLock()
 	cfg := s.cfg
@@ -57,6 +61,9 @@ func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 	adaptive := dashboardAdaptiveStatus{
 		RollbackToStatic: s.adaptiveRollback.Load(),
 		ShadowSamples:    shadowSum.TotalSamples,
+		BanditExplore:    s.banditExploreCount.Load(),
+		BanditExploit:    s.banditExploitCount.Load(),
+		PrivacyDiverts:   s.privacyDivertCount.Load(),
 	}
 	var providers map[string]ProviderHealth
 	if cfg != nil {
@@ -73,11 +80,13 @@ func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 		Summary        storage.MetricsSummary    `json:"summary"`
 		ProviderHealth map[string]ProviderHealth `json:"provider_health,omitempty"`
 		RecentRequests []storage.RequestLog      `json:"recent_requests"`
+		ProjectStats   []storage.ProjectStats    `json:"project_stats,omitempty"`
 		Adaptive       dashboardAdaptiveStatus   `json:"adaptive"`
 	}{
 		Summary:        sum,
 		ProviderHealth: providers,
 		RecentRequests: recent,
+		ProjectStats:   projectStats,
 		Adaptive:       adaptive,
 	}
 	w.Header().Set("Content-Type", "application/json")
