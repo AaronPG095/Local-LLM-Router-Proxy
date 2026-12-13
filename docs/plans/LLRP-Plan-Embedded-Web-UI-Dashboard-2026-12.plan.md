@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Embedded Web UI Dashboard
 ticket: local://LLRP:LLRP-Plan-Embedded-Web-UI-Dashboard-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: research-02543409
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 2238f0ea6dbc5550a6a43b614422425b08cf149b7c7c7950eb054b27d6062836
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/54
 ---
 # Embedded Web UI Dashboard
 
