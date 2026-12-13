@@ -40,6 +40,7 @@ type Server struct {
 	freeCloudURL       string
 	geminiFree         *geminiFreeAdapter
 	affinity           *PrefixAffinity
+	loopBreaker        *LoopBreaker
 	reloadFn           func() error
 	mux                *http.ServeMux
 }
@@ -84,6 +85,7 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 		freeCloudURL:  "https://openrouter.ai/api/v1",
 		geminiFree:    newGeminiFreeAdapter(cfg),
 		affinity:      NewPrefixAffinity(10*time.Minute, 1024),
+		loopBreaker:   NewLoopBreaker(2*time.Minute, 5),
 		mux:           http.NewServeMux(),
 	}
 

@@ -115,6 +115,13 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	})
 
 	projectID, sessionID, vk := s.resolveClientScope(r)
+	if s.loopBreaker != nil && sessionID != "" && sessionID != "default" {
+		if blocked, _ := s.loopBreaker.CheckAndRecord(sessionID, rawBody, time.Now()); blocked {
+			w.Header().Set("X-Router-Loop-Blocked", "true")
+			writeJSONError(w, http.StatusTooManyRequests, "runaway agent loop detected")
+			return
+		}
+	}
 	guard := s.budgetGuardForClient(vk)
 	budgetDec, err := guard.Check(r.Context(), projectID, sessionID, routeDec.NeverDowngrade)
 	if err != nil {
