@@ -162,7 +162,7 @@
 
 ## Milestone 19 — Era 6: Closed-Loop Bandit & Autonomous Pool Steward
 
-- [ ] **M19.1 · Constrained Thompson/UCB bandit ranker:** Add bounded exploration (`explore_pct` cap) over eligible free-pool candidates using observed latency, quality, and error telemetry.
+- [x] **M19.1 · Constrained Thompson/UCB bandit ranker:** Add bounded exploration (`explore_pct` cap) over eligible free-pool candidates using observed latency, quality, and error telemetry.
 - [ ] **M19.2 · Auto-rollback circuit breaker:** Automatically flip adaptive routing back to static order when rolling error or fallback rates breach configured thresholds.
 - [ ] **M19.3 · Steward auto-apply:** Wire `bench -discover -apply` with `/admin/reload` and `-replay-gate` verification for autonomous pool updates.
 

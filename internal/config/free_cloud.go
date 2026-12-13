@@ -35,6 +35,7 @@ type AdaptiveRoutingConfig struct {
 	MinSamples       int      `yaml:"min_samples"`
 	MaxFallbackRate  float64  `yaml:"max_fallback_rate"`
 	MaxErrorRate     float64  `yaml:"max_error_rate"`
+	ExplorePct       float64  `yaml:"explore_pct"`
 }
 
 // IsTrialExpired reports whether the configured expiry has been reached.
