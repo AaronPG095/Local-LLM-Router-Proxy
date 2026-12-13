@@ -166,4 +166,40 @@
 - [x] **M19.2 · Auto-rollback circuit breaker:** Automatically flip adaptive routing back to static order when rolling error or fallback rates breach configured thresholds.
 - [x] **M19.3 · Steward auto-apply:** Wire `bench -discover -apply` with `/admin/reload` and `-replay-gate` verification for autonomous pool updates.
 
+## Milestone 20 — Era 7: Real Traffic Activation & Dashboard v2
+
+- [ ] **M20.1 · 1-Command Client Wiring (`llm-router wire`):** Add `llm-router wire claude-code|openai|status|unwire` to configure/revert `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` so external coding tools route through `127.0.0.1:8787` automatically.
+- [ ] **M20.2 · Live UCB bandit wiring:** Wire `RankWithBandit` (M19.1) into `handleOpenAIChat` using live `ProviderStats` + `ModelAvgLatencyMs` and add handler-level bandit/circuit-breaker tests.
+- [ ] **M20.3 · Dashboard v2:** Add per-virtual-key spend, live bandit explore/exploit counters, and privacy-divert counters to `http://127.0.0.1:8787/dashboard`.
+
+## Milestone 21 — Era 8: Concurrency Hardening & Cross-Adapter Parity
+
+- [ ] **M21.1 · Lock-free request state snapshot:** Snapshot `(cfg, engine, cache, geminiFree, guard)` via `s.snapshot()` across all 4 HTTP adapters (`openai`, `responses`, `anthropic`, `gemini`) so hot-reload is 100% race-free.
+- [ ] **M21.2 · Cross-adapter virtual keys & budget scopes:** Extend `resolveClientScope` and `budgetGuardForClient` to `anthropic.go`, `responses.go`, and `gemini.go`.
+- [ ] **M21.3 · Cross-adapter prefix-cache affinity:** Extend `PrefixAffinity` to Anthropic Messages and OpenAI Responses so Claude Code and Codex sessions stick to warm KV caches.
+
+## Milestone 22 — Era 9: Input Guardrails, Secret Diversion & Schema Cascading
+
+- [ ] **M22.1 · Pre-dispatch secret & PII diversion:** Scan outbound free-cloud payloads for API keys, bearer tokens, and private keys; auto-divert sensitive payloads to local Ollama (`X-Router-Privacy-Divert: secret_detected`).
+- [ ] **M22.2 · JSON & tool-call schema cascading:** Validate JSON / tool-call arguments from free/local models and automatically cascade to the next stronger tier on malformed output.
+- [ ] **M22.3 · Runaway agent loop breaker:** Detect repeated identical tool-call/prompt hashes within a session window and short-circuit or downgrade before burning token budgets.
+
+## Milestone 23 — Era 10: Context Compression & Prompt Diet
+
+- [ ] **M23.1 · Cross-adapter tool-output & log compaction:** Extend tool-output trimming to Anthropic & Responses, plus middle-truncation of large build logs/stack traces (`>4K` chars).
+- [ ] **M23.2 · Automatic provider prompt-cache breakpoints:** Auto-inject Anthropic `cache_control: {"type": "ephemeral"}` on long system prompts and tool schemas (`>1024` tokens).
+- [ ] **M23.3 · Semantic L2 cache auto-tuning:** Per-task cosine threshold & TTL tuning (`classify`, `extract`, `summarize`) to lift cache hit rate safely without false hits.
+
+## Milestone 24 — Era 11: Quality Evals & Cost-Per-Outcome Arena
+
+- [ ] **M24.1 · Automated golden-task eval CLI (`llm-router eval`):** Score `ollama:gemma4:*`, `groq`, `nvidia`, `cloudflare`, `cohere`, and `subq` on coding/extraction/summarization rubrics with SQLite history.
+- [ ] **M24.2 · Async shadow quality judge:** Sample `5%` of free-pool responses asynchronously against a deterministic rubric/reference model to detect silent upstream degradation.
+- [ ] **M24.3 · Model Quality vs. Cost leaderboard in Dashboard:** Add a `/dashboard` view comparing pass rate, p95 latency, and `$` saved per model/provider.
+
+## Milestone 25 — Era 12: VRAM-Aware Local Scheduling, Modularity & Reporting
+
+- [ ] **M25.1 · VRAM-aware Ollama scheduling:** Query Ollama `/api/ps` to prefer whichever Gemma 4 model (`e2b`/`e4b`/`12b`/`26b`/`31b`) is already warm in VRAM.
+- [ ] **M25.2 · Hotspot modularity & race-clean CI:** Split remaining `>350L` files (`bench/main.go`, `proxy.go`, `mcp/server.go`, `openai.go`, `free_cloud.go`) and enforce `go test -race ./...` in CI.
+- [ ] **M25.3 · Monthly savings report & budget alerts:** Add `llm-router report --month YYYY-MM` (Markdown/CSV) and Windows toast / webhook alerts when budgets cross `soft_warn_pct`.
+
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)
