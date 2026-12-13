@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Cross Adapter Virtual Keys And Budget Scopes
 ticket: local://LLRP:LLRP-Plan-Cross-Adapter-Virtual-Keys-And-Budget-Scopes-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 701d7df970ee52f49e1d47fdb4feb1649aa72d89d5516f4807b249f19733539f
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/67
 ---
 # Cross Adapter Virtual Keys And Budget Scopes
 
