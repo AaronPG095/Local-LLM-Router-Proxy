@@ -73,7 +73,13 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 			w.Header().Set("X-Router-Trimmed-Chars", fmt.Sprintf("%d", savedChars))
 		}
 	}
-	rawBody = injectAnthropicCacheControl(rawBody, st.cfg.Compression.AnthropicCacheControl)
+	if st.cfg.Compression.AnthropicCacheControl {
+		var injected bool
+		rawBody, injected = injectAnthropicCacheControl(rawBody, 4096)
+		if injected {
+			w.Header().Set("X-Router-Prompt-Cache-Control", "injected")
+		}
+	}
 	routeDec := st.engine.Evaluate(router.RequestContext{
 		APIFormat:          "anthropic_messages",
 		RequestedModel:     requestedModel,

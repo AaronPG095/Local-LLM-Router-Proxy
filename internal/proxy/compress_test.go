@@ -90,7 +90,7 @@ func TestTrimOldAnthropicToolResultsAndInjectCacheControl(t *testing.T) {
 	if saved != 100 {
 		t.Fatalf("expected 100 saved chars, got %d", saved)
 	}
-	boosted := injectAnthropicCacheControl(trimmed, cfg.AnthropicCacheControl)
+	boosted, _ := injectAnthropicCacheControl(trimmed, 1)
 
 	var parsed struct {
 		System []map[string]any `json:"system"`
