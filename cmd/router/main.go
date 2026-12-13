@@ -29,6 +29,10 @@ func main() {
 		runStats(os.Args[2:])
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "wire" {
+		runWire(os.Args[2:])
+		return
+	}
 	cfgPath := flag.String("config", "router.config.yaml", "path to router YAML config")
 	credentialStore := flag.String("credential-store", os.Getenv("LLM_ROUTER_CREDENTIAL_STORE"), "override the Windows DPAPI credential store path")
 	flag.Parse()
