@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Live UCB Bandit Wiring
 ticket: local://LLRP:LLRP-Plan-Live-UCB-Bandit-Wiring-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 06b214107a44b12ac33fafeaebd8c7be096022f083339f888e7fb87959b98924
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/64
 ---
 # Live UCB Bandit Wiring
 
