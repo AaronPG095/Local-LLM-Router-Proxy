@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Lock Free Request State Snapshot
 ticket: local://LLRP:LLRP-Plan-Lock-Free-Request-State-Snapshot-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 533f3580b98df649f7c75d015e9085bc1e24c9839c25b473e82ee32e8f0578b7
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/66
 ---
 # Lock Free Request State Snapshot
 
