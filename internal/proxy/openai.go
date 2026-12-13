@@ -141,6 +141,13 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		len(privacyValues) == 1 && strings.EqualFold(strings.TrimSpace(privacyValues[0]), "non-sensitive") &&
 		st.cfg.FreeCloud.HasTaskModel(task.kind)
 	allowFreeCloud := r.Header.Get("X-Router-Free-Cloud") == "allow" || automatic
+	secretDivert := !private && allowFreeCloud && ContainsSecret(reqBody)
+	if secretDivert {
+		private = true
+		allowFreeCloud = false
+		w.Header().Set("X-Router-Privacy-Divert", "secret_detected")
+		s.privacyDivertCount.Add(1)
+	}
 	unresolvedAlias := st.cfg.FreeCloud.VerifiedOnly && requestedModel == "router/local" && routeDec.Primary.Model == requestedModel
 	useCache := !allowFreeCloud && task.kind != "extract" && !unresolvedAlias
 	var lookupReq cache.LookupRequest
@@ -161,6 +168,12 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	})
 	candidates, client := dispatchPlan.Candidates, dispatchPlan.Client
 	expandedFreePool := dispatchPlan.ExpandedFreePool
+	if secretDivert {
+		localCandidates := s.localChatCandidates(candidates)
+		if len(localCandidates) > 0 {
+			candidates = localCandidates
+		}
+	}
 	prefixHash := ComputePrefixHash(reqBody)
 	if s.affinity != nil && len(candidates) > 1 && prefixHash != "" {
 		var stickyHit bool
