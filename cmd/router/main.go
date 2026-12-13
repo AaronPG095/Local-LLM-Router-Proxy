@@ -156,4 +156,16 @@ func runStats(args []string) {
 	for _, p := range providers {
 		fmt.Printf("| %s | %d | %d | %d | %dms |\n", p.Provider, p.Requests, p.ErrorRequests, p.TotalTokens, p.AvgLatencyMs)
 	}
+
+	shadowSum, err := store.GetShadowSummary(ctx, 0)
+	if err == nil {
+		ar := cfg.FreeCloud.AdaptiveRouting
+		ver := ar.ProfileVersion
+		if ver == "" {
+			ver = "static"
+		}
+		fmt.Printf("\n## Adaptive Routing (profile=%s, enabled=%t, rollback=%t)\n", ver, ar.Enabled, ar.RollbackToStatic)
+		fmt.Printf("- Promoted tasks: %v | Canary tasks: %v\n", ar.PromotedTasks, ar.CanaryTasks)
+		fmt.Printf("- Shadow samples: %d (diff rate: %.1f%%, avg predicted delta: %dms)\n", shadowSum.TotalSamples, shadowSum.DiffRate*100, shadowSum.AvgPredictedLatencyDeltaMs)
+	}
 }

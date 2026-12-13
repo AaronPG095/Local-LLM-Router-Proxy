@@ -55,3 +55,30 @@ func TestApplyAdaptiveCanaryGatesAndRollback(t *testing.T) {
 		t.Fatalf("expected disabled / groq, got %s / %+v", reason, got)
 	}
 }
+
+func TestAdaptiveSecondTaskPromotionAndRollback(t *testing.T) {
+	cands := []router.RouteTarget{
+		{Provider: "groq", Model: "qwen/qwen3.8-27b"},
+		{Provider: "nvidia", Model: "nvidia/nemotron-3.5-super-vl-120b-a12b"},
+	}
+	shadow := ShadowDecision{
+		Top:     router.RouteTarget{Provider: "nvidia", Model: "nvidia/nemotron-3.5-super-vl-120b-a12b"},
+		Differs: true,
+	}
+	cfg := config.AdaptiveRoutingConfig{
+		Enabled:        true,
+		ProfileVersion: "v1.1",
+		CanaryTasks:    []string{"classify"},
+		PromotedTasks:  []string{"summarize"},
+		MinSamples:     10,
+	}
+	got, reason := ApplyAdaptiveCanary("summarize", cands, shadow, 15, 0, 0, cfg)
+	if reason != "promoted" || got[0].Provider != "nvidia" {
+		t.Fatalf("expected promoted / nvidia, got %s / %+v", reason, got)
+	}
+	cfg.RollbackToStatic = true
+	got, reason = ApplyAdaptiveCanary("summarize", cands, shadow, 15, 0, 0, cfg)
+	if reason != "rolled_back" || got[0].Provider != "groq" {
+		t.Fatalf("expected rolled_back / groq, got %s / %+v", reason, got)
+	}
+}

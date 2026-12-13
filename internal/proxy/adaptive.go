@@ -19,10 +19,15 @@ func ApplyAdaptiveCanary(
 	fallbackRate float64,
 	cfg config.AdaptiveRoutingConfig,
 ) ([]router.RouteTarget, string) {
+	if cfg.RollbackToStatic {
+		return candidates, "rolled_back"
+	}
 	if !cfg.Enabled {
 		return candidates, "disabled"
 	}
-	if taskKind == "" || !slices.Contains(cfg.CanaryTasks, taskKind) {
+	isPromoted := taskKind != "" && slices.Contains(cfg.PromotedTasks, taskKind)
+	isCanary := taskKind != "" && slices.Contains(cfg.CanaryTasks, taskKind)
+	if !isPromoted && !isCanary {
 		return candidates, "task_not_opted_in"
 	}
 	minSamples := cfg.MinSamples
@@ -52,6 +57,9 @@ func ApplyAdaptiveCanary(
 		if c != shadow.Top {
 			out = append(out, c)
 		}
+	}
+	if isPromoted {
+		return out, "promoted"
 	}
 	return out, "canary_promoted"
 }

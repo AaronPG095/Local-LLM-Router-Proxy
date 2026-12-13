@@ -27,11 +27,14 @@ type AttestedFreeProviderConfig struct {
 }
 
 type AdaptiveRoutingConfig struct {
-	Enabled         bool     `yaml:"enabled"`
-	CanaryTasks     []string `yaml:"canary_tasks"`
-	MinSamples      int      `yaml:"min_samples"`
-	MaxFallbackRate float64  `yaml:"max_fallback_rate"`
-	MaxErrorRate    float64  `yaml:"max_error_rate"`
+	Enabled          bool     `yaml:"enabled"`
+	ProfileVersion   string   `yaml:"profile_version"`
+	CanaryTasks      []string `yaml:"canary_tasks"`
+	PromotedTasks    []string `yaml:"promoted_tasks"`
+	RollbackToStatic bool     `yaml:"rollback_to_static"`
+	MinSamples       int      `yaml:"min_samples"`
+	MaxFallbackRate  float64  `yaml:"max_fallback_rate"`
+	MaxErrorRate     float64  `yaml:"max_error_rate"`
 }
 
 // IsTrialExpired reports whether the configured expiry has been reached.
