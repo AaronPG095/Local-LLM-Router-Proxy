@@ -51,6 +51,9 @@ func main() {
 	if err != nil {
 		log.Fatalf("init telemetry recorder: %v", err)
 	}
+	if cfg.Telemetry.OTLPEndpoint != "" {
+		recorder.SetOTLPExporter(cfg.Telemetry.OTLPEndpoint)
+	}
 
 	guard := budget.NewGuard(store, cfg.Budgets)
 	srv := proxy.NewServer(cfg, store, recorder, guard)

@@ -19,7 +19,19 @@ import (
 type Recorder struct {
 	store     *storage.Store
 	jsonlPath string
+	otlp      *OTLPExporter
+	otlpMu    sync.RWMutex
 	mu        sync.Mutex
+}
+
+// SetOTLPExporter configures an optional OTLP/HTTP JSON span exporter.
+func (r *Recorder) SetOTLPExporter(endpoint string) {
+	if r == nil {
+		return
+	}
+	r.otlpMu.Lock()
+	r.otlp = NewOTLPExporter(endpoint)
+	r.otlpMu.Unlock()
 }
 
 // NewRecorder creates a Recorder and ensures the JSONL parent directory exists.
@@ -73,6 +85,13 @@ func (r *Recorder) Record(ctx context.Context, rec storage.RequestLog) error {
 		if closeErr != nil {
 			return fmt.Errorf("close jsonl: %w", closeErr)
 		}
+	}
+
+	r.otlpMu.RLock()
+	otlp := r.otlp
+	r.otlpMu.RUnlock()
+	if otlp != nil {
+		otlp.Emit(rec)
 	}
 	return nil
 }
