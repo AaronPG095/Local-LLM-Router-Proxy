@@ -194,6 +194,11 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		if s.adaptiveRollback.Load() {
 			adaptiveCfg.RollbackToStatic = true
 		}
+		if tripped, tripReason := EvaluateAdaptiveCircuitBreaker(samples, errorRate, fallbackRate, adaptiveCfg); tripped {
+			s.adaptiveRollback.Store(true)
+			adaptiveCfg.RollbackToStatic = true
+			w.Header().Set("X-Router-Adaptive-Circuit-Breaker", tripReason)
+		}
 		candidates, routeReason = ApplyAdaptiveCanary(task.kind, candidates, shadowDec, samples, errorRate, fallbackRate, adaptiveCfg)
 		if routeReason != "" {
 			w.Header().Set("X-Router-Route-Reason", routeReason)
