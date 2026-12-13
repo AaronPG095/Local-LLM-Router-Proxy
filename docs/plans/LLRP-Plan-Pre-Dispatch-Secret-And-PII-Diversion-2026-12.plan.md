@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Pre Dispatch Secret And PII Diversion
 ticket: local://LLRP:LLRP-Plan-Pre-Dispatch-Secret-And-PII-Diversion-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,15 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Pre-Dispatch-Secret-And-PII-Diversion-2026-12
 agent: Codex
+branch: feat/m22-1-secret-diversion
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-13
+reviewedBy: Other
+reviewVerdict: pass
+reviewSession: llm-router-offload
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 5e65f5826576793767a5cd8e12009f9cafc717e89d536c3f8696a7a4dd71ae14
 ---
 # Pre Dispatch Secret And PII Diversion
 
@@ -28,15 +37,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `ContainsSecret` detects PEM private keys, API keys (`sk-`, `sk-ant-`, `ghp_`, `AKIA`, `AIza`), and Bearer tokens without false positives on normal code.
-- [ ] AC2: `handleOpenAIChat` auto-diverts free-cloud requests with secrets to local Ollama, sets `X-Router-Privacy-Divert: secret_detected`, and increments `privacyDivertCount`.
-- [ ] AC3: `go test ./internal/proxy` and `go build` pass, and `ROADMAP.md` M22.1 is checked off.
+- [x] AC1: `ContainsSecret` detects PEM private keys, API keys (`sk-`, `sk-ant-`, `ghp_`, `AKIA`, `AIza`), and Bearer tokens without false positives on normal code. verified: TestContainsSecret passed
+- [x] AC2: `handleOpenAIChat` auto-diverts free-cloud requests with secrets to local Ollama, sets `X-Router-Privacy-Divert: secret_detected`, and increments `privacyDivertCount`. verified: handleOpenAIChat diverts to local Ollama with X-Router-Privacy-Divert and privacyDivertCount
+- [x] AC3: `go test ./internal/proxy` and `go build` pass, and `ROADMAP.md` M22.1 is checked off. verified: go test ./internal/proxy and go build passed; ROADMAP.md M22.1 checked
 
 ## Steps
 
-- [ ] Create `internal/proxy/privacy_guard.go` with `ContainsSecret` (AC1)
-- [ ] Wire secret diversion into `internal/proxy/openai.go` (AC2)
-- [ ] Add `internal/proxy/privacy_guard_test.go`, run `go test ./internal/proxy` + `go build`, and check off M22.1 in `ROADMAP.md` (AC3)
+- [x] Create `internal/proxy/privacy_guard.go` with `ContainsSecret` (AC1)
+- [x] Wire secret diversion into `internal/proxy/openai.go` (AC2)
+- [x] Add `internal/proxy/privacy_guard_test.go`, run `go test ./internal/proxy` + `go build`, and check off M22.1 in `ROADMAP.md` (AC3)
 
 ## Risks
 
@@ -53,3 +62,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-13 21:14 UTC, Other (review: pass): ContainsSecret, local Ollama diversion, X-Router-Privacy-Divert, and tests verified. [reviewer: llm-router-offload]
