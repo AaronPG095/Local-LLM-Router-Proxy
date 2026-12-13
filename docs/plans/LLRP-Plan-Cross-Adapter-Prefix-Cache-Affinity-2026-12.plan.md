@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Cross Adapter Prefix Cache Affinity
 ticket: local://LLRP:LLRP-Plan-Cross-Adapter-Prefix-Cache-Affinity-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: fae45842b1034477f499c0f4caf3696c2a018c37fe0d89fa421792866935f935
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/68
 ---
 # Cross Adapter Prefix Cache Affinity
 
