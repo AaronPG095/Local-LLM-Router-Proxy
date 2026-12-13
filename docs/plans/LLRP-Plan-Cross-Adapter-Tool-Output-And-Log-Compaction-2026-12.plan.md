@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Cross Adapter Tool Output And Log Compaction
 ticket: local://LLRP:LLRP-Plan-Cross-Adapter-Tool-Output-And-Log-Compaction-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: be3b4930c4a7ea462c9486e7239a11410e7b3f95255c5688dd27030b4da5bc16
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/72
 ---
 # Cross Adapter Tool Output And Log Compaction
 
