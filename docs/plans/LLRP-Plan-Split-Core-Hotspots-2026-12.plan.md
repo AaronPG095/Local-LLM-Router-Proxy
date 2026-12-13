@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Split Core Hotspots
 ticket: local://LLRP:LLRP-Plan-Split-Core-Hotspots-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: research-bb8539ea
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 8229a2248a501fc2c34c432f3f33a7e894597d7a76c6c0dca83030e932b519c9
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/56
 ---
 # Split Core Hotspots
 
