@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Dashboard V2
 ticket: local://LLRP:LLRP-Plan-Dashboard-V2-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 377abe3a5ce08ad825726cb4b68cf2831cd738c9c3d6b96ba1f7ac34b25815c3
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/65
 ---
 # Dashboard V2
 
