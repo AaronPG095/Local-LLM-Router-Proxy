@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Runaway Agent Loop Breaker
 ticket: local://LLRP:LLRP-Plan-Runaway-Agent-Loop-Breaker-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 0415f6e5a5e721ad2a1c890d5628fc9547b0054117d5c9a017c855d3a822ad33
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/71
 ---
 # Runaway Agent Loop Breaker
 
