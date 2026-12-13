@@ -26,6 +26,14 @@ type AttestedFreeProviderConfig struct {
 	Tasks               []string `yaml:"tasks"`
 }
 
+type AdaptiveRoutingConfig struct {
+	Enabled         bool     `yaml:"enabled"`
+	CanaryTasks     []string `yaml:"canary_tasks"`
+	MinSamples      int      `yaml:"min_samples"`
+	MaxFallbackRate float64  `yaml:"max_fallback_rate"`
+	MaxErrorRate    float64  `yaml:"max_error_rate"`
+}
+
 // IsTrialExpired reports whether the configured expiry has been reached.
 func (p AttestedFreeProviderConfig) IsTrialExpired(now time.Time) bool {
 	if p.TrialExpiresAt == "" {
@@ -52,6 +60,7 @@ type FreeCloudConfig struct {
 	GeminiNoBillingAttested  bool                         `yaml:"gemini_no_billing_attested"`
 	GeminiModels             []string                     `yaml:"gemini_models"`
 	AttestedProviders        []AttestedFreeProviderConfig `yaml:"attested_providers"`
+	AdaptiveRouting          AdaptiveRoutingConfig        `yaml:"adaptive_routing"`
 }
 
 var googleProjectID = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)

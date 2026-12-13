@@ -158,8 +158,30 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	})
 	candidates, client := dispatchPlan.Candidates, dispatchPlan.Client
 	expandedFreePool := dispatchPlan.ExpandedFreePool
+	routeReason := ""
 	if expandedFreePool && !private && len(candidates) > 0 {
-		_ = s.recordShadowRank(r.Context(), requestedModel, task.kind, len(reqBody)/4, candidates)
+		shadowDec := s.recordShadowRank(r.Context(), requestedModel, task.kind, len(reqBody)/4, candidates)
+		var samples int
+		var errorRate float64
+		if s.store != nil {
+			if sum, err := s.store.GetShadowSummary(r.Context(), 0); err == nil {
+				samples = int(sum.TotalSamples)
+			}
+			if pstats, err := s.store.GetProviderStats(r.Context(), 0); err == nil {
+				var tot, errs int64
+				for _, ps := range pstats {
+					tot += ps.Requests
+					errs += ps.ErrorRequests
+				}
+				if tot > 0 {
+					errorRate = float64(errs) / float64(tot)
+				}
+			}
+		}
+		candidates, routeReason = ApplyAdaptiveCanary(task.kind, candidates, shadowDec, samples, errorRate, 0, s.cfg.FreeCloud.AdaptiveRouting)
+		if routeReason != "" {
+			w.Header().Set("X-Router-Route-Reason", routeReason)
+		}
 	}
 	if allowFreeCloud {
 		downgrade := dispatch.downgrade
