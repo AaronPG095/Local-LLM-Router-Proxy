@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Pre Dispatch Secret And PII Diversion
 ticket: local://LLRP:LLRP-Plan-Pre-Dispatch-Secret-And-PII-Diversion-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: fbcd433862ccdd240b5a8ebd56aa2a0eb0d2ef7d2b7ad14ddbf5f8adb424cd3c
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/69
 ---
 # Pre Dispatch Secret And PII Diversion
 
