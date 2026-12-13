@@ -212,3 +212,34 @@ func TestGetFallbackRate(t *testing.T) {
 		t.Fatalf("expected fallback rate 0.5, got %v", rate)
 	}
 }
+
+func TestGetRecentRequests(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "recent.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	ctx := context.Background()
+	now := time.Now().Unix()
+	for i := 0; i < 3; i++ {
+		if err := store.InsertRequestLog(ctx, RequestLog{
+			ID:             fmt.Sprintf("req-%d", i),
+			TsUTC:          now + int64(i),
+			RequestedModel: "router/free",
+			RoutedProvider: "groq",
+			RoutedModel:    "llama-3.3-70b",
+			StatusCode:     200,
+		}); err != nil {
+			t.Fatalf("InsertRequestLog: %v", err)
+		}
+	}
+
+	got, err := store.GetRecentRequests(ctx, 2)
+	if err != nil {
+		t.Fatalf("GetRecentRequests: %v", err)
+	}
+	if len(got) != 2 || got[0].ID != "req-2" || got[1].ID != "req-1" {
+		t.Fatalf("unexpected recent requests order/len: %+v", got)
+	}
+}

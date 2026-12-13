@@ -628,3 +628,51 @@ WHERE ts_utc >= ?`, sinceUTC).Scan(&total, &fallbacks)
 	}
 	return float64(fallbacks) / float64(total), nil
 }
+
+// GetRecentRequests returns up to limit most recent requests ordered by ts_utc DESC.
+func (s *Store) GetRecentRequests(ctx context.Context, limit int) ([]RequestLog, error) {
+	if s == nil || s.db == nil {
+		return nil, nil
+	}
+	if limit <= 0 {
+		limit = 50
+	}
+	if limit > 200 {
+		limit = 200
+	}
+	const q = `
+SELECT
+	id, ts_utc, project_id, session_id, api_format, requested_model,
+	routed_provider, routed_model, route_rule, fallback_attempts, is_stream,
+	status_code, error_code, cache_status, cache_similarity,
+	prompt_tokens, completion_tokens, cached_tokens,
+	estimated_cost_usd, baseline_cost_usd, saved_cost_usd, saved_tokens,
+	ttfb_ms, total_ms, proxy_overhead_ms
+FROM requests_log
+ORDER BY ts_utc DESC
+LIMIT ?`
+	rows, err := s.db.QueryContext(ctx, q, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []RequestLog
+	for rows.Next() {
+		var r RequestLog
+		var isStreamInt int
+		if err := rows.Scan(
+			&r.ID, &r.TsUTC, &r.ProjectID, &r.SessionID, &r.APIFormat, &r.RequestedModel,
+			&r.RoutedProvider, &r.RoutedModel, &r.RouteRule, &r.FallbackAttempts, &isStreamInt,
+			&r.StatusCode, &r.ErrorCode, &r.CacheStatus, &r.CacheSimilarity,
+			&r.PromptTokens, &r.CompletionTokens, &r.CachedTokens,
+			&r.EstimatedCostUSD, &r.BaselineCostUSD, &r.SavedCostUSD, &r.SavedTokens,
+			&r.TTFBMs, &r.TotalMs, &r.ProxyOverheadMs,
+		); err != nil {
+			return nil, err
+		}
+		r.IsStream = isStreamInt != 0
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

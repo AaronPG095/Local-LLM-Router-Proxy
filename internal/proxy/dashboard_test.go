@@ -1,0 +1,98 @@
+package proxy
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
+	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
+)
+
+func TestDashboardAndDashboardAPI(t *testing.T) {
+	cfg := &config.Config{
+		Providers: map[string]config.ProviderConfig{
+			"ollama": {Type: "openai_compat", BaseURL: "http://127.0.0.1:11434/v1"},
+		},
+		Routing: config.RoutingConfig{DefaultTarget: "ollama:gemma4:e4b"},
+	}
+	srv := newTestServerForReload(t, cfg)
+
+	if err := srv.store.InsertRequestLog(context.Background(), storage.RequestLog{
+		ID:             "dash-1",
+		TsUTC:          time.Now().Unix(),
+		RequestedModel: "router/free",
+		RoutedProvider: "ollama",
+		RoutedModel:    "gemma4:e4b",
+		StatusCode:     200,
+	}); err != nil {
+		t.Fatalf("InsertRequestLog: %v", err)
+	}
+
+	// GET /dashboard loopback -> 200 HTML
+	req := httptest.NewRequest(http.MethodGet, "/dashboard", nil)
+	req.RemoteAddr = "127.0.0.1:12345"
+	w := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 for /dashboard, got %d", w.Code)
+	}
+	body := w.Body.String()
+	for _, want := range []string{"Local LLM Router", "/admin/reload", "/cache", "/admin/adaptive/rollback"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("dashboard HTML missing %q", want)
+		}
+	}
+
+	// Non-loopback -> 403
+	req = httptest.NewRequest(http.MethodGet, "/dashboard", nil)
+	req.RemoteAddr = "203.0.113.10:12345"
+	w = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(w, req)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for non-loopback /dashboard, got %d", w.Code)
+	}
+
+	// POST -> 405
+	req = httptest.NewRequest(http.MethodPost, "/dashboard", nil)
+	req.RemoteAddr = "127.0.0.1:12345"
+	w = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(w, req)
+	if w.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("expected 405 for POST /dashboard, got %d", w.Code)
+	}
+
+	// GET /api/dashboard loopback -> 200 JSON
+	req = httptest.NewRequest(http.MethodGet, "/api/dashboard", nil)
+	req.RemoteAddr = "127.0.0.1:12345"
+	w = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 for /api/dashboard, got %d", w.Code)
+	}
+	var payload struct {
+		Summary        storage.MetricsSummary    `json:"summary"`
+		ProviderHealth map[string]ProviderHealth `json:"provider_health"`
+		RecentRequests []storage.RequestLog      `json:"recent_requests"`
+		Adaptive       dashboardAdaptiveStatus   `json:"adaptive"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode /api/dashboard: %v", err)
+	}
+	if len(payload.RecentRequests) != 1 || payload.RecentRequests[0].ID != "dash-1" {
+		t.Fatalf("unexpected recent_requests: %+v", payload.RecentRequests)
+	}
+
+	// Non-loopback /api/dashboard -> 403
+	req = httptest.NewRequest(http.MethodGet, "/api/dashboard", nil)
+	req.RemoteAddr = "203.0.113.10:12345"
+	w = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(w, req)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for non-loopback /api/dashboard, got %d", w.Code)
+	}
+}
