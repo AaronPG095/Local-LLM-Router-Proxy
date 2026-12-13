@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Automatic Provider Prompt Cache Breakpoints
 ticket: local://LLRP:LLRP-Plan-Automatic-Provider-Prompt-Cache-Breakpoints-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 9e60ba394bd16823d23e537a3b60976b07a04b0c9f975253cc870d36c20aea01
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/73
 ---
 # Automatic Provider Prompt Cache Breakpoints
 
