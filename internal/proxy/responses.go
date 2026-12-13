@@ -52,6 +52,13 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 
 	requestedModel, isStream, sysPrompt, hasTools, hasReasoning := extractResponsesMeta(rawBody)
 	prefixHash := ComputePrefixHash(rawBody)
+	if shouldCompress(r, st.cfg.Compression) {
+		var savedChars int
+		rawBody, savedChars = trimResponsesToolOutputs(rawBody, st.cfg.Compression)
+		if savedChars > 0 {
+			w.Header().Set("X-Router-Trimmed-Chars", fmt.Sprintf("%d", savedChars))
+		}
+	}
 	routeDec := st.engine.Evaluate(router.RequestContext{
 		APIFormat:          "openai_responses",
 		RequestedModel:     requestedModel,

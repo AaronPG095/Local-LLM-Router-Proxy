@@ -68,7 +68,7 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 	prefixHash := ComputePrefixHash(rawBody)
 	if shouldCompress(r, st.cfg.Compression) {
 		var savedChars int
-		rawBody, savedChars = trimOldAnthropicToolResults(rawBody, st.cfg.Compression)
+		rawBody, savedChars = trimAnthropicToolOutputs(rawBody, st.cfg.Compression)
 		if savedChars > 0 {
 			w.Header().Set("X-Router-Trimmed-Chars", fmt.Sprintf("%d", savedChars))
 		}

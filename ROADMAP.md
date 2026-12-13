@@ -186,7 +186,7 @@
 
 ## Milestone 23 — Era 10: Context Compression & Prompt Diet
 
-- [ ] **M23.1 · Cross-adapter tool-output & log compaction:** Extend tool-output trimming to Anthropic & Responses, plus middle-truncation of large build logs/stack traces (`>4K` chars).
+- [x] **M23.1 · Cross-adapter tool-output & log compaction:** Extend tool-output trimming to Anthropic & Responses, plus middle-truncation of large build logs/stack traces (`>4K` chars).
 - [ ] **M23.2 · Automatic provider prompt-cache breakpoints:** Auto-inject Anthropic `cache_control: {"type": "ephemeral"}` on long system prompts and tool schemas (`>1024` tokens).
 - [ ] **M23.3 · Semantic L2 cache auto-tuning:** Per-task cosine threshold & TTL tuning (`classify`, `extract`, `summarize`) to lift cache hit rate safely without false hits.
 
