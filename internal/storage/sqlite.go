@@ -607,3 +607,24 @@ WHERE ts_utc >= ?`, sinceUTC).Scan(&sum.TotalSamples, &sum.DiffCount, &sum.AvgPr
 	}
 	return sum, nil
 }
+
+// GetFallbackRate returns the fraction of logged requests since sinceUTC that used a fallback route.
+func (s *Store) GetFallbackRate(ctx context.Context, sinceUTC int64) (float64, error) {
+	if s == nil || s.db == nil {
+		return 0, nil
+	}
+	var total, fallbacks int64
+	err := s.db.QueryRowContext(ctx, `
+SELECT
+	COUNT(*),
+	COALESCE(SUM(CASE WHEN fallback_attempts != 0 THEN 1 ELSE 0 END), 0)
+FROM requests_log
+WHERE ts_utc >= ?`, sinceUTC).Scan(&total, &fallbacks)
+	if err != nil {
+		return 0, err
+	}
+	if total == 0 {
+		return 0, nil
+	}
+	return float64(fallbacks) / float64(total), nil
+}

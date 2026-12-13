@@ -162,7 +162,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	if expandedFreePool && !private && len(candidates) > 0 {
 		shadowDec := s.recordShadowRank(r.Context(), requestedModel, task.kind, len(reqBody)/4, candidates)
 		var samples int
-		var errorRate float64
+		var errorRate, fallbackRate float64
 		if s.store != nil {
 			if sum, err := s.store.GetShadowSummary(r.Context(), 0); err == nil {
 				samples = int(sum.TotalSamples)
@@ -177,8 +177,15 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 					errorRate = float64(errs) / float64(tot)
 				}
 			}
+			if fbRate, err := s.store.GetFallbackRate(r.Context(), 0); err == nil {
+				fallbackRate = fbRate
+			}
 		}
-		candidates, routeReason = ApplyAdaptiveCanary(task.kind, candidates, shadowDec, samples, errorRate, 0, s.cfg.FreeCloud.AdaptiveRouting)
+		adaptiveCfg := s.cfg.FreeCloud.AdaptiveRouting
+		if s.adaptiveRollback.Load() {
+			adaptiveCfg.RollbackToStatic = true
+		}
+		candidates, routeReason = ApplyAdaptiveCanary(task.kind, candidates, shadowDec, samples, errorRate, fallbackRate, adaptiveCfg)
 		if routeReason != "" {
 			w.Header().Set("X-Router-Route-Reason", routeReason)
 		}

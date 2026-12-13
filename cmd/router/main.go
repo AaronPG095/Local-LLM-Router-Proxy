@@ -54,6 +54,7 @@ func main() {
 
 	guard := budget.NewGuard(store, cfg.Budgets)
 	srv := proxy.NewServer(cfg, store, recorder, guard)
+	srv.SetConfigReloader(*cfgPath, *credentialStore)
 
 	addr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)
 	httpServer := &http.Server{
@@ -63,6 +64,7 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go srv.StartConfigWatcher(ctx, *cfgPath, *credentialStore, 2*time.Second)
 
 	go func() {
 		log.Printf("Local LLM Router Proxy listening on http://%s", addr)

@@ -7,6 +7,8 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -20,7 +22,10 @@ import (
 
 // Server is the HTTP reverse proxy for LLM providers.
 type Server struct {
-	cfg           *config.Config
+	mu               sync.RWMutex
+	reloadMu         sync.Mutex
+	adaptiveRollback atomic.Bool
+	cfg              *config.Config
 	store         *storage.Store
 	recorder      *telemetry.Recorder
 	guard         *budget.Guard
@@ -31,6 +36,7 @@ type Server struct {
 	privateClient *http.Client
 	freeCloudURL  string
 	geminiFree    *geminiFreeAdapter
+	reloadFn      func() error
 	mux           *http.ServeMux
 }
 
@@ -79,6 +85,8 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 	s.mux.HandleFunc("/healthz", s.handleHealthz)
 	s.mux.HandleFunc("/metrics/summary", s.handleMetricsSummary)
 	s.mux.HandleFunc("/cache", s.handleCache)
+	s.mux.HandleFunc("/admin/reload", s.handleAdminReload)
+	s.mux.HandleFunc("/admin/adaptive/rollback", s.handleAdminAdaptiveRollback)
 	s.mux.HandleFunc("/v1beta/models/", s.handleGemini)
 	s.mux.HandleFunc("/v1/chat/completions", s.handleOpenAIChat)
 	s.mux.HandleFunc("/v1/responses", s.handleOpenAIResponses)
