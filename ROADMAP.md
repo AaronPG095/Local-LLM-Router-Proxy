@@ -180,7 +180,7 @@
 
 ## Milestone 22 — Era 9: Input Guardrails, Secret Diversion & Schema Cascading
 
-- [ ] **M22.1 · Pre-dispatch secret & PII diversion:** Scan outbound free-cloud payloads for API keys, bearer tokens, and private keys; auto-divert sensitive payloads to local Ollama (`X-Router-Privacy-Divert: secret_detected`).
+- [x] **M22.1 · Pre-dispatch secret & PII diversion:** Scan outbound free-cloud payloads for API keys, bearer tokens, and private keys; auto-divert sensitive payloads to local Ollama (`X-Router-Privacy-Divert: secret_detected`).
 - [ ] **M22.2 · JSON & tool-call schema cascading:** Validate JSON / tool-call arguments from free/local models and automatically cascade to the next stronger tier on malformed output.
 - [ ] **M22.3 · Runaway agent loop breaker:** Detect repeated identical tool-call/prompt hashes within a session window and short-circuit or downgrade before burning token budgets.
 
