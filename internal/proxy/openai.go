@@ -158,6 +158,14 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	})
 	candidates, client := dispatchPlan.Candidates, dispatchPlan.Client
 	expandedFreePool := dispatchPlan.ExpandedFreePool
+	prefixHash := ComputePrefixHash(reqBody)
+	if s.affinity != nil && len(candidates) > 1 && prefixHash != "" {
+		var stickyHit bool
+		candidates, stickyHit = s.affinity.PreferWarm(candidates, prefixHash, time.Now())
+		if stickyHit {
+			w.Header().Set("X-Router-Prefix-Affinity", "hit")
+		}
+	}
 	routeReason := ""
 	if expandedFreePool && !private && len(candidates) > 0 {
 		shadowDec := s.recordShadowRank(r.Context(), requestedModel, task.kind, len(reqBody)/4, candidates)
@@ -254,6 +262,9 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	}
 	fallbackAttempts = max(0, dispatch.dispatched-1)
 	defer resp.Body.Close()
+	if s.affinity != nil && prefixHash != "" && resp != nil && resp.StatusCode < 400 {
+		s.affinity.Record(prefixHash, winner, time.Now())
+	}
 	if !handledByFreeCloud && validTask && task.kind == "extract" && resp.StatusCode == http.StatusOK {
 		const maxExtractionResponse = 64 << 10
 		body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxExtractionResponse+1))
