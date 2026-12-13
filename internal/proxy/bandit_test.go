@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
+	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 )
 
 func TestRankWithBandit_Disabled(t *testing.T) {
@@ -52,5 +53,22 @@ func TestRankWithBandit_ExploitAndExplore(t *testing.T) {
 	resExplore, mode := RankWithBandit(candidates, stats, 0.9, rngExplore)
 	if mode != "bandit_explore" || resExplore[0].Provider != "cohere" || len(resExplore) != 3 {
 		t.Fatalf("expected bandit_explore promoting cohere, got mode=%s res=%+v", mode, resExplore)
+	}
+}
+
+func TestBuildBanditArmStats(t *testing.T) {
+	cands := []router.RouteTarget{
+		{Provider: "groq", Model: "m1"},
+		{Provider: "nvidia", Model: "m2"},
+	}
+	pstats := []storage.ProviderStats{
+		{Provider: "groq", Requests: 10, ErrorRequests: 1, AvgLatencyMs: 300},
+	}
+	got := buildBanditArmStats(cands, pstats, nil)
+	if got["groq:m1"].Pulls != 10 || got["groq:m1"].SuccessRate != 0.9 || got["groq:m1"].AvgLatencyMs != 300 {
+		t.Fatalf("unexpected groq:m1 stats: %+v", got["groq:m1"])
+	}
+	if got["nvidia:m2"].Pulls != 0 || got["nvidia:m2"].SuccessRate != 1.0 {
+		t.Fatalf("unexpected nvidia:m2 stats: %+v", got["nvidia:m2"])
 	}
 }

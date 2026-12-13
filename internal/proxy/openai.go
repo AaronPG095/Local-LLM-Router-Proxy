@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/rand"
 	"net/http"
 	"slices"
 	"strings"
@@ -172,11 +173,13 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		shadowDec := s.recordShadowRank(r.Context(), requestedModel, task.kind, len(reqBody)/4, candidates)
 		var samples int
 		var errorRate, fallbackRate float64
+		var pstats []storage.ProviderStats
 		if s.store != nil {
 			if sum, err := s.store.GetShadowSummary(r.Context(), 0); err == nil {
 				samples = int(sum.TotalSamples)
 			}
-			if pstats, err := s.store.GetProviderStats(r.Context(), 0); err == nil {
+			if psList, err := s.store.GetProviderStats(r.Context(), 0); err == nil {
+				pstats = psList
 				var tot, errs int64
 				for _, ps := range pstats {
 					tot += ps.Requests
@@ -200,6 +203,18 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("X-Router-Adaptive-Circuit-Breaker", tripReason)
 		}
 		candidates, routeReason = ApplyAdaptiveCanary(task.kind, candidates, shadowDec, samples, errorRate, fallbackRate, adaptiveCfg)
+		if adaptiveCfg.Enabled && !adaptiveCfg.RollbackToStatic && adaptiveCfg.ExplorePct > 0 && len(candidates) > 1 {
+			armStats := buildBanditArmStats(candidates, pstats, s.tracker)
+			var banditReason string
+			candidates, banditReason = RankWithBandit(candidates, armStats, adaptiveCfg.ExplorePct, rand.New(rand.NewSource(time.Now().UnixNano())))
+			w.Header().Set("X-Router-Bandit-Reason", banditReason)
+			switch banditReason {
+			case "bandit_explore":
+				s.banditExploreCount.Add(1)
+			case "bandit_exploit":
+				s.banditExploitCount.Add(1)
+			}
+		}
 		if routeReason != "" {
 			w.Header().Set("X-Router-Route-Reason", routeReason)
 		}
