@@ -157,7 +157,7 @@
 ## Milestone 18 — Era 5: Modularity, Prefix-Cache Affinity & Multi-Client Isolation
 
 - [x] **M18.1 · Split core hotspots:** Refactor `internal/storage/sqlite.go` and `internal/proxy/cooldown.go` into focused files (`<350` lines each) with zero behavior change.
-- [ ] **M18.2 · Prefix-cache-aware sticky routing:** Track prompt-prefix hashes to prefer the warm provider/model when eligible and within headroom.
+- [x] **M18.2 · Prefix-cache-aware sticky routing:** Track prompt-prefix hashes to prefer the warm provider/model when eligible and within headroom.
 - [ ] **M18.3 · Per-client virtual keys & budget scopes:** Support scoped client keys with independent session/daily budget limits and telemetry attribution.
 
 ## Milestone 19 — Era 6: Closed-Loop Bandit & Autonomous Pool Steward
