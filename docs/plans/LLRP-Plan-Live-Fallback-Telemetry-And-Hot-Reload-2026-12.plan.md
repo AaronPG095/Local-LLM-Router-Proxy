@@ -13,6 +13,12 @@ agent: Gemini
 branch: feat/m17-1-fallback-hot-reload
 worktree: Local-LLM-Router-Proxy
 startedAt: 2026-12-13
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: research-dae51fab
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: f5839005a9fc919d8886a51a92b82cd88df5ac3e10065c1afa590e2bd52e14e1
 ---
 # Live Fallback Telemetry And Hot Reload
 
@@ -59,3 +65,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-13 11:28 UTC, Gemini (review: warn): reloadMu, adaptiveRollback atomic.Bool, GetFallbackRate, and loopback-only admin endpoints verified; concurrent in-flight request snapshotting deferred. [reviewer: research-dae51fab]
