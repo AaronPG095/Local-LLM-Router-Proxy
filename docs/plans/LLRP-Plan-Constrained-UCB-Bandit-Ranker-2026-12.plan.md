@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Constrained UCB Bandit Ranker
 ticket: local://LLRP:LLRP-Plan-Constrained-UCB-Bandit-Ranker-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: research-e54790bd
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: f59bed2b700f2b8ea8198dfd192cf2b6690b851a27bdff40f609d3785f0aff6f
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/59
 ---
 # Constrained UCB Bandit Ranker
 
