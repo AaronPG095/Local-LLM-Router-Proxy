@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Lock Free Request State Snapshot
 ticket: local://LLRP:LLRP-Plan-Lock-Free-Request-State-Snapshot-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,15 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Lock-Free-Request-State-Snapshot-2026-12
 agent: Codex
+branch: feat/m21-1-state-snapshot
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-13
+reviewedBy: Other
+reviewVerdict: pass
+reviewSession: llm-router-offload
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 533f3580b98df649f7c75d015e9085bc1e24c9839c25b473e82ee32e8f0578b7
 ---
 # Lock Free Request State Snapshot
 
@@ -28,15 +37,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `Server.snapshot()` returns `(cfg, engine, cache, geminiFree, guard)` under `s.mu.RLock()`.
-- [ ] AC2: `handleMetricsSummary`, `handleCache`, `handleOpenAIChat`, `handleOpenAIResponses`, `handleAnthropicMessages`, and `handleGemini` use `st := s.snapshot()`.
-- [ ] AC3: Concurrent reload + request test, `go test ./internal/proxy`, and `go build` pass, and `ROADMAP.md` M21.1 is checked off.
+- [x] AC1: `Server.snapshot()` returns `(cfg, engine, cache, geminiFree, guard)` under `s.mu.RLock()`. verified: serverState and Server.snapshot() added in reload.go
+- [x] AC2: `handleMetricsSummary`, `handleCache`, `handleOpenAIChat`, `handleOpenAIResponses`, `handleAnthropicMessages`, and `handleGemini` use `st := s.snapshot()`. verified: st := s.snapshot() wired in proxy.go, openai.go, responses.go, anthropic.go, gemini.go
+- [x] AC3: Concurrent reload + request test, `go test ./internal/proxy`, and `go build` pass, and `ROADMAP.md` M21.1 is checked off. verified: TestConcurrentReloadAndRequests + go test ./internal/proxy + go build passed; ROADMAP.md M21.1 checked
 
 ## Steps
 
-- [ ] Add `serverState` and `Server.snapshot()` to `internal/proxy/reload.go` (AC1)
-- [ ] Wire `st := s.snapshot()` across `proxy.go`, `openai.go`, `responses.go`, `anthropic.go`, and `gemini.go` (AC2)
-- [ ] Add concurrent reload + request test in `internal/proxy/reload_test.go`, verify `go test ./internal/proxy` + `go build`, and check off M21.1 in `ROADMAP.md` (AC3)
+- [x] Add `serverState` and `Server.snapshot()` to `internal/proxy/reload.go` (AC1)
+- [x] Wire `st := s.snapshot()` across `proxy.go`, `openai.go`, `responses.go`, `anthropic.go`, and `gemini.go` (AC2)
+- [x] Add concurrent reload + request test in `internal/proxy/reload_test.go`, verify `go test ./internal/proxy` + `go build`, and check off M21.1 in `ROADMAP.md` (AC3)
 
 ## Risks
 
@@ -53,3 +62,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-13 20:53 UTC, Other (review: pass): Server.snapshot() across all 4 adapters + proxy.go and TestConcurrentReloadAndRequests verified. [reviewer: llm-router-offload]
