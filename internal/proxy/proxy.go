@@ -22,10 +22,13 @@ import (
 
 // Server is the HTTP reverse proxy for LLM providers.
 type Server struct {
-	mu               sync.RWMutex
-	reloadMu         sync.Mutex
-	adaptiveRollback atomic.Bool
-	cfg              *config.Config
+	mu                 sync.RWMutex
+	reloadMu           sync.Mutex
+	adaptiveRollback   atomic.Bool
+	banditExploreCount atomic.Int64
+	banditExploitCount atomic.Int64
+	privacyDivertCount atomic.Int64
+	cfg                *config.Config
 	store         *storage.Store
 	recorder      *telemetry.Recorder
 	guard         *budget.Guard

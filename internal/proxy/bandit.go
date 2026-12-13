@@ -5,6 +5,7 @@ import (
 	"math/rand"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
+	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 )
 
 const maxBanditExplorePct = 0.25
@@ -69,4 +70,34 @@ func RankWithBandit(candidates []router.RouteTarget, stats map[string]BanditArmS
 	out = append(out, candidates[:bestIdx]...)
 	out = append(out, candidates[bestIdx+1:]...)
 	return out, reason
+}
+
+func buildBanditArmStats(candidates []router.RouteTarget, pstats []storage.ProviderStats, tracker *ProviderTracker) map[string]BanditArmStats {
+	byProvider := make(map[string]storage.ProviderStats, len(pstats))
+	for _, ps := range pstats {
+		byProvider[ps.Provider] = ps
+	}
+	out := make(map[string]BanditArmStats, len(candidates))
+	for _, c := range candidates {
+		ps := byProvider[c.Provider]
+		successRate := 1.0
+		if ps.Requests > 0 {
+			successRate = float64(ps.Requests-ps.ErrorRequests) / float64(ps.Requests)
+			if successRate < 0 {
+				successRate = 0
+			}
+		}
+		avgLat := ps.AvgLatencyMs
+		if tracker != nil {
+			if mLat := tracker.ModelAvgLatencyMs(c.Provider, c.Model); mLat > 0 {
+				avgLat = mLat
+			}
+		}
+		out[c.Provider+":"+c.Model] = BanditArmStats{
+			Pulls:        ps.Requests,
+			SuccessRate:  successRate,
+			AvgLatencyMs: avgLat,
+		}
+	}
+	return out
 }
