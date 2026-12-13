@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Per Client Virtual Keys And Budget Scopes
 ticket: local://LLRP:LLRP-Plan-Per-Client-Virtual-Keys-And-Budget-Scopes-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: research-24318cec
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 588268b6722a5146cffcdf32a4c44ff7235cc36c6b002eeab505cadae57ca7d8
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/58
 ---
 # Per Client Virtual Keys And Budget Scopes
 
