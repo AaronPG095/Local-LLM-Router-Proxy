@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Auto Rollback Circuit Breaker
 ticket: local://LLRP:LLRP-Plan-Auto-Rollback-Circuit-Breaker-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: research-00611ef5
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 1d83d061ffda3dd268e24a9afb1efddb7b19e9201a78cba2d1cfacc6116bb3e5
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/60
 ---
 # Auto Rollback Circuit Breaker
 
