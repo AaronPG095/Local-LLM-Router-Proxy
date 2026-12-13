@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Prefix Cache Aware Sticky Routing
 ticket: local://LLRP:LLRP-Plan-Prefix-Cache-Aware-Sticky-Routing-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: research-b0ce8429
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: a15a756bc6d5cadebc159373f7b5b7e31ad41c0853251c05eaf35c7770d2735a
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/57
 ---
 # Prefix Cache Aware Sticky Routing
 
