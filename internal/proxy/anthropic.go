@@ -51,6 +51,7 @@ func extractAnthropicMeta(raw []byte) (model string, isStream bool, systemPrompt
 }
 
 func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request) {
+	st := s.snapshot()
 	start := time.Now()
 	if r.Method != http.MethodPost {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -64,15 +65,15 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 	}
 
 	requestedModel, isStream, sysPrompt, hasTools, hasReasoning := extractAnthropicMeta(rawBody)
-	if shouldCompress(r, s.cfg.Compression) {
+	if shouldCompress(r, st.cfg.Compression) {
 		var savedChars int
-		rawBody, savedChars = trimOldAnthropicToolResults(rawBody, s.cfg.Compression)
+		rawBody, savedChars = trimOldAnthropicToolResults(rawBody, st.cfg.Compression)
 		if savedChars > 0 {
 			w.Header().Set("X-Router-Trimmed-Chars", fmt.Sprintf("%d", savedChars))
 		}
 	}
-	rawBody = injectAnthropicCacheControl(rawBody, s.cfg.Compression.AnthropicCacheControl)
-	routeDec := s.engine.Evaluate(router.RequestContext{
+	rawBody = injectAnthropicCacheControl(rawBody, st.cfg.Compression.AnthropicCacheControl)
+	routeDec := st.engine.Evaluate(router.RequestContext{
 		APIFormat:          "anthropic_messages",
 		RequestedModel:     requestedModel,
 		Headers:            r.Header,
@@ -83,7 +84,7 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 	})
 
 	projectID, sessionID := extractScopes(r)
-	budgetDec, err := s.guard.Check(r.Context(), projectID, sessionID, routeDec.NeverDowngrade)
+	budgetDec, err := st.guard.Check(r.Context(), projectID, sessionID, routeDec.NeverDowngrade)
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "budget check failed")
 		return
@@ -98,7 +99,7 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 	}
 
 	lookupReq := s.buildCacheLookupReq(r, projectID, "anthropic_messages", routeDec, isStream, hasTools, rawBody)
-	lookupRes, _ := s.cache.Lookup(r.Context(), lookupReq)
+	lookupRes, _ := st.cache.Lookup(r.Context(), lookupReq)
 	if lookupRes.Hit {
 		s.serveCacheHit(r.Context(), w, start, projectID, sessionID, "anthropic_messages", "anthropic", requestedModel, routeDec, lookupRes)
 		return
@@ -110,8 +111,8 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 	candidates := dispatchPlan.Candidates
 	preUpstreamMs := time.Since(start).Milliseconds()
 
-	resp, winner, fallbackAttempts, err := executeWithFallbackTracked(r.Context(), candidates, s.tracker, s.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
-		pCfg, exists := s.cfg.Providers[t.Provider]
+	resp, winner, fallbackAttempts, err := executeWithFallbackTracked(r.Context(), candidates, s.tracker, st.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
+		pCfg, exists := st.cfg.Providers[t.Provider]
 		if !exists {
 			return nil, fmt.Errorf("provider %q not configured", t.Provider)
 		}
@@ -126,7 +127,7 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 		}
 		copyRequestHeaders(r.Header, upReq.Header)
 		if upReq.Header.Get("x-api-key") == "" {
-			if key := s.cfg.ResolveAPIKey(t.Provider); key != "" {
+			if key := st.cfg.ResolveAPIKey(t.Provider); key != "" {
 				upReq.Header.Set("x-api-key", key)
 			}
 		}
@@ -207,7 +208,7 @@ func (s *Server) handleAnthropicMessages(w http.ResponseWriter, r *http.Request)
 		s.storeCacheResponse(r.Context(), lookupReq, lookupRes, w.Header().Get("Content-Type"), capturedBody, promptTokens, usage.OutputTokens)
 	}
 
-	pricing, _ := s.cfg.LookupPricing(winner.Provider, winner.Model)
+	pricing, _ := st.cfg.LookupPricing(winner.Provider, winner.Model)
 	cost := telemetry.CalculateCost(pricing, promptTokens, usage.OutputTokens, usage.CacheReadInputTokens)
 	baselineCost, savedCost, savedTokens := s.computeSavings("anthropic", requestedModel, winner.Provider, winner.Model, promptTokens, usage.OutputTokens, usage.CacheReadInputTokens, cost)
 

@@ -37,6 +37,7 @@ func extractResponsesMeta(raw []byte) (model string, isStream bool, systemPrompt
 }
 
 func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
+	st := s.snapshot()
 	start := time.Now()
 	if r.Method != http.MethodPost {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -50,7 +51,7 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 	}
 
 	requestedModel, isStream, sysPrompt, hasTools, hasReasoning := extractResponsesMeta(rawBody)
-	routeDec := s.engine.Evaluate(router.RequestContext{
+	routeDec := st.engine.Evaluate(router.RequestContext{
 		APIFormat:          "openai_responses",
 		RequestedModel:     requestedModel,
 		Headers:            r.Header,
@@ -61,7 +62,7 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 	})
 
 	projectID, sessionID := extractScopes(r)
-	budgetDec, err := s.guard.Check(r.Context(), projectID, sessionID, routeDec.NeverDowngrade)
+	budgetDec, err := st.guard.Check(r.Context(), projectID, sessionID, routeDec.NeverDowngrade)
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "budget check failed")
 		return
@@ -76,7 +77,7 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 	}
 
 	lookupReq := s.buildCacheLookupReq(r, projectID, "openai_responses", routeDec, isStream, hasTools, rawBody)
-	lookupRes, _ := s.cache.Lookup(r.Context(), lookupReq)
+	lookupRes, _ := st.cache.Lookup(r.Context(), lookupReq)
 	if lookupRes.Hit {
 		s.serveCacheHit(r.Context(), w, start, projectID, sessionID, "openai_responses", "openai", requestedModel, routeDec, lookupRes)
 		return
@@ -88,8 +89,8 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 	candidates := dispatchPlan.Candidates
 	preUpstreamMs := time.Since(start).Milliseconds()
 
-	resp, winner, fallbackAttempts, err := executeWithFallbackTracked(r.Context(), candidates, s.tracker, s.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
-		pCfg, exists := s.cfg.Providers[t.Provider]
+	resp, winner, fallbackAttempts, err := executeWithFallbackTracked(r.Context(), candidates, s.tracker, st.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
+		pCfg, exists := st.cfg.Providers[t.Provider]
 		if !exists {
 			return nil, fmt.Errorf("provider %q not configured", t.Provider)
 		}
@@ -106,7 +107,7 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 				return nil, reqErr
 			}
 			upReq.Header.Set("Content-Type", "application/json")
-			if key := s.cfg.ResolveAPIKey(t.Provider); key != "" {
+			if key := st.cfg.ResolveAPIKey(t.Provider); key != "" {
 				upReq.Header.Set("Authorization", "Bearer "+key)
 			}
 			return upReq, nil
@@ -123,7 +124,7 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 		}
 		copyRequestHeaders(r.Header, upReq.Header)
 		if upReq.Header.Get("Authorization") == "" {
-			if key := s.cfg.ResolveAPIKey(t.Provider); key != "" {
+			if key := st.cfg.ResolveAPIKey(t.Provider); key != "" {
 				upReq.Header.Set("Authorization", "Bearer "+key)
 			}
 		}
@@ -135,7 +136,7 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 	}
 	defer resp.Body.Close()
 
-	winCfg := s.cfg.Providers[winner.Provider]
+	winCfg := st.cfg.Providers[winner.Provider]
 	translated := winCfg.Type == "openai_compatible"
 
 	copyResponseHeaders(resp.Header, w.Header())
@@ -281,7 +282,7 @@ func (s *Server) handleOpenAIResponses(w http.ResponseWriter, r *http.Request) {
 		s.storeCacheResponse(r.Context(), lookupReq, lookupRes, w.Header().Get("Content-Type"), capturedBody, usage.InputTokens, usage.OutputTokens)
 	}
 
-	pricing, _ := s.cfg.LookupPricing(winner.Provider, winner.Model)
+	pricing, _ := st.cfg.LookupPricing(winner.Provider, winner.Model)
 	cost := telemetry.CalculateCost(pricing, usage.InputTokens, usage.OutputTokens, usage.InputTokensDetails.CachedTokens)
 	baselineCost, savedCost, savedTokens := s.computeSavings("openai", requestedModel, winner.Provider, winner.Model, usage.InputTokens, usage.OutputTokens, usage.InputTokensDetails.CachedTokens, cost)
 

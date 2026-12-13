@@ -29,19 +29,19 @@ type Server struct {
 	banditExploitCount atomic.Int64
 	privacyDivertCount atomic.Int64
 	cfg                *config.Config
-	store         *storage.Store
-	recorder      *telemetry.Recorder
-	guard         *budget.Guard
-	engine        *router.Engine
-	cache         *cache.Engine
-	tracker       *ProviderTracker
-	client        *http.Client
-	privateClient *http.Client
-	freeCloudURL  string
-	geminiFree    *geminiFreeAdapter
-	affinity      *PrefixAffinity
-	reloadFn      func() error
-	mux           *http.ServeMux
+	store              *storage.Store
+	recorder           *telemetry.Recorder
+	guard              *budget.Guard
+	engine             *router.Engine
+	cache              *cache.Engine
+	tracker            *ProviderTracker
+	client             *http.Client
+	privateClient      *http.Client
+	freeCloudURL       string
+	geminiFree         *geminiFreeAdapter
+	affinity           *PrefixAffinity
+	reloadFn           func() error
+	mux                *http.ServeMux
 }
 
 // NewServer constructs a proxy Server with configured timeouts, policy router, cache, and routes.
@@ -130,6 +130,7 @@ func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) handleMetricsSummary(w http.ResponseWriter, r *http.Request) {
+	st := s.snapshot()
 	sum, err := s.store.GetMetricsSummary(r.Context(), 0)
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "failed to query metrics summary")
@@ -140,19 +141,20 @@ func (s *Server) handleMetricsSummary(w http.ResponseWriter, r *http.Request) {
 		ProviderHealth map[string]ProviderHealth `json:"provider_health,omitempty"`
 	}{
 		MetricsSummary: sum,
-		ProviderHealth: s.tracker.StatusSnapshot(s.cfg.Providers),
+		ProviderHealth: s.tracker.StatusSnapshot(st.cfg.Providers),
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
 func (s *Server) handleCache(w http.ResponseWriter, r *http.Request) {
+	st := s.snapshot()
 	if r.Method != http.MethodDelete {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
 	ns := strings.TrimSpace(r.URL.Query().Get("namespace"))
-	deleted, err := s.cache.Purge(r.Context(), ns)
+	deleted, err := st.cache.Purge(r.Context(), ns)
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "failed to purge cache")
 		return

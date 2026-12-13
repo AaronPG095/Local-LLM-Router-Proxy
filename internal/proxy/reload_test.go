@@ -2,10 +2,12 @@ package proxy
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -191,4 +193,75 @@ routing:
 		time.Sleep(25 * time.Millisecond)
 	}
 	t.Fatalf("watcher did not reload config before deadline")
+}
+
+func TestConcurrentReloadAndRequests(t *testing.T) {
+	cfgA := `
+providers:
+  ollama:
+    type: openai_compat
+    base_url: http://127.0.0.1:11434/v1
+routing:
+  default_target: ollama:gemma4:e4b
+`
+	cfgB := `
+providers:
+  ollama:
+    type: openai_compat
+    base_url: http://127.0.0.1:11434/v1
+routing:
+  default_target: ollama:gemma4:12b
+`
+	load := func(name, contents string) *config.Config {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), name)
+		if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
+			t.Fatalf("WriteFile %s: %v", name, err)
+		}
+		cfg, err := config.Load(path)
+		if err != nil {
+			t.Fatalf("config.Load %s: %v", name, err)
+		}
+		return cfg
+	}
+	first := load("first.yaml", cfgA)
+	second := load("second.yaml", cfgB)
+	srv := newTestServerForReload(t, first)
+
+	const reloads = 40
+	const requests = 40
+	errCh := make(chan error, reloads+requests)
+	var wg sync.WaitGroup
+	for i := 0; i < reloads; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			cfg := first
+			if i%2 == 1 {
+				cfg = second
+			}
+			errCh <- srv.ReloadConfig(cfg)
+		}(i)
+	}
+	for i := 0; i < requests; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			req := httptest.NewRequest(http.MethodGet, "/metrics/summary", nil)
+			w := httptest.NewRecorder()
+			srv.Handler().ServeHTTP(w, req)
+			if w.Code != http.StatusOK {
+				errCh <- fmt.Errorf("GET /metrics/summary returned %d: %s", w.Code, w.Body.String())
+				return
+			}
+			errCh <- nil
+		}()
+	}
+	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 }

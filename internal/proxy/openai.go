@@ -81,6 +81,7 @@ func prepareOpenAIBody(raw []byte) (modified []byte, model string, isStream bool
 }
 
 func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
+	st := s.snapshot()
 	start := time.Now()
 	if r.Method != http.MethodPost {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -94,16 +95,16 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	reqBody, requestedModel, isStream := prepareOpenAIBody(rawBody)
-	if shouldCompress(r, s.cfg.Compression) {
+	if shouldCompress(r, st.cfg.Compression) {
 		var savedChars int
-		reqBody, savedChars = trimOldOpenAIToolOutputs(reqBody, s.cfg.Compression)
+		reqBody, savedChars = trimOldOpenAIToolOutputs(reqBody, st.cfg.Compression)
 		if savedChars > 0 {
 			w.Header().Set("X-Router-Trimmed-Chars", fmt.Sprintf("%d", savedChars))
 		}
 	}
 	sysPrompt, hasTools, hasReasoning := extractOpenAIMeta(rawBody)
 
-	routeDec := s.engine.Evaluate(router.RequestContext{
+	routeDec := st.engine.Evaluate(router.RequestContext{
 		APIFormat:          "openai_chat",
 		RequestedModel:     requestedModel,
 		Headers:            r.Header,
@@ -136,17 +137,17 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	privacyValues := r.Header.Values("X-Router-Privacy")
-	automatic := s.cfg.FreeCloud.Automatic && s.cfg.FreeCloud.VerifiedOnly && validTask &&
+	automatic := st.cfg.FreeCloud.Automatic && st.cfg.FreeCloud.VerifiedOnly && validTask &&
 		len(privacyValues) == 1 && strings.EqualFold(strings.TrimSpace(privacyValues[0]), "non-sensitive") &&
-		s.cfg.FreeCloud.HasTaskModel(task.kind)
+		st.cfg.FreeCloud.HasTaskModel(task.kind)
 	allowFreeCloud := r.Header.Get("X-Router-Free-Cloud") == "allow" || automatic
-	unresolvedAlias := s.cfg.FreeCloud.VerifiedOnly && requestedModel == "router/local" && routeDec.Primary.Model == requestedModel
+	unresolvedAlias := st.cfg.FreeCloud.VerifiedOnly && requestedModel == "router/local" && routeDec.Primary.Model == requestedModel
 	useCache := !allowFreeCloud && task.kind != "extract" && !unresolvedAlias
 	var lookupReq cache.LookupRequest
 	var lookupRes cache.LookupResult
 	if useCache {
 		lookupReq = s.buildCacheLookupReq(r, projectID, "openai_chat", routeDec, isStream, hasTools, rawBody)
-		lookupRes, _ = s.cache.Lookup(r.Context(), lookupReq)
+		lookupRes, _ = st.cache.Lookup(r.Context(), lookupReq)
 		if lookupRes.Hit {
 			s.serveCacheHit(r.Context(), w, start, projectID, sessionID, "openai_chat", "openai", requestedModel, routeDec, lookupRes)
 			return
@@ -193,7 +194,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 				fallbackRate = fbRate
 			}
 		}
-		adaptiveCfg := s.cfg.FreeCloud.AdaptiveRouting
+		adaptiveCfg := st.cfg.FreeCloud.AdaptiveRouting
 		if s.adaptiveRollback.Load() {
 			adaptiveCfg.RollbackToStatic = true
 		}
@@ -239,7 +240,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 			"messages": []classificationMessage{{Role: "user", Content: task.instruction()}},
 		})
 		if allowFreeCloud && !private && !routeDec.NeverDowngrade && budgetDec.Action != "downgrade" &&
-			(!s.cfg.FreeCloud.VerifiedOnly || len(candidates) > 0) {
+			(!st.cfg.FreeCloud.VerifiedOnly || len(candidates) > 0) {
 			resp, winner = s.runFreeTextTask(r, task, dispatch)
 		}
 	}
@@ -247,8 +248,8 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	fallbackAttempts := 0
 	var skipReasons []string
 	if !handledByFreeCloud {
-		resp, winner, fallbackAttempts, skipReasons, err = executeWithFallbackReport(r.Context(), candidates, s.tracker, s.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
-			pCfg, exists := s.cfg.Providers[t.Provider]
+		resp, winner, fallbackAttempts, skipReasons, err = executeWithFallbackReport(r.Context(), candidates, s.tracker, st.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
+			pCfg, exists := st.cfg.Providers[t.Provider]
 			if !exists {
 				return nil, fmt.Errorf("provider %q not configured", t.Provider)
 			}
@@ -271,7 +272,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 				upReq.Header.Del("Authorization")
 			}
 			if expandedFreePool || upReq.Header.Get("Authorization") == "" {
-				if key := s.cfg.ResolveAPIKey(t.Provider); key != "" {
+				if key := st.cfg.ResolveAPIKey(t.Provider); key != "" {
 					upReq.Header.Set("Authorization", "Bearer "+key)
 				} else if key := s.resolveAttestedKey(t.Provider); key != "" {
 					upReq.Header.Set("Authorization", "Bearer "+key)
@@ -303,7 +304,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 			var envelope openAIEnvelope
 			if json.Unmarshal(body, &envelope) == nil && envelope.Usage != nil {
 				usage := envelope.Usage
-				pricing, _ := s.cfg.LookupPricing(winner.Provider, winner.Model)
+				pricing, _ := st.cfg.LookupPricing(winner.Provider, winner.Model)
 				cost := telemetry.CalculateCost(pricing, usage.PromptTokens, usage.CompletionTokens, usage.PromptTokensDetails.CachedTokens)
 				dispatch.settle(usage.PromptTokens+usage.CompletionTokens, cost, false)
 			} else {
@@ -369,7 +370,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		s.storeCacheResponse(r.Context(), lookupReq, lookupRes, w.Header().Get("Content-Type"), capturedBody, usage.PromptTokens, usage.CompletionTokens)
 	}
 
-	pricing, _ := s.cfg.LookupPricing(winner.Provider, winner.Model)
+	pricing, _ := st.cfg.LookupPricing(winner.Provider, winner.Model)
 	cost := telemetry.CalculateCost(pricing, usage.PromptTokens, usage.CompletionTokens, usage.PromptTokensDetails.CachedTokens)
 	if handledByFreeCloud {
 		cost = 0
