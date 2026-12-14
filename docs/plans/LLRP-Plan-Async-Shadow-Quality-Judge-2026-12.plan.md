@@ -37,9 +37,9 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `ShadowJudge.SampleAndEvaluate` respects `sampleRate` (default `0.05`, clamped `[0, 1]`), scores responses deterministically, and records `EvalRun` asynchronously.
-- [ ] AC2: `ShadowJudge.EvaluateSync` is deterministic and testable without sleeping.
-- [ ] AC3: `go test ./internal/proxy` and `go build` pass, and `ROADMAP.md` M24.2 is checked off.
+- [x] AC1: `ShadowJudge.SampleAndEvaluate` respects `sampleRate` (default `0.05`, clamped `[0, 1]`), scores responses deterministically, and records `EvalRun` asynchronously. verified: go test ./internal/proxy
+- [x] AC2: `ShadowJudge.EvaluateSync` is deterministic and testable without sleeping. verified: go test ./internal/proxy
+- [x] AC3: `go test ./internal/proxy` and `go build` pass, and `ROADMAP.md` M24.2 is checked off. verified: go test ./internal/proxy
 
 ## Steps
 
