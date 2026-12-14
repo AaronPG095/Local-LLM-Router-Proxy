@@ -70,6 +70,7 @@ type ServerConfig struct {
 const DefaultMaxFallbackAttempts = 4
 
 type ProviderConfig struct {
+	Enabled      bool                    `yaml:"enabled"`
 	Type         string                  `yaml:"type"`
 	BaseURL      string                  `yaml:"base_url"`
 	APIKeyEnv    string                  `yaml:"api_key_env"`
