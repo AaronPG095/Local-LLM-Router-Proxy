@@ -1,0 +1,54 @@
+---
+title: Plan - Feature: Async Shadow Quality Judge
+ticket: local://LLRP:LLRP-Plan-Async-Shadow-Quality-Judge-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+devTicketKey: LLRP:LLRP-Plan-Async-Shadow-Quality-Judge-2026-12
+agent: Codex
+---
+# Async Shadow Quality Judge
+
+## Summary
+
+Implement M24.2: add `ShadowJudge` (`internal/proxy/shadow_judge.go`) to asynchronously sample free-pool responses (default `5%`) against deterministic quality rubrics (non-empty content, JSON/tool-call schema validity) and record results into `eval_runs` via `Store.InsertEvalRun`.
+
+## Context
+
+- `internal/storage/eval_store.go` already provides `InsertEvalRun` and `GetEvalSummary`.
+- `internal/proxy/schema_cascade.go` already provides `ValidateOpenAIStructuredResponse`.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `ShadowJudge.SampleAndEvaluate` respects `sampleRate` (default `0.05`, clamped `[0, 1]`), scores responses deterministically, and records `EvalRun` asynchronously.
+- [ ] AC2: `ShadowJudge.EvaluateSync` is deterministic and testable without sleeping.
+- [ ] AC3: `go test ./internal/proxy` and `go build` pass, and `ROADMAP.md` M24.2 is checked off.
+
+## Steps
+
+- [ ] Create `internal/proxy/shadow_judge.go` with `ShadowJudge` (AC1, AC2)
+- [ ] Add `internal/proxy/shadow_judge_test.go`, run `go test ./internal/proxy` + `go build`, and check off M24.2 in `ROADMAP.md` (AC3)
+
+## Risks
+
+- Blocking request paths; mitigated by running `InsertEvalRun` in a background goroutine with a bounded timeout.
+
+## Out of scope
+
+- Paid LLM-as-a-judge upstream calls.
+
+## Notes
+
+<Discoveries and decisions during implementation.>
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
