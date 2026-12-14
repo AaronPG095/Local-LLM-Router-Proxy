@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Interactive-Control-Plane-2026-12
 title: Plan - Feature: Interactive Control Plane in Dashboard
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Interactive-Control-Plane-2026-12
 devTicketKey: LLRP:LLRP-Plan-Interactive-Control-Plane-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: e38118519806cc6aad196028d76e341313325da578941e8d28cf58f41d5367d1
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/81
 ---
 
 # LLRP-Plan-Interactive-Control-Plane-2026-12
