@@ -1,8 +1,11 @@
 ---
 id: LLRP-Plan-Model-Quality-vs-Cost-Leaderboard-2026-12
-title: Model Quality vs Cost Leaderboard
-status: Draft
+title: Plan - Feature: Model Quality vs Cost Leaderboard
+status: planned
 created: 2026-12-14
+ticket: local://LLRP:LLRP-Plan-Model-Quality-vs-Cost-Leaderboard-2026-12
+devTicketKey: LLRP:LLRP-Plan-Model-Quality-vs-Cost-Leaderboard-2026-12
+agent: Codex
 ---
 
 # LLRP-Plan-Model-Quality-vs-Cost-Leaderboard-2026-12
