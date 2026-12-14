@@ -95,6 +95,8 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 	s.mux.HandleFunc("/api/dashboard", s.handleDashboardAPI)
 	s.mux.HandleFunc("/admin/reload", s.handleAdminReload)
 	s.mux.HandleFunc("/admin/adaptive/rollback", s.handleAdminAdaptiveRollback)
+	s.mux.HandleFunc("/admin/provider/toggle", s.handleAdminProviderToggle)
+	s.mux.HandleFunc("/admin/budget/reset", s.handleAdminBudgetReset)
 	s.mux.HandleFunc("/v1beta/models/", s.handleGemini)
 	s.mux.HandleFunc("/v1/chat/completions", s.handleOpenAIChat)
 	s.mux.HandleFunc("/v1/responses", s.handleOpenAIResponses)
