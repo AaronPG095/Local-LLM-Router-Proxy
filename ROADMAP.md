@@ -204,7 +204,7 @@
 
 ## Milestone 26 — Era 13: Control Plane & Free-Token Visibility
 
-- [ ] **M26.1 · Interactive Control Plane in `/dashboard`:** Add live provider/model enable/disable toggles, budget override/reset controls, and config diff preview.
+- [x] **M26.1 · Interactive Control Plane in `/dashboard`:** Add live provider/model enable/disable toggles, budget override/reset controls, and config diff preview.
 - [ ] **M26.2 · Free-Token Utilization Telemetry:** Track `free_pool_utilization_pct` and fallback-to-paid reasons in `/metrics/summary` and `/dashboard` so paid-tier leaks are immediately visible.
 - [ ] **M26.3 · Automatic Context-Trimming Middleware:** Automatically compress oversized `log_trim` / diff / test-output payloads on `router/free` before they reach Frontier/Codex.
 - [ ] **M26.4 · Provider Onboarding, Readiness & Persistent Control Plane:** Surface credential availability, billing attestation, working models, cooldowns, and effective routing policy in `/dashboard`; persist dashboard changes across restarts; ship a usable free-only config preset.

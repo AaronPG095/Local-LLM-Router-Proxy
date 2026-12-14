@@ -13,6 +13,19 @@ func (s *Store) AddBudgetUsage(ctx context.Context, scopeType, scopeKey string, 
 	return err
 }
 
+// ResetBudgetUsage deletes matching budget usage rows, or all rows when key is empty.
+func (s *Store) ResetBudgetUsage(ctx context.Context, scope, key string) error {
+	if s == nil || s.db == nil {
+		return fmt.Errorf("budget store is unavailable")
+	}
+	if key == "" {
+		_, err := s.db.ExecContext(ctx, `DELETE FROM budget_usage`)
+		return err
+	}
+	_, err := s.db.ExecContext(ctx, `DELETE FROM budget_usage WHERE scope_type = ? AND scope_key = ?`, scope, key)
+	return err
+}
+
 const addBudgetUsageSQL = `
 INSERT INTO budget_usage (scope_type, scope_key, window_start_utc, total_tokens, total_cost_usd, request_count, updated_at_utc)
 VALUES (?, ?, ?, ?, ?, 1, ?)
