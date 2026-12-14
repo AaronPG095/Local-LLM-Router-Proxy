@@ -16,11 +16,14 @@ SELECT
     COALESCE(SUM(saved_tokens), 0),
     COALESCE(SUM(estimated_cost_usd), 0.0),
     COALESCE(SUM(saved_cost_usd), 0.0),
-    COALESCE(SUM(CASE WHEN estimated_cost_usd = 0 THEN prompt_tokens + completion_tokens ELSE 0 END), 0)
+    COALESCE(SUM(CASE WHEN estimated_cost_usd = 0 THEN prompt_tokens + completion_tokens ELSE 0 END), 0),
+    COUNT(CASE WHEN estimated_cost_usd = 0 THEN 1 END),
+    COUNT(CASE WHEN fallback_attempts > 0 AND estimated_cost_usd > 0 THEN 1 END)
 FROM requests_log
 WHERE ts_utc >= ?`
 
 	var sum MetricsSummary
+	var freeRequests int64
 	err := s.db.QueryRowContext(ctx, aggQ, sinceUTC).Scan(
 		&sum.TotalRequests,
 		&sum.CacheHits,
@@ -31,6 +34,8 @@ WHERE ts_utc >= ?`
 		&sum.EstimatedCostUSD,
 		&sum.SavedCostUSD,
 		&sum.ZeroCostTokens,
+		&freeRequests,
+		&sum.PaidFallbackCount,
 	)
 	if err != nil {
 		return MetricsSummary{}, err
@@ -40,6 +45,7 @@ WHERE ts_utc >= ?`
 	}
 	if sum.TotalRequests > 0 {
 		sum.CacheHitRate = float64(sum.CacheHits) / float64(sum.TotalRequests)
+		sum.FreePoolUtilizationPct = float64(freeRequests) * 100.0 / float64(sum.TotalRequests)
 	}
 
 	const latQ = `SELECT total_ms, proxy_overhead_ms FROM requests_log WHERE ts_utc >= ?`
