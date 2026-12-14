@@ -17,69 +17,6 @@ import (
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/telemetry"
 )
 
-type openAIUsage struct {
-	PromptTokens        int64 `json:"prompt_tokens"`
-	CompletionTokens    int64 `json:"completion_tokens"`
-	PromptTokensDetails struct {
-		CachedTokens int64 `json:"cached_tokens"`
-	} `json:"prompt_tokens_details"`
-}
-
-type openAIEnvelope struct {
-	Usage *openAIUsage `json:"usage"`
-}
-
-func extractOpenAIMeta(raw []byte) (systemPrompt string, hasTools bool, hasReasoning bool) {
-	var payload struct {
-		ReasoningEffort string          `json:"reasoning_effort"`
-		Tools           json.RawMessage `json:"tools"`
-		Messages        []struct {
-			Role    string `json:"role"`
-			Content string `json:"content"`
-		} `json:"messages"`
-	}
-	if err := json.Unmarshal(raw, &payload); err == nil {
-		if payload.ReasoningEffort != "" {
-			hasReasoning = true
-		}
-		if len(payload.Tools) > 0 && string(payload.Tools) != "null" && string(payload.Tools) != "[]" {
-			hasTools = true
-		}
-		var sb strings.Builder
-		for _, m := range payload.Messages {
-			if m.Role == "system" || m.Role == "developer" {
-				sb.WriteString(m.Content)
-			}
-		}
-		systemPrompt = sb.String()
-	}
-	return systemPrompt, hasTools, hasReasoning
-}
-
-// prepareOpenAIBody extracts model/stream flags and injects stream_options.include_usage=true
-// when streaming so the proxy always receives final token usage.
-func prepareOpenAIBody(raw []byte) (modified []byte, model string, isStream bool) {
-	var m map[string]any
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return raw, "", false
-	}
-	if v, ok := m["model"].(string); ok {
-		model = v
-	}
-	if v, ok := m["stream"].(bool); ok {
-		isStream = v
-	}
-	if isStream {
-		if _, hasOpts := m["stream_options"]; !hasOpts {
-			m["stream_options"] = map[string]any{"include_usage": true}
-			if encoded, err := json.Marshal(m); err == nil {
-				return encoded, model, isStream
-			}
-		}
-	}
-	return raw, model, isStream
-}
-
 func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	st := s.snapshot()
 	start := time.Now()
@@ -103,7 +40,6 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	sysPrompt, hasTools, hasReasoning := extractOpenAIMeta(rawBody)
-
 	routeDec := st.engine.Evaluate(router.RequestContext{
 		APIFormat:          "openai_chat",
 		RequestedModel:     requestedModel,
@@ -113,7 +49,6 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		HasTools:           hasTools,
 		HasReasoningParams: hasReasoning,
 	})
-
 	projectID, sessionID, vk := s.resolveClientScope(r)
 	if s.loopBreaker != nil && sessionID != "" && sessionID != "default" {
 		if blocked, _ := s.loopBreaker.CheckAndRecord(sessionID, rawBody, time.Now()); blocked {
@@ -136,7 +71,6 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	if budgetDec.SoftWarn {
 		w.Header().Set("X-Router-Budget-Warning", budgetDec.WarningMsg)
 	}
-
 	private := localPrivacy(r)
 	task, validTask := parseFreeTextTask(r, rawBody)
 	if requestedModel == "router/local" && task.kind == "extract" && !validTask {
@@ -167,7 +101,6 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-
 	dispatch := s.newDispatchBudget(r, w.Header(), routeDec)
 	defer dispatch.settle(0, 0, false)
 	dispatchPlan := s.resolveDispatchPlan(r, routeDec, budgetDec, dispatchPlanOptions{
@@ -251,7 +184,6 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		client = &noRedirect
 	}
 	preUpstreamMs := time.Since(start).Milliseconds()
-
 	var resp *http.Response
 	var winner router.RouteTarget
 	if validTask && (allowFreeCloud || task.kind == "extract") {
@@ -339,7 +271,6 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadGateway, "local upstream redirect refused")
 		return
 	}
-
 	copyResponseHeaders(resp.Header, w.Header())
 	w.Header().Set("X-Router-Provider", winner.Provider)
 	w.Header().Set("X-Router-Model", winner.Model)
@@ -348,13 +279,11 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	}
 	setSkipReasonsHeader(w, skipReasons)
 	w.WriteHeader(resp.StatusCode)
-
 	var usage openAIUsage
 	var firstByte time.Time
 	var upstreamReadErr error
 	usageReported := false
 	var capturedBody []byte
-
 	if isStream && resp.StatusCode == http.StatusOK && strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
 		firstByte, capturedBody, upstreamReadErr = forwardSSEWithCapture(w, resp.Body, defaultMaxCaptureBytes, func(payload []byte) {
 			var env openAIEnvelope
@@ -379,24 +308,20 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write(respBytes)
 		}
 	}
-
 	totalMs := time.Since(start).Milliseconds()
 	ttfbMs := totalMs
 	if !firstByte.IsZero() {
 		ttfbMs = firstByte.Sub(start).Milliseconds()
 	}
-
 	if useCache && resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
 		s.storeCacheResponse(r.Context(), lookupReq, lookupRes, w.Header().Get("Content-Type"), capturedBody, usage.PromptTokens, usage.CompletionTokens)
 	}
-
 	pricing, _ := st.cfg.LookupPricing(winner.Provider, winner.Model)
 	cost := telemetry.CalculateCost(pricing, usage.PromptTokens, usage.CompletionTokens, usage.PromptTokensDetails.CachedTokens)
 	if handledByFreeCloud {
 		cost = 0
 	}
 	baselineCost, savedCost, savedTokens := s.computeSavings("openai", requestedModel, winner.Provider, winner.Model, usage.PromptTokens, usage.CompletionTokens, usage.PromptTokensDetails.CachedTokens, cost)
-
 	dispatch.settle(usage.PromptTokens+usage.CompletionTokens, cost, resp.StatusCode >= 200 && resp.StatusCode < 300 && upstreamReadErr == nil && !usageReported)
 	_ = s.recorder.Record(r.Context(), storage.RequestLog{
 		TsUTC:            start.UTC().UnixMilli(),
@@ -422,17 +347,4 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		TotalMs:          totalMs,
 		ProxyOverheadMs:  preUpstreamMs,
 	})
-}
-
-func rewriteOpenAIModel(raw []byte, newModel string) []byte {
-	var m map[string]any
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return raw
-	}
-	m["model"] = newModel
-	encoded, err := json.Marshal(m)
-	if err != nil {
-		return raw
-	}
-	return encoded
 }
