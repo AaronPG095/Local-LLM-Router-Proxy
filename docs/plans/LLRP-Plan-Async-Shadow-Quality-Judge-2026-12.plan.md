@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Async Shadow Quality Judge
 ticket: local://LLRP:LLRP-Plan-Async-Shadow-Quality-Judge-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 9fe3d9dfadcd9ed17fe68e31a89167782e11fc7f1c41394fc8e0bb372c69b933
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/76
 ---
 # Async Shadow Quality Judge
 
