@@ -3,6 +3,7 @@ package proxy
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 )
@@ -27,8 +28,29 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusForbidden, "dashboard is loopback-only")
 		return
 	}
+	evalSummary, err := s.store.GetEvalSummary(r.Context(), 0)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to query evaluation summary")
+		return
+	}
+	modelSavings, err := s.store.GetModelSavings(r.Context(), 0)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to query model savings")
+		return
+	}
+	evalJSON, err := json.Marshal(evalSummary)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to encode evaluation summary")
+		return
+	}
+	savingsJSON, err := json.Marshal(modelSavings)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to encode model savings")
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = w.Write(dashboardHTML)
+	html := strings.Replace(string(dashboardHTML), "<script>\n(function () {", "<script>\nwindow.dashboardEvalSummary = "+string(evalJSON)+";\nwindow.dashboardModelSavings = "+string(savingsJSON)+";\n(function () {", 1)
+	_, _ = w.Write([]byte(html))
 }
 
 func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
@@ -49,6 +71,16 @@ func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 	recent, err := s.store.GetRecentRequests(r.Context(), 50)
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "failed to query recent requests")
+		return
+	}
+	evalSummary, err := s.store.GetEvalSummary(r.Context(), 0)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to query evaluation summary")
+		return
+	}
+	modelSavings, err := s.store.GetModelSavings(r.Context(), 0)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to query model savings")
 		return
 	}
 	shadowSum, _ := s.store.GetShadowSummary(r.Context(), 0)
@@ -77,17 +109,21 @@ func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resp := struct {
-		Summary        storage.MetricsSummary    `json:"summary"`
-		ProviderHealth map[string]ProviderHealth `json:"provider_health,omitempty"`
-		RecentRequests []storage.RequestLog      `json:"recent_requests"`
-		ProjectStats   []storage.ProjectStats    `json:"project_stats,omitempty"`
-		Adaptive       dashboardAdaptiveStatus   `json:"adaptive"`
+		Summary        storage.MetricsSummary     `json:"summary"`
+		ProviderHealth map[string]ProviderHealth  `json:"provider_health,omitempty"`
+		RecentRequests []storage.RequestLog       `json:"recent_requests"`
+		ProjectStats   []storage.ProjectStats     `json:"project_stats,omitempty"`
+		Adaptive       dashboardAdaptiveStatus    `json:"adaptive"`
+		EvalSummary    []storage.EvalModelSummary `json:"eval_summary"`
+		ModelSavings   map[string]float64         `json:"model_savings"`
 	}{
 		Summary:        sum,
 		ProviderHealth: providers,
 		RecentRequests: recent,
 		ProjectStats:   projectStats,
 		Adaptive:       adaptive,
+		EvalSummary:    evalSummary,
+		ModelSavings:   modelSavings,
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)

@@ -194,7 +194,7 @@
 
 - [x] **M24.1 · Automated golden-task eval CLI (`llm-router eval`):** Score `ollama:gemma4:*`, `groq`, `nvidia`, `cloudflare`, `cohere`, and `subq` on coding/extraction/summarization rubrics with SQLite history.
 - [x] **M24.2 · Async shadow quality judge:** Sample `5%` of free-pool responses asynchronously against a deterministic rubric/reference model to detect silent upstream degradation.
-- [ ] **M24.3 · Model Quality vs. Cost leaderboard in Dashboard:** Add a `/dashboard` view comparing pass rate, p95 latency, and `$` saved per model/provider.
+- [x] **M24.3 · Model Quality vs. Cost leaderboard in Dashboard:** Add a `/dashboard` view comparing pass rate, p95 latency, and `$` saved per model/provider.
 
 ## Milestone 25 — Era 12: VRAM-Aware Local Scheduling, Modularity & Reporting
 
