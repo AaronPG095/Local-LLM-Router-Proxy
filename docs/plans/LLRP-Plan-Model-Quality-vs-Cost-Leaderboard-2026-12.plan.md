@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Model-Quality-vs-Cost-Leaderboard-2026-12
 title: Plan - Feature: Model Quality vs Cost Leaderboard
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Model-Quality-vs-Cost-Leaderboard-2026-12
 devTicketKey: LLRP:LLRP-Plan-Model-Quality-vs-Cost-Leaderboard-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 9fb753211a067a50d929ba067bf2690d8aa0f7841778adc3ff6f934251696da1
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/77
 ---
 
 # LLRP-Plan-Model-Quality-vs-Cost-Leaderboard-2026-12
