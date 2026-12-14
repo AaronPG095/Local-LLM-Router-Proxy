@@ -33,6 +33,12 @@ func main() {
 		runWire(os.Args[2:])
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "eval" {
+		if err := runEvalWithDeps(os.Args[2:], http.DefaultClient, nil, os.Stdout); err != nil {
+			log.Fatalf("eval: %v", err)
+		}
+		return
+	}
 	cfgPath := flag.String("config", "router.config.yaml", "path to router YAML config")
 	credentialStore := flag.String("credential-store", os.Getenv("LLM_ROUTER_CREDENTIAL_STORE"), "override the Windows DPAPI credential store path")
 	flag.Parse()
