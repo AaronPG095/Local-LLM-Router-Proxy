@@ -109,6 +109,19 @@ func runEvalWithDeps(args []string, client *http.Client, store *storage.Store, o
 	return nil
 }
 
+// RunEval runs the fixed golden tasks once for each requested model.
+func RunEval(ctx context.Context, baseURL string, client *http.Client, store *storage.Store, models []string, out io.Writer) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	for _, model := range models {
+		if err := runEvalWithDeps([]string{"--url", baseURL, "--model", model}, client, store, out); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func trimSlash(s string) string { return strings.TrimRight(s, "/") }
 
 func evalRequest(client *http.Client, baseURL, model, prompt string) (string, error) {

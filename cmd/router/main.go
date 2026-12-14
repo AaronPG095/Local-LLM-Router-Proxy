@@ -44,6 +44,12 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "steward" {
+		if err := runSteward(os.Args[2:], http.DefaultClient, os.Stdout); err != nil {
+			log.Fatalf("steward: %v", err)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "ceremony" {
 		if err := runCeremony(os.Args[2:], http.DefaultClient, os.Stdin, os.Stdout); err != nil {
 			log.Fatalf("ceremony: %v", err)
@@ -104,6 +110,26 @@ func main() {
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		log.Printf("shutdown error: %v", err)
 	}
+}
+
+func runSteward(args []string, client *http.Client, out io.Writer) error {
+	fs := flag.NewFlagSet("steward", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	baseURL := fs.String("proxy", "http://127.0.0.1:8787", "router base URL")
+	cfgPath := fs.String("config", "router.config.yaml", "router config path")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	cfg, err := config.Load(*cfgPath)
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
+	}
+	store, err := storage.Open(cfg.Telemetry.SQLitePath)
+	if err != nil {
+		return fmt.Errorf("open sqlite: %w", err)
+	}
+	defer store.Close()
+	return RunSteward(context.Background(), *baseURL, client, store, out)
 }
 
 func runCeremony(args []string, client *http.Client, in io.Reader, out io.Writer) error {
