@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-End-To-End-Free-Token-Smoke-Suite-2026-12
 title: Plan - Feature: End-to-End Free-Token Smoke Suite
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-End-To-End-Free-Token-Smoke-Suite-2026-12
 devTicketKey: LLRP:LLRP-Plan-End-To-End-Free-Token-Smoke-Suite-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 6434891d0b925d53871a4555d7eeb0b32c46b8f05cbd5aa307d957518fe1ce63
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/91
 ---
 
 # LLRP-Plan-End-To-End-Free-Token-Smoke-Suite-2026-12
