@@ -1,3 +1,10 @@
+---
+id: LLRP-Plan-Model-Quality-vs-Cost-Leaderboard-2026-12
+title: Model Quality vs Cost Leaderboard
+status: Draft
+created: 2026-12-14
+---
+
 # LLRP-Plan-Model-Quality-vs-Cost-Leaderboard-2026-12
 
 ## Summary
