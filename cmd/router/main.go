@@ -56,6 +56,12 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "smoke" {
+		if err := runSmoke(os.Args[2:], http.DefaultClient, os.Stdout); err != nil {
+			log.Fatalf("smoke: %v", err)
+		}
+		return
+	}
 	cfgPath := flag.String("config", "router.config.yaml", "path to router YAML config")
 	credentialStore := flag.String("credential-store", os.Getenv("LLM_ROUTER_CREDENTIAL_STORE"), "override the Windows DPAPI credential store path")
 	flag.Parse()
@@ -110,6 +116,17 @@ func main() {
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		log.Printf("shutdown error: %v", err)
 	}
+}
+
+func runSmoke(args []string, client *http.Client, out io.Writer) error {
+	fs := flag.NewFlagSet("smoke", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	baseURL := fs.String("proxy", "http://127.0.0.1:8787", "router base URL")
+	freeOnly := fs.Bool("free-only", true, "use only free models")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	return RunSmoke(context.Background(), *baseURL, client, *freeOnly, out)
 }
 
 func runSteward(args []string, client *http.Client, out io.Writer) error {

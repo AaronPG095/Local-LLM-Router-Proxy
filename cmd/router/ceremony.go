@@ -13,7 +13,7 @@ import (
 // RunCeremony asks the router's free model to produce a short workflow artifact.
 func RunCeremony(ctx context.Context, baseURL string, client *http.Client, task string, input string, out io.Writer) error {
 	switch task {
-	case "commit_msg", "pr_summary", "review_summary":
+	case "commit_msg", "pr_summary", "review_summary", "classify":
 	default:
 		return fmt.Errorf("unsupported ceremony task %q", task)
 	}
