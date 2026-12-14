@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Speculative-Draft-And-Verify-Pipeline-2026-12
 title: Plan - Feature: Speculative Draft-and-Verify Pipeline
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Speculative-Draft-And-Verify-Pipeline-2026-12
 devTicketKey: LLRP:LLRP-Plan-Speculative-Draft-And-Verify-Pipeline-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 2e21432a71178aa5a0faff7231155ac22de1b1b52b690e4c2dfdf7765d392808
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/86
 ---
 
 # LLRP-Plan-Speculative-Draft-And-Verify-Pipeline-2026-12
