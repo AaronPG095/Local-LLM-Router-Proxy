@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Client-Integration-And-Automatic-Delegation-2026-12
 title: Plan - Feature: Client Integration and Automatic Delegation
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Client-Integration-And-Automatic-Delegation-2026-12
 devTicketKey: LLRP:LLRP-Plan-Client-Integration-And-Automatic-Delegation-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 4a7fe808b18f157bd0a57caa48ff0067d8ded0ec2f3be02b36e1190db696bc34
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/88
 ---
 
 # LLRP-Plan-Client-Integration-And-Automatic-Delegation-2026-12
