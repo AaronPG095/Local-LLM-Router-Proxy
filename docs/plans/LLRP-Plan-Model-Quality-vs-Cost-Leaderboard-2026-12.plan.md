@@ -1,48 +1,26 @@
----
-title: Plan - Feature: Model Quality vs Cost Leaderboard
-ticket:
-status: draft
-priority: 
-state: 
-due: 
-appetite: 
-version: 
-impact: 
----
-# Model Quality vs Cost Leaderboard
+# LLRP-Plan-Model-Quality-vs-Cost-Leaderboard-2026-12
 
 ## Summary
-
-<2-3 sentences: what changes and why.>
+Add a Model Quality vs. Cost leaderboard to `/dashboard` comparing pass rate, latency, and USD saved per model/provider.
 
 ## Context
-
-<Compacted research: relevant files with path:line, current behaviour, constraints, and alternatives considered & rejected.>
-
-## Open questions
-
-<Unresolved assumptions or `- [ ] Question?` items to resolve before `start`; write `None` when clear.>
+- `GetEvalSummary` in `internal/storage/eval_store.go` already aggregates `eval_runs` by model (`Runs`, `Passed`, `PassRate`, `AvgLatencyMs`).
+- `ROADMAP.md` M24.3 requires a `/dashboard` view comparing pass rate, p95/avg latency, and `$` saved per model/provider.
 
 ## Acceptance criteria
-
-- [ ] AC1: <Observable outcome>
+- [ ] AC1: `/dashboard` renders a "Model Quality vs. Cost Leaderboard" section showing model, eval runs, pass rate, latency, and USD saved.
+- [ ] AC2: Dashboard handler tests verify the leaderboard section renders with eval and savings data.
+- [ ] AC3: `go test ./...` and `go build` pass, and `ROADMAP.md` M24.3 is checked off.
 
 ## Steps
-
-- [ ] <Step> (AC1)
+- [ ] Inspect `internal/proxy/dashboard.go` and `internal/storage/eval_store.go` to wire `GetEvalSummary` into the dashboard data model.
+- [ ] Add the leaderboard table to the `/dashboard` HTML template.
+- [ ] Add/update unit tests in `internal/proxy/` verifying `/dashboard` renders the leaderboard.
+- [ ] Run `go test ./...` and `go build`.
+- [ ] Check off M24.3 in `ROADMAP.md`.
 
 ## Risks
-
-<Pre-mortem: Assume this shipped and broke in production a week later — what failed, and what test/guardrail mitigates it?>
+- Empty `eval_runs` table on fresh installs; handle gracefully with an empty-state row.
 
 ## Out of scope
-
-<What this plan deliberately does not do.>
-
-## Notes
-
-<Discoveries and decisions during implementation.>
-
-## Progress log
-
-<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- Live remote LLM calls from the dashboard handler.
