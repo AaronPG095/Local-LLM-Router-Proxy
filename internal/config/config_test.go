@@ -54,6 +54,12 @@ budgets:
 	}
 }
 
+func TestLoadFreeOnlyConfig(t *testing.T) {
+	if _, err := Load("../../router.config.free-only.yaml"); err != nil {
+		t.Fatalf("Load free-only config: %v", err)
+	}
+}
+
 func TestLoadValidationErrors(t *testing.T) {
 	cases := []struct {
 		name string

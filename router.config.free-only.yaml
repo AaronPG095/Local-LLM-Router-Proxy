@@ -1,0 +1,65 @@
+server:
+  host: "127.0.0.1"
+  port: 8787
+
+providers:
+  ollama:
+    type: openai_compatible
+    base_url: "http://127.0.0.1:11434/v1"
+    pricing_per_1m:
+      qwen3:8b: { input: 0.0, output: 0.0 }
+
+routing:
+  default_target: "router/free"
+  rules:
+    - name: "free-cloud-coding"
+      match:
+        headers: { X-Router-Task: ["summarize", "extract", "classify", "explain", "draft_tests"] }
+        has_tools: false
+      target: "ollama:qwen3:8b"
+      fallback_chain: ["ollama:qwen3:8b"]
+
+free_cloud:
+  verified_only: true
+  automatic: true
+  attested_providers:
+    - name: "groq"
+      base_url: "https://api.groq.com/openai/v1"
+      api_key_env: "GROQ_API_KEY"
+      no_billing_attested: true
+      models: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+    - name: "nvidia"
+      base_url: "https://integrate.api.nvidia.com/v1"
+      api_key_env: "NVIDIA_API_KEY"
+      no_billing_attested: true
+      models: ["meta/llama-3.3-70b-instruct"]
+    - name: "cloudflare"
+      base_url: "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1"
+      api_key_env: "CLOUDFLARE_API_TOKEN"
+      no_billing_attested: true
+      models: ["@cf/meta/llama-3.1-8b-instruct"]
+    - name: "cohere"
+      base_url: "https://api.cohere.ai/compatibility/v1"
+      api_key_env: "COHERE_API_KEY"
+      no_billing_attested: true
+      models: ["command-a-03-2025"]
+
+cache:
+  l1_exact:
+    enabled: true
+    ttl_seconds: 86400
+    max_entries: 10000
+    require_deterministic: true
+  l2_semantic:
+    enabled: false
+
+budgets:
+  session:
+    hard_action: "block"
+  project_daily:
+    hard_action: "block"
+
+telemetry:
+  sqlite_path: "./data/router.db"
+  jsonl_path: "./data/telemetry.jsonl"
+
