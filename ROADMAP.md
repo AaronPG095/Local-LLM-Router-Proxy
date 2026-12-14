@@ -200,6 +200,6 @@
 
 - [x] **M25.1 · VRAM-aware Ollama scheduling:** Query Ollama `/api/ps` to prefer whichever Gemma 4 model (`e2b`/`e4b`/`12b`/`26b`/`31b`) is already warm in VRAM.
 - [x] **M25.2 · Hotspot modularity & race-clean CI:** Split remaining `>350L` files (`bench/main.go`, `proxy.go`, `mcp/server.go`, `openai.go`, `free_cloud.go`) and enforce `go test -race ./...` in CI.
-- [ ] **M25.3 · Monthly savings report & budget alerts:** Add `llm-router report --month YYYY-MM` (Markdown/CSV) and Windows toast / webhook alerts when budgets cross `soft_warn_pct`.
+- [x] **M25.3 · Monthly savings report & budget alerts:** Add `llm-router report --month YYYY-MM` (Markdown/CSV) and Windows toast / webhook alerts when budgets cross `soft_warn_pct`.
 
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)

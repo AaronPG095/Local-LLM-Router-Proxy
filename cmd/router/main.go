@@ -29,6 +29,10 @@ func main() {
 		runStats(os.Args[2:])
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "report" {
+		runReport(os.Args[2:])
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "wire" {
 		runWire(os.Args[2:])
 		return
@@ -92,6 +96,27 @@ func main() {
 	defer cancel()
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		log.Printf("shutdown error: %v", err)
+	}
+}
+
+func runReport(args []string) {
+	fs := flag.NewFlagSet("report", flag.ExitOnError)
+	cfgPath := fs.String("config", "router.config.yaml", "path to router YAML config")
+	month := fs.String("month", "", "month to report in YYYY-MM format (defaults to current UTC month)")
+	format := fs.String("format", "md", "report format: md or csv")
+	_ = fs.Parse(args)
+
+	cfg, err := config.Load(*cfgPath)
+	if err != nil {
+		log.Fatalf("load report config: %v", err)
+	}
+	store, err := storage.Open(cfg.Telemetry.SQLitePath)
+	if err != nil {
+		log.Fatalf("open sqlite: %v", err)
+	}
+	defer store.Close()
+	if err := RunReport(context.Background(), store, *month, *format, os.Stdout); err != nil {
+		log.Fatalf("report: %v", err)
 	}
 }
 
