@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Monthly-Savings-Report-And-Budget-Alerts-2026-12
 title: Plan - Feature: Monthly Savings Report and Budget Alerts
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Monthly-Savings-Report-And-Budget-Alerts-2026-12
 devTicketKey: LLRP:LLRP-Plan-Monthly-Savings-Report-And-Budget-Alerts-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 6d323ac331d1c9e3e4e6e3fcfc5b1c9596efa2de1e091b31d96ea37bfa1514d6
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/80
 ---
 
 # LLRP-Plan-Monthly-Savings-Report-And-Budget-Alerts-2026-12
