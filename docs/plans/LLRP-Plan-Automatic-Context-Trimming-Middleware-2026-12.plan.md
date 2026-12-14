@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Automatic-Context-Trimming-Middleware-2026-12
 title: Plan - Feature: Automatic Context-Trimming Middleware
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Automatic-Context-Trimming-Middleware-2026-12
 devTicketKey: LLRP:LLRP-Plan-Automatic-Context-Trimming-Middleware-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 4c4d954ed6fcc0a8277e511032d88c4c42f256fe8f53a55ad53cd6a0f405dfe0
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/83
 ---
 
 # LLRP-Plan-Automatic-Context-Trimming-Middleware-2026-12
