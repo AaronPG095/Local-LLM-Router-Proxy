@@ -8,6 +8,8 @@ import (
 	"io"
 	"net/http"
 	"strings"
+
+	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/proxy"
 )
 
 func toolDefinitions() []map[string]any {
@@ -143,6 +145,7 @@ func (s *Server) callOffloadLLM(ctx context.Context, rawArgs json.RawMessage) ma
 	if err := json.Unmarshal(rawArgs, &args); err != nil || args.Task == "" || args.Prompt == "" {
 		return mcpError("offload_llm requires non-empty 'task' and 'prompt'")
 	}
+	args.Prompt, _ = proxy.TrimOversizedContext(args.Prompt, 24000)
 
 	var msgs []map[string]string
 	if args.System != "" {
