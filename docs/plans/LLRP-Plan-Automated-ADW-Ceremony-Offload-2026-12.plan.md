@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Automated-ADW-Ceremony-Offload-2026-12
 title: Plan - Feature: Automated ADW Ceremony Offload
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Automated-ADW-Ceremony-Offload-2026-12
 devTicketKey: LLRP:LLRP-Plan-Automated-ADW-Ceremony-Offload-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: beddf986e3d2eb807c1e5d9686c5eb683db8a7267edb22f63abaf23c16c87c71
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/85
 ---
 
 # LLRP-Plan-Automated-ADW-Ceremony-Offload-2026-12
