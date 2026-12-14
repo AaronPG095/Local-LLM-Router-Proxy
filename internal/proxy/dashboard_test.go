@@ -17,9 +17,11 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 	cfg := &config.Config{
 		Providers: map[string]config.ProviderConfig{
 			"ollama": {Type: "openai_compat", BaseURL: "http://127.0.0.1:11434/v1"},
+			"groq": {Type: "openai_compat", APIKeyEnv: "DASH_TEST_GROQ_KEY"},
 		},
 		Routing: config.RoutingConfig{DefaultTarget: "ollama:gemma4:e4b"},
 	}
+	t.Setenv("DASH_TEST_GROQ_KEY", "secret-dashboard-test")
 	srv := newTestServerForReload(t, cfg)
 
 	if err := srv.store.InsertRequestLog(context.Background(), storage.RequestLog{
@@ -82,6 +84,8 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 	var payload struct {
 		Summary        storage.MetricsSummary    `json:"summary"`
 		ProviderHealth map[string]ProviderHealth `json:"provider_health"`
+		ProviderReadiness map[string]ProviderReadiness `json:"provider_readiness"`
+		EffectiveDefaultTarget string `json:"effective_default_target"`
 		RecentRequests []storage.RequestLog      `json:"recent_requests"`
 		ProjectStats   []storage.ProjectStats    `json:"project_stats"`
 		Adaptive       dashboardAdaptiveStatus   `json:"adaptive"`
@@ -94,6 +98,18 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 	}
 	if len(payload.ProjectStats) != 1 || payload.ProjectStats[0].Requests != 1 {
 		t.Fatalf("unexpected project_stats: %+v", payload.ProjectStats)
+	}
+	if got := payload.EffectiveDefaultTarget; got != "ollama:gemma4:e4b" {
+		t.Errorf("effective_default_target = %q, want ollama:gemma4:e4b", got)
+	}
+	if readiness := payload.ProviderReadiness["ollama"]; !readiness.Enabled || !readiness.HasCredentials {
+		t.Errorf("ollama readiness = %+v, want enabled and credentials present", readiness)
+	}
+	if readiness := payload.ProviderReadiness["groq"]; !readiness.HasCredentials {
+		t.Errorf("groq readiness = %+v, want credentials present", readiness)
+	}
+	if strings.Contains(w.Body.String(), "secret-dashboard-test") {
+		t.Error("dashboard API exposed a credential value")
 	}
 
 	// Non-loopback /api/dashboard -> 403

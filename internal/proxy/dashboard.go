@@ -3,6 +3,7 @@ package proxy
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
@@ -17,6 +18,12 @@ type dashboardAdaptiveStatus struct {
 	BanditExplore    int64    `json:"bandit_explore"`
 	BanditExploit    int64    `json:"bandit_exploit"`
 	PrivacyDiverts   int64    `json:"privacy_diverts"`
+}
+
+type ProviderReadiness struct {
+	Enabled         bool `json:"enabled"`
+	HasCredentials  bool `json:"has_credentials"`
+	BillingAttested bool `json:"billing_attested"`
 }
 
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
@@ -98,8 +105,24 @@ func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 		PrivacyDiverts:   s.privacyDivertCount.Load(),
 	}
 	var providers map[string]ProviderHealth
+	readiness := make(map[string]ProviderReadiness)
+	effectiveDefaultTarget := ""
 	if cfg != nil {
 		providers = s.tracker.StatusSnapshot(cfg.Providers)
+		effectiveDefaultTarget = cfg.Routing.DefaultTarget
+		for name, provider := range cfg.Providers {
+			readiness[name] = ProviderReadiness{
+				Enabled: provider.Enabled || name == "ollama",
+				HasCredentials: name == "ollama" || provider.APIKeyEnv != "" && os.Getenv(provider.APIKeyEnv) != "",
+			}
+		}
+		for _, provider := range cfg.FreeCloud.AttestedProviders {
+			entry := readiness[provider.Name]
+			entry.Enabled = true
+			entry.HasCredentials = os.Getenv(provider.APIKeyEnv) != ""
+			entry.BillingAttested = provider.NoBillingAttested
+			readiness[provider.Name] = entry
+		}
 		adaptive.Enabled = cfg.FreeCloud.AdaptiveRouting.Enabled
 		adaptive.ProfileVersion = cfg.FreeCloud.AdaptiveRouting.ProfileVersion
 		adaptive.PromotedTasks = cfg.FreeCloud.AdaptiveRouting.PromotedTasks
@@ -111,6 +134,8 @@ func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 	resp := struct {
 		Summary        storage.MetricsSummary     `json:"summary"`
 		ProviderHealth map[string]ProviderHealth  `json:"provider_health,omitempty"`
+		ProviderReadiness map[string]ProviderReadiness `json:"provider_readiness"`
+		EffectiveDefaultTarget string `json:"effective_default_target"`
 		RecentRequests []storage.RequestLog       `json:"recent_requests"`
 		ProjectStats   []storage.ProjectStats     `json:"project_stats,omitempty"`
 		Adaptive       dashboardAdaptiveStatus    `json:"adaptive"`
@@ -119,6 +144,8 @@ func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 	}{
 		Summary:        sum,
 		ProviderHealth: providers,
+		ProviderReadiness: readiness,
+		EffectiveDefaultTarget: effectiveDefaultTarget,
 		RecentRequests: recent,
 		ProjectStats:   projectStats,
 		Adaptive:       adaptive,
