@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Real-Workload-Savings-Verification-2026-12
 title: Plan - Feature: Real-Workload Savings Verification
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Real-Workload-Savings-Verification-2026-12
 devTicketKey: LLRP:LLRP-Plan-Real-Workload-Savings-Verification-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 87f4a4139a68ab9d175a0615561cad6f4f9f91e8deab40c9472111874869efdb
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/92
 ---
 
 # LLRP-Plan-Real-Workload-Savings-Verification-2026-12
