@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -40,6 +41,12 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "eval" {
 		if err := runEvalWithDeps(os.Args[2:], http.DefaultClient, nil, os.Stdout); err != nil {
 			log.Fatalf("eval: %v", err)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "ceremony" {
+		if err := runCeremony(os.Args[2:], http.DefaultClient, os.Stdin, os.Stdout); err != nil {
+			log.Fatalf("ceremony: %v", err)
 		}
 		return
 	}
@@ -97,6 +104,32 @@ func main() {
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		log.Printf("shutdown error: %v", err)
 	}
+}
+
+func runCeremony(args []string, client *http.Client, in io.Reader, out io.Writer) error {
+	fs := flag.NewFlagSet("ceremony", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	task := fs.String("task", "commit_msg", "ceremony task: commit_msg, pr_summary, or review_summary")
+	baseURL := fs.String("proxy", "http://127.0.0.1:8787", "router base URL")
+	input := fs.String("input", "", "input text (defaults to stdin)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	inputProvided := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "input" {
+			inputProvided = true
+		}
+	})
+	prompt := *input
+	if !inputProvided {
+		data, err := io.ReadAll(in)
+		if err != nil {
+			return fmt.Errorf("read ceremony input: %w", err)
+		}
+		prompt = string(data)
+	}
+	return RunCeremony(context.Background(), *baseURL, client, *task, prompt, out)
 }
 
 func runReport(args []string) {
