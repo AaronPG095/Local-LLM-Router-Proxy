@@ -32,6 +32,11 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("InsertRequestLog: %v", err)
 	}
+	if err := srv.store.InsertEvalRun(context.Background(), storage.EvalRun{
+		TsUTC: time.Now().Unix(), Model: "gemma4:e4b", TaskKind: "smoke", Passed: true, LatencyMs: 125,
+	}); err != nil {
+		t.Fatalf("InsertEvalRun: %v", err)
+	}
 
 	// GET /dashboard loopback -> 200 HTML
 	req := httptest.NewRequest(http.MethodGet, "/dashboard", nil)
@@ -42,7 +47,7 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 		t.Fatalf("expected 200 for /dashboard, got %d", w.Code)
 	}
 	body := w.Body.String()
-	for _, want := range []string{"Local LLM Router", "/admin/reload", "/cache", "/admin/adaptive/rollback"} {
+	for _, want := range []string{"Local LLM Router", "/admin/reload", "/cache", "/admin/adaptive/rollback", "Model Quality vs. Cost Leaderboard", "gemma4:e4b"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("dashboard HTML missing %q", want)
 		}

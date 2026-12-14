@@ -270,6 +270,26 @@ type ProjectStats struct {
 	SavedCostUSD     float64 `json:"saved_cost_usd"`
 }
 
+// ModelSavings summarizes saved cost by routed model since sinceUTC.
+func (s *Store) GetModelSavings(ctx context.Context, sinceUTC int64) (map[string]float64, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT routed_model, COALESCE(SUM(saved_cost_usd), 0)
+		FROM requests_log WHERE ts_utc >= ? GROUP BY routed_model`, sinceUTC)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[string]float64)
+	for rows.Next() {
+		var model string
+		var saved float64
+		if err := rows.Scan(&model, &saved); err != nil {
+			return nil, err
+		}
+		out[model] = saved
+	}
+	return out, rows.Err()
+}
+
 // GetProjectStats returns per-project aggregated stats since sinceUTC.
 func (s *Store) GetProjectStats(ctx context.Context, sinceUTC int64) ([]ProjectStats, error) {
 	if s == nil || s.db == nil {
