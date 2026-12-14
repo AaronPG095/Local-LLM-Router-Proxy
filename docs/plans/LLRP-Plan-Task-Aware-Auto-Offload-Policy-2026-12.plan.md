@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Task-Aware-Auto-Offload-Policy-2026-12
 title: Plan - Feature: Task-Aware Auto-Offload Policy Engine
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Task-Aware-Auto-Offload-Policy-2026-12
 devTicketKey: LLRP:LLRP-Plan-Task-Aware-Auto-Offload-Policy-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: bcbb2953e1454f981fc9fa9b5255a2837629e185bf9d71c77d13479d3d138d0f
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/89
 ---
 
 # LLRP-Plan-Task-Aware-Auto-Offload-Policy-2026-12
