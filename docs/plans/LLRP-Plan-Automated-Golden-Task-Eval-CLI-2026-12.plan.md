@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Automated Golden Task Eval CLI
 ticket: local://LLRP:LLRP-Plan-Automated-Golden-Task-Eval-CLI-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: f1c793aa11a71e7546075b4abc79d6558f4362d9810f48cbc65c80937da1557e
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/75
 ---
 # Automated Golden Task Eval CLI
 
