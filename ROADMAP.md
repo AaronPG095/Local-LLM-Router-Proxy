@@ -192,7 +192,7 @@
 
 ## Milestone 24 — Era 11: Quality Evals & Cost-Per-Outcome Arena
 
-- [ ] **M24.1 · Automated golden-task eval CLI (`llm-router eval`):** Score `ollama:gemma4:*`, `groq`, `nvidia`, `cloudflare`, `cohere`, and `subq` on coding/extraction/summarization rubrics with SQLite history.
+- [x] **M24.1 · Automated golden-task eval CLI (`llm-router eval`):** Score `ollama:gemma4:*`, `groq`, `nvidia`, `cloudflare`, `cohere`, and `subq` on coding/extraction/summarization rubrics with SQLite history.
 - [ ] **M24.2 · Async shadow quality judge:** Sample `5%` of free-pool responses asynchronously against a deterministic rubric/reference model to detect silent upstream degradation.
 - [ ] **M24.3 · Model Quality vs. Cost leaderboard in Dashboard:** Add a `/dashboard` view comparing pass rate, p95 latency, and `$` saved per model/provider.
 

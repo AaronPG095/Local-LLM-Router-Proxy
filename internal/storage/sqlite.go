@@ -229,6 +229,17 @@ CREATE TABLE IF NOT EXISTS cache_entries (
 );
 CREATE INDEX IF NOT EXISTS idx_cache_expiry ON cache_entries(expires_at_utc);
 CREATE INDEX IF NOT EXISTS idx_cache_ns_expiry ON cache_entries(route_namespace, expires_at_utc);
+
+CREATE TABLE IF NOT EXISTS eval_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts_utc INTEGER NOT NULL,
+    model TEXT NOT NULL,
+    task_kind TEXT NOT NULL,
+    passed INTEGER NOT NULL,
+    latency_ms INTEGER NOT NULL,
+    error_msg TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_eval_runs_ts ON eval_runs(ts_utc);
 `
 	_, err := db.Exec(schema)
 	return err
