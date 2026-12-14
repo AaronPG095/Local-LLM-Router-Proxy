@@ -212,7 +212,7 @@
 ## Milestone 27 — Era 13: High-Volume Free-Pool Workloads
 
 - [x] **M27.1 · Automated ADW Ceremony Offload:** Wire `adw` helpers to use `router/free` for commit messages, PR descriptions, and pre-review summaries.
-- [ ] **M27.2 · Speculative Draft-and-Verify Pipeline:** Draft `*_test.go` skeletons and boilerplate on `router/free` and only escalate to Codex/Frontier on compile or test failure.
+- [x] **M27.2 · Speculative Draft-and-Verify Pipeline:** Draft `*_test.go` skeletons and boilerplate on `router/free` and only escalate to Codex/Frontier on compile or test failure.
 - [ ] **M27.3 · Background Repo & Quality Steward:** Scheduled/on-demand `llm-router` steward that runs `ShadowJudge` + `eval` + provider health checks using only `router/free` and `ollama:gemma4:*`.
 - [ ] **M27.4 · Client Integration & Automatic Delegation:** Wire Codex, Claude Code, and ADW workflows to automatically delegate eligible bounded work before the frontier model processes it.
 
