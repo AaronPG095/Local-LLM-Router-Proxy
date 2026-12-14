@@ -202,4 +202,25 @@
 - [x] **M25.2 · Hotspot modularity & race-clean CI:** Split remaining `>350L` files (`bench/main.go`, `proxy.go`, `mcp/server.go`, `openai.go`, `free_cloud.go`) and enforce `go test -race ./...` in CI.
 - [x] **M25.3 · Monthly savings report & budget alerts:** Add `llm-router report --month YYYY-MM` (Markdown/CSV) and Windows toast / webhook alerts when budgets cross `soft_warn_pct`.
 
+## Milestone 26 — Era 13: Control Plane & Free-Token Visibility
+
+- [ ] **M26.1 · Interactive Control Plane in `/dashboard`:** Add live provider/model enable/disable toggles, budget override/reset controls, and config diff preview.
+- [ ] **M26.2 · Free-Token Utilization Telemetry:** Track `free_pool_utilization_pct` and fallback-to-paid reasons in `/metrics/summary` and `/dashboard` so paid-tier leaks are immediately visible.
+- [ ] **M26.3 · Automatic Context-Trimming Middleware:** Automatically compress oversized `log_trim` / diff / test-output payloads on `router/free` before they reach Frontier/Codex.
+- [ ] **M26.4 · Provider Onboarding, Readiness & Persistent Control Plane:** Surface credential availability, billing attestation, working models, cooldowns, and effective routing policy in `/dashboard`; persist dashboard changes across restarts; ship a usable free-only config preset.
+
+## Milestone 27 — Era 13: High-Volume Free-Pool Workloads
+
+- [ ] **M27.1 · Automated ADW Ceremony Offload:** Wire `adw` helpers to use `router/free` for commit messages, PR descriptions, and pre-review summaries.
+- [ ] **M27.2 · Speculative Draft-and-Verify Pipeline:** Draft `*_test.go` skeletons and boilerplate on `router/free` and only escalate to Codex/Frontier on compile or test failure.
+- [ ] **M27.3 · Background Repo & Quality Steward:** Scheduled/on-demand `llm-router` steward that runs `ShadowJudge` + `eval` + provider health checks using only `router/free` and `ollama:gemma4:*`.
+- [ ] **M27.4 · Client Integration & Automatic Delegation:** Wire Codex, Claude Code, and ADW workflows to automatically delegate eligible bounded work before the frontier model processes it.
+
+## Milestone 28 — Era 13: Closed-Loop Free-Tier Routing & Self-Healing
+
+- [ ] **M28.1 · Task-Aware Auto-Offload Policy Engine:** Automatically classify incoming `offload_llm` / proxy requests by complexity and route bounded tasks (`summarize`, `classify`, `extract`, `log_trim`, `commit_msg`) strictly to `router/free` or `ollama:gemma4:*` with zero paid fallback unless explicitly overridden.
+- [ ] **M28.2 · Free-Pool Quota & Cooldown Auto-Rebalancer:** Monitor per-provider 429s/cooldowns and automatically shift traffic across `groq`, `nvidia`, `cloudflare`, `cohere`, and `ollama` without manual intervention.
+- [ ] **M28.3 · End-to-End Free-Token Verification & Live Smoke Suite:** Add `llm-router smoke --free-only` to verify every configured free/local provider, `offload_llm` task, and control-plane endpoint end-to-end.
+- [ ] **M28.4 · Real-Workload Savings Verification:** Replay representative development workflows to measure actual free-cloud vs. local vs. paid tokens, delegation coverage, and zero unauthorized paid fallback.
+
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)
