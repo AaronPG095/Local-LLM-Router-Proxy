@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-VRAM-Aware-Ollama-Scheduling-2026-12
 title: Plan - Feature: VRAM-Aware Ollama Scheduling
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-VRAM-Aware-Ollama-Scheduling-2026-12
 devTicketKey: LLRP:LLRP-Plan-VRAM-Aware-Ollama-Scheduling-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 1c0141c4c5c08ad1a15e9efadb8f785bb780b14ee57a8a11e38a4a180b9168c2
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/78
 ---
 
 # LLRP-Plan-VRAM-Aware-Ollama-Scheduling-2026-12
