@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Async Shadow Quality Judge
 ticket: local://LLRP:LLRP-Plan-Async-Shadow-Quality-Judge-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,15 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Async-Shadow-Quality-Judge-2026-12
 agent: Codex
+branch: feat/m24-2-shadow-judge
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-14
+reviewedBy: Other
+reviewVerdict: pass
+reviewSession: llm-router-offload
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 58b27bc4021eed8061f1262fe9bbe09b7f9628e5a78ec2ec726e58066053429c
 ---
 # Async Shadow Quality Judge
 
@@ -34,8 +43,8 @@ None
 
 ## Steps
 
-- [ ] Create `internal/proxy/shadow_judge.go` with `ShadowJudge` (AC1, AC2)
-- [ ] Add `internal/proxy/shadow_judge_test.go`, run `go test ./internal/proxy` + `go build`, and check off M24.2 in `ROADMAP.md` (AC3)
+- [x] Create `internal/proxy/shadow_judge.go` with `ShadowJudge` (AC1, AC2) verified: go test ./internal/proxy
+- [x] Add `internal/proxy/shadow_judge_test.go`, run `go test ./internal/proxy` + `go build`, and check off M24.2 in `ROADMAP.md` (AC3) verified: go test ./internal/proxy
 
 ## Risks
 
@@ -52,3 +61,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-14 09:48 UTC, Other (review: pass): Pass: ShadowJudge sampling, mutex protection, timeout goroutine, and eval_runs persistence verified by go test ./internal/proxy. [reviewer: llm-router-offload]
