@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Free-Pool-Quota-Rebalancer-2026-12
 title: Plan - Feature: Free-Pool Quota and Cooldown Auto-Rebalancer
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Free-Pool-Quota-Rebalancer-2026-12
 devTicketKey: LLRP:LLRP-Plan-Free-Pool-Quota-Rebalancer-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: b2a7a10f522d31361701bfca95cd089225c24b5ba8ab5c5724128bbbce543a8c
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/90
 ---
 
 # LLRP-Plan-Free-Pool-Quota-Rebalancer-2026-12
