@@ -85,6 +85,18 @@ func (t *ProviderTracker) stateLocked(provider string) *providerState {
 	return st
 }
 
+// IsInCooldown reports whether provider is currently in cooldown.
+func (t *ProviderTracker) IsInCooldown(provider string) bool {
+	if t == nil {
+		return false
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	st := t.states[provider]
+	return st != nil && t.now().UTC().Before(st.cooldownUntil)
+}
+
 func pruneMinuteHits(hits []time.Time, now time.Time) []time.Time {
 	cutoff := now.Add(-60 * time.Second)
 	idx := 0
