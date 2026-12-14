@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Provider-Readiness-And-Free-Preset-2026-12
 title: Plan - Feature: Provider Readiness and Free-Only Preset
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Provider-Readiness-And-Free-Preset-2026-12
 devTicketKey: LLRP:LLRP-Plan-Provider-Readiness-And-Free-Preset-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 041a272f0bb7d013230fd74c144fe44104c2e5e2b3df4597c3a2e1a7316c58fe
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/84
 ---
 
 # LLRP-Plan-Provider-Readiness-And-Free-Preset-2026-12
