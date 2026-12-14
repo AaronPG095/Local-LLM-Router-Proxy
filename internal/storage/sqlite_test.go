@@ -213,6 +213,38 @@ func TestGetFallbackRate(t *testing.T) {
 	}
 }
 
+func TestMetricsSummaryFreePoolAndPaidFallbacks(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "metrics.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	ctx := context.Background()
+	rows := []RequestLog{
+		{ID: "free", TsUTC: 1, EstimatedCostUSD: 0},
+		{ID: "paid-fallback", TsUTC: 1, EstimatedCostUSD: 0.01, FallbackAttempts: 1},
+		{ID: "paid", TsUTC: 1, EstimatedCostUSD: 0.02},
+		{ID: "free-fallback", TsUTC: 1, EstimatedCostUSD: 0, FallbackAttempts: 1},
+	}
+	for _, row := range rows {
+		if err := store.InsertRequestLog(ctx, row); err != nil {
+			t.Fatalf("InsertRequestLog(%s): %v", row.ID, err)
+		}
+	}
+
+	sum, err := store.GetMetricsSummary(ctx, 0)
+	if err != nil {
+		t.Fatalf("GetMetricsSummary: %v", err)
+	}
+	if sum.FreePoolUtilizationPct != 50 {
+		t.Errorf("FreePoolUtilizationPct = %v, want 50", sum.FreePoolUtilizationPct)
+	}
+	if sum.PaidFallbackCount != 1 {
+		t.Errorf("PaidFallbackCount = %d, want 1", sum.PaidFallbackCount)
+	}
+}
+
 func TestGetRecentRequests(t *testing.T) {
 	store, err := Open(filepath.Join(t.TempDir(), "recent.db"))
 	if err != nil {

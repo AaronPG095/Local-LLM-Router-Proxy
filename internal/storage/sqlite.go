@@ -67,21 +67,23 @@ const budgetReservationMaxAge = time.Hour
 
 // MetricsSummary aggregates telemetry for TokenHUD and /metrics/summary.
 type MetricsSummary struct {
-	TotalRequests     int64   `json:"total_requests"`
-	CacheHits         int64   `json:"cache_hits"`
-	CacheHitRate      float64 `json:"cache_hit_rate"`
-	PromptTokens      int64   `json:"prompt_tokens"`
-	CompletionTokens  int64   `json:"completion_tokens"`
-	CachedTokens      int64   `json:"cached_tokens"`
-	SavedTokens       int64   `json:"saved_tokens"`
-	EstimatedCostUSD  float64 `json:"estimated_cost_usd"`
-	SavedCostUSD      float64 `json:"saved_cost_usd"`
-	ZeroCostTokens    int64   `json:"zero_cost_tokens"`
-	ZeroCostTokensPct float64 `json:"zero_cost_tokens_pct"`
-	P50TotalMs        int64   `json:"p50_total_ms"`
-	P95TotalMs        int64   `json:"p95_total_ms"`
-	P50OverheadMs     int64   `json:"p50_overhead_ms"`
-	P95OverheadMs     int64   `json:"p95_overhead_ms"`
+	TotalRequests          int64   `json:"total_requests"`
+	CacheHits              int64   `json:"cache_hits"`
+	CacheHitRate           float64 `json:"cache_hit_rate"`
+	PromptTokens           int64   `json:"prompt_tokens"`
+	CompletionTokens       int64   `json:"completion_tokens"`
+	CachedTokens           int64   `json:"cached_tokens"`
+	SavedTokens            int64   `json:"saved_tokens"`
+	EstimatedCostUSD       float64 `json:"estimated_cost_usd"`
+	SavedCostUSD           float64 `json:"saved_cost_usd"`
+	ZeroCostTokens         int64   `json:"zero_cost_tokens"`
+	ZeroCostTokensPct      float64 `json:"zero_cost_tokens_pct"`
+	FreePoolUtilizationPct float64 `json:"free_pool_utilization_pct"`
+	PaidFallbackCount      int64   `json:"paid_fallback_count"`
+	P50TotalMs             int64   `json:"p50_total_ms"`
+	P95TotalMs             int64   `json:"p95_total_ms"`
+	P50OverheadMs          int64   `json:"p50_overhead_ms"`
+	P95OverheadMs          int64   `json:"p95_overhead_ms"`
 }
 
 // Open opens (or creates) the SQLite database in WAL mode and runs idempotent migrations.
