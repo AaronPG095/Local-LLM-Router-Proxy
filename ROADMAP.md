@@ -218,7 +218,7 @@
 
 ## Milestone 28 — Era 13: Closed-Loop Free-Tier Routing & Self-Healing
 
-- [ ] **M28.1 · Task-Aware Auto-Offload Policy Engine:** Automatically classify incoming `offload_llm` / proxy requests by complexity and route bounded tasks (`summarize`, `classify`, `extract`, `log_trim`, `commit_msg`) strictly to `router/free` or `ollama:gemma4:*` with zero paid fallback unless explicitly overridden.
+- [x] **M28.1 · Task-Aware Auto-Offload Policy Engine:** Automatically classify incoming `offload_llm` / proxy requests by complexity and route bounded tasks (`summarize`, `classify`, `extract`, `log_trim`, `commit_msg`) strictly to `router/free` or `ollama:gemma4:*` with zero paid fallback unless explicitly overridden.
 - [ ] **M28.2 · Free-Pool Quota & Cooldown Auto-Rebalancer:** Monitor per-provider 429s/cooldowns and automatically shift traffic across `groq`, `nvidia`, `cloudflare`, `cohere`, and `ollama` without manual intervention.
 - [ ] **M28.3 · End-to-End Free-Token Verification & Live Smoke Suite:** Add `llm-router smoke --free-only` to verify every configured free/local provider, `offload_llm` task, and control-plane endpoint end-to-end.
 - [ ] **M28.4 · Real-Workload Savings Verification:** Replay representative development workflows to measure actual free-cloud vs. local vs. paid tokens, delegation coverage, and zero unauthorized paid fallback.
