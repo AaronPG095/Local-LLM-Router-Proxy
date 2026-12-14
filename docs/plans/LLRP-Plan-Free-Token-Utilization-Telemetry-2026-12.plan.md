@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Free-Token-Utilization-Telemetry-2026-12
 title: Plan - Feature: Free-Token Utilization Telemetry
-status: in-progress
+status: shipped
 created: 2026-12-14
 ticket: local://LLRP:LLRP-Plan-Free-Token-Utilization-Telemetry-2026-12
 devTicketKey: LLRP:LLRP-Plan-Free-Token-Utilization-Telemetry-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: bf1489e55d380341213d29f88a10526e4f2acd2721c66b83d18bec9b7cf7838d
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/82
 ---
 
 # LLRP-Plan-Free-Token-Utilization-Telemetry-2026-12
