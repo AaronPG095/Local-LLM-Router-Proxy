@@ -77,6 +77,20 @@ func (s *Server) expandFreePoolCandidates(requestedModel string, private bool, e
 	if fallback, ok := freePoolLocalFallback(s.cfg); ok {
 		out = append(out, fallback)
 	}
+	if s.warmOllama != nil {
+		var indexes []int
+		var models []string
+		for i, candidate := range out {
+			if candidate.Provider == "ollama" {
+				indexes = append(indexes, i)
+				models = append(models, candidate.Model)
+			}
+		}
+		ordered := PreferWarmOllamaModels(models, s.warmOllama.Snapshot())
+		for i, index := range indexes {
+			out[index].Model = ordered[i]
+		}
+	}
 	return out, true
 }
 
