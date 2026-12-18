@@ -16,6 +16,7 @@ import (
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/telemetry"
 )
+
 func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	st := s.snapshot()
 	start := time.Now()
@@ -155,7 +156,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 		candidates, routeReason = ApplyAdaptiveCanary(task.kind, candidates, shadowDec, samples, errorRate, fallbackRate, adaptiveCfg)
 		if adaptiveCfg.Enabled && !adaptiveCfg.RollbackToStatic && adaptiveCfg.ExplorePct > 0 && len(candidates) > 1 {
-			armStats := buildBanditArmStats(candidates, pstats, s.tracker)
+			armStats := buildBanditArmStatsWithEval(candidates, pstats, s.tracker, s.loadEvalPassRates(r.Context()))
 			var banditReason string
 			candidates, banditReason = RankWithBandit(candidates, armStats, adaptiveCfg.ExplorePct, rand.New(rand.NewSource(time.Now().UnixNano())))
 			w.Header().Set("X-Router-Bandit-Reason", banditReason)

@@ -1,11 +1,14 @@
 ---
 id: LLRP-Plan-Quality-Weighted-Thompson-Sampling-2026-12
 title: Plan - Feature: Quality-Weighted Thompson Sampling
-status: planned
+status: in-progress
 created: 2026-12-18
 ticket: local://LLRP:LLRP-Plan-Quality-Weighted-Thompson-Sampling-2026-12
 devTicketKey: LLRP:LLRP-Plan-Quality-Weighted-Thompson-Sampling-2026-12
 agent: Codex
+branch: feat/m32-3-quality-bandit
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-18
 ---
 
 # LLRP-Plan-Quality-Weighted-Thompson-Sampling-2026-12

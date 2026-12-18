@@ -1,8 +1,10 @@
 package proxy
 
 import (
+	"context"
 	"math"
 	"math/rand"
+	"sort"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
@@ -24,6 +26,45 @@ func (s BanditArmStats) meanReward() float64 {
 		return 0
 	}
 	return reward
+}
+
+// ScoreQualityHeadroomLatency combines pass rate and quota headroom, adjusted
+// for observed latency. Negative values select their neutral defaults.
+func ScoreQualityHeadroomLatency(passRate, headroomPct float64, latencyMs int64) float64 {
+	if passRate < 0 {
+		passRate = 1.0
+	}
+	if headroomPct < 0 {
+		headroomPct = 100.0
+	}
+	if latencyMs < 1 {
+		latencyMs = 1
+	}
+	return (passRate * headroomPct) / float64(latencyMs)
+}
+
+// RankCandidatesWithQuality returns a stable, quality and latency ranked copy
+// of the eligible candidates.
+func RankCandidatesWithQuality(candidates []router.RouteTarget, passRates map[string]float64, tracker *ProviderTracker) []router.RouteTarget {
+	out := append([]router.RouteTarget(nil), candidates...)
+	sort.SliceStable(out, func(i, j int) bool {
+		score := func(c router.RouteTarget) float64 {
+			passRate, ok := passRates[c.Provider+":"+c.Model]
+			if !ok {
+				passRate, ok = passRates[c.Model]
+			}
+			if !ok {
+				passRate = -1
+			}
+			latencyMs := int64(100)
+			if tracker != nil {
+				latencyMs = tracker.ModelEWMALatencyMs(c.Provider, c.Model)
+			}
+			return ScoreQualityHeadroomLatency(passRate, 100.0, latencyMs)
+		}
+		return score(out[i]) > score(out[j])
+	})
+	return out
 }
 
 // RankWithBandit re-ranks already-eligible candidates using a constrained UCB1 bandit.
@@ -73,6 +114,10 @@ func RankWithBandit(candidates []router.RouteTarget, stats map[string]BanditArmS
 }
 
 func buildBanditArmStats(candidates []router.RouteTarget, pstats []storage.ProviderStats, tracker *ProviderTracker) map[string]BanditArmStats {
+	return buildBanditArmStatsWithEval(candidates, pstats, tracker, nil)
+}
+
+func buildBanditArmStatsWithEval(candidates []router.RouteTarget, pstats []storage.ProviderStats, tracker *ProviderTracker, passRates map[string]float64) map[string]BanditArmStats {
 	byProvider := make(map[string]storage.ProviderStats, len(pstats))
 	for _, ps := range pstats {
 		byProvider[ps.Provider] = ps
@@ -87,6 +132,11 @@ func buildBanditArmStats(candidates []router.RouteTarget, pstats []storage.Provi
 				successRate = 0
 			}
 		}
+		if passRate, ok := passRates[c.Provider+":"+c.Model]; ok {
+			successRate *= passRate
+		} else if passRate, ok := passRates[c.Model]; ok {
+			successRate *= passRate
+		}
 		avgLat := ps.AvgLatencyMs
 		if tracker != nil {
 			if mLat := tracker.ModelAvgLatencyMs(c.Provider, c.Model); mLat > 0 {
@@ -100,4 +150,19 @@ func buildBanditArmStats(candidates []router.RouteTarget, pstats []storage.Provi
 		}
 	}
 	return out
+}
+
+func (s *Server) loadEvalPassRates(ctx context.Context) map[string]float64 {
+	if s == nil || s.store == nil {
+		return nil
+	}
+	summaries, err := s.store.GetEvalSummary(ctx, 0)
+	if err != nil {
+		return nil
+	}
+	passRates := make(map[string]float64, len(summaries))
+	for _, summary := range summaries {
+		passRates[summary.Model] = summary.PassRate
+	}
+	return passRates
 }
