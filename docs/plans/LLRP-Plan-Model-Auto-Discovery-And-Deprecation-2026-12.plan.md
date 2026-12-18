@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Model-Auto-Discovery-And-Deprecation-2026-12
 title: Plan - Feature: Model Auto-Discovery and Deprecation
-status: in-progress
+status: shipped
 created: 2026-12-18
 ticket: local://LLRP:LLRP-Plan-Model-Auto-Discovery-And-Deprecation-2026-12
 devTicketKey: LLRP:LLRP-Plan-Model-Auto-Discovery-And-Deprecation-2026-12
@@ -15,6 +15,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: cb19b38b6bae36bbeb6ddc5208fe2c5ede54f070ef4f1f2efef919ab9f346e78
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/103
 ---
 
 # LLRP-Plan-Model-Auto-Discovery-And-Deprecation-2026-12
