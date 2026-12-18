@@ -100,6 +100,42 @@ type ProviderStats struct {
 	AvgLatencyMs  int64  `json:"avg_latency_ms"`
 }
 
+// RuleCacheStats summarizes cache performance for one routing rule.
+type RuleCacheStats struct {
+	Rule      string  `json:"rule"`
+	Requests  int64   `json:"requests"`
+	CacheHits int64   `json:"cache_hits"`
+	HitRate   float64 `json:"hit_rate"`
+}
+
+// GetCacheStatsByRule returns request and cache-hit counts grouped by route rule.
+func (s *Store) GetCacheStatsByRule(ctx context.Context, sinceUTC int64) ([]RuleCacheStats, error) {
+	const q = `
+SELECT COALESCE(NULLIF(route_rule, ''), 'default'), COUNT(*),
+       COALESCE(SUM(CASE WHEN cache_status IN ('l1_hit', 'l2_hit') THEN 1 ELSE 0 END), 0)
+FROM requests_log
+WHERE ts_utc >= ?
+GROUP BY COALESCE(NULLIF(route_rule, ''), 'default')
+ORDER BY COUNT(*) DESC, 1 ASC`
+	rows, err := s.db.QueryContext(ctx, q, sinceUTC)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []RuleCacheStats
+	for rows.Next() {
+		var stats RuleCacheStats
+		if err := rows.Scan(&stats.Rule, &stats.Requests, &stats.CacheHits); err != nil {
+			return nil, err
+		}
+		if stats.Requests > 0 {
+			stats.HitRate = float64(stats.CacheHits) / float64(stats.Requests)
+		}
+		out = append(out, stats)
+	}
+	return out, rows.Err()
+}
+
 // GetProviderStats returns per-provider aggregated stats since sinceUTC.
 func (s *Store) GetProviderStats(ctx context.Context, sinceUTC int64) ([]ProviderStats, error) {
 	const q = `

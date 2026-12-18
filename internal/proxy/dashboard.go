@@ -92,6 +92,11 @@ func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	shadowSum, _ := s.store.GetShadowSummary(r.Context(), 0)
 	projectStats, _ := s.store.GetProjectStats(r.Context(), 0)
+	cacheStatsByRule, err := s.store.GetCacheStatsByRule(r.Context(), 0)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to query cache stats by rule")
+		return
+	}
 
 	s.mu.RLock()
 	cfg := s.cfg
@@ -112,7 +117,7 @@ func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 		effectiveDefaultTarget = cfg.Routing.DefaultTarget
 		for name, provider := range cfg.Providers {
 			readiness[name] = ProviderReadiness{
-				Enabled: provider.Enabled || name == "ollama",
+				Enabled:        provider.Enabled || name == "ollama",
 				HasCredentials: name == "ollama" || provider.APIKeyEnv != "" && os.Getenv(provider.APIKeyEnv) != "",
 			}
 		}
@@ -132,25 +137,27 @@ func (s *Server) handleDashboardAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resp := struct {
-		Summary        storage.MetricsSummary     `json:"summary"`
-		ProviderHealth map[string]ProviderHealth  `json:"provider_health,omitempty"`
-		ProviderReadiness map[string]ProviderReadiness `json:"provider_readiness"`
-		EffectiveDefaultTarget string `json:"effective_default_target"`
-		RecentRequests []storage.RequestLog       `json:"recent_requests"`
-		ProjectStats   []storage.ProjectStats     `json:"project_stats,omitempty"`
-		Adaptive       dashboardAdaptiveStatus    `json:"adaptive"`
-		EvalSummary    []storage.EvalModelSummary `json:"eval_summary"`
-		ModelSavings   map[string]float64         `json:"model_savings"`
+		Summary                storage.MetricsSummary       `json:"summary"`
+		ProviderHealth         map[string]ProviderHealth    `json:"provider_health,omitempty"`
+		ProviderReadiness      map[string]ProviderReadiness `json:"provider_readiness"`
+		EffectiveDefaultTarget string                       `json:"effective_default_target"`
+		RecentRequests         []storage.RequestLog         `json:"recent_requests"`
+		ProjectStats           []storage.ProjectStats       `json:"project_stats,omitempty"`
+		CacheStatsByRule       []storage.RuleCacheStats     `json:"cache_stats_by_rule"`
+		Adaptive               dashboardAdaptiveStatus      `json:"adaptive"`
+		EvalSummary            []storage.EvalModelSummary   `json:"eval_summary"`
+		ModelSavings           map[string]float64           `json:"model_savings"`
 	}{
-		Summary:        sum,
-		ProviderHealth: providers,
-		ProviderReadiness: readiness,
+		Summary:                sum,
+		ProviderHealth:         providers,
+		ProviderReadiness:      readiness,
 		EffectiveDefaultTarget: effectiveDefaultTarget,
-		RecentRequests: recent,
-		ProjectStats:   projectStats,
-		Adaptive:       adaptive,
-		EvalSummary:    evalSummary,
-		ModelSavings:   modelSavings,
+		RecentRequests:         recent,
+		ProjectStats:           projectStats,
+		CacheStatsByRule:       cacheStatsByRule,
+		Adaptive:               adaptive,
+		EvalSummary:            evalSummary,
+		ModelSavings:           modelSavings,
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)

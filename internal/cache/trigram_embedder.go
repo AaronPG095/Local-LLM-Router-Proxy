@@ -24,7 +24,7 @@ func (e *TrigramEmbedder) Embed(_ context.Context, text string) ([]float32, erro
 		dims = e.dims
 	}
 	vec := make([]float32, dims)
-	runes := []rune("  " + strings.ToLower(strings.TrimSpace(text)) + "  ")
+	runes := []rune("  " + strings.ToLower(strings.TrimSpace(CanonicalizePrompt(text))) + "  ")
 	for i := 0; i+3 <= len(runes); i++ {
 		h := fnv.New32a()
 		_, _ = h.Write([]byte(string(runes[i : i+3])))

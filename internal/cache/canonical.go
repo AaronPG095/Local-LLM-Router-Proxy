@@ -59,7 +59,6 @@ func CanonicalCompatibilityKey(schemaVersion, namespace, apiFormat, targetModel 
 			canonicalBody = encoded
 		}
 	}
-
 	h := sha256.New()
 	_, _ = fmt.Fprintf(h, "%s|%s|%s|%s|%t|%s|", schemaVersion, namespace, apiFormat, targetModel, isStream, taskSchema)
 	_, _ = h.Write(canonicalBody)
