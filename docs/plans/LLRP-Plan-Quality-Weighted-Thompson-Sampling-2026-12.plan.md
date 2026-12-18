@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Quality-Weighted-Thompson-Sampling-2026-12
 title: Plan - Feature: Quality-Weighted Thompson Sampling
-status: in-progress
+status: shipped
 created: 2026-12-18
 ticket: local://LLRP:LLRP-Plan-Quality-Weighted-Thompson-Sampling-2026-12
 devTicketKey: LLRP:LLRP-Plan-Quality-Weighted-Thompson-Sampling-2026-12
@@ -15,6 +15,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: f22f0676ae32475771e316f088d3d6300f198f44b2fc5c9154a20be975f19c1c
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/104
 ---
 
 # LLRP-Plan-Quality-Weighted-Thompson-Sampling-2026-12
