@@ -138,6 +138,9 @@ func isLoopbackRemoteAddr(remoteAddr string) bool {
 // StartConfigWatcher polls cfgPath for modtime/size changes and triggers hot-reload.
 // Invalid edits are logged and ignored so the previous valid config remains active.
 func (s *Server) StartConfigWatcher(ctx context.Context, cfgPath, credStore string, interval time.Duration) {
+	if s.store != nil && s.tracker != nil {
+		StartStewardLoop(ctx, 6*time.Hour, s)
+	}
 	if s.warmOllama != nil {
 		s.warmOllama.StartPoller(ctx, 15*time.Second)
 	}
