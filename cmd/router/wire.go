@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 )
 
 const defaultProxyBaseURL = "http://127.0.0.1:8787"
@@ -18,6 +20,57 @@ type wireEnvStore interface {
 	Get(key string) string
 	Set(key, val string) error
 	Unset(key string) error
+}
+
+func updateWireSnapshot(path string, files map[string]fileSnapshot, store wireEnvStore) error {
+	s := wireSnapshot{CreatedAt: time.Now().UTC(), EnvVars: map[string]*string{}, Files: map[string]fileSnapshot{}}
+	if b, err := os.ReadFile(path); err == nil {
+		if err := json.Unmarshal(b, &s); err != nil {
+			return err
+		}
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if s.EnvVars == nil {
+		s.EnvVars = map[string]*string{}
+	}
+	if s.Files == nil {
+		s.Files = map[string]fileSnapshot{}
+	}
+	for name, snapshot := range files {
+		if _, ok := s.Files[name]; !ok {
+			s.Files[name] = snapshot
+		}
+	}
+	for _, key := range []string{"ANTHROPIC_BASE_URL", "OPENAI_BASE_URL"} {
+		if _, ok := s.EnvVars[key]; !ok {
+			value := store.Get(key)
+			if value == "" {
+				s.EnvVars[key] = nil
+			} else {
+				s.EnvVars[key] = &value
+			}
+		}
+	}
+	return writeSnapshot(path, s)
+}
+
+func wirePathInBounds(path, home, work string) bool {
+	absPath, err := filepath.Abs(path)
+	if err != nil {
+		return false
+	}
+	for _, root := range []string{home, work} {
+		absRoot, err := filepath.Abs(root)
+		if err != nil {
+			continue
+		}
+		rel, err := filepath.Rel(filepath.Clean(absRoot), filepath.Clean(absPath))
+		if err == nil && !filepath.IsAbs(rel) && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return true
+		}
+	}
+	return false
 }
 
 func flagProvided(fs *flag.FlagSet, name string) bool {
@@ -129,7 +182,7 @@ func runWireWithStore(args []string, store wireEnvStore, out io.Writer, supplied
 	case "check":
 		return checkWire(options, store, out)
 	case "restore":
-		return restoreWire(options.SnapshotPath, store)
+		return restoreWire(options, store)
 	case "status":
 		anth := store.Get("ANTHROPIC_BASE_URL")
 		oai := store.Get("OPENAI_BASE_URL")

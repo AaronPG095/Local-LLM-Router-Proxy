@@ -65,20 +65,7 @@ func wireAll(o wireOptions, store wireEnvStore, out io.Writer) error {
 			paths[c.path] = snapshotFile(c.path)
 		}
 	}
-	if _, err := os.Stat(o.SnapshotPath); os.IsNotExist(err) {
-		s := wireSnapshot{CreatedAt: time.Now().UTC(), EnvVars: map[string]*string{}, Files: paths}
-		for _, key := range []string{"ANTHROPIC_BASE_URL", "OPENAI_BASE_URL"} {
-			if val := store.Get(key); val != "" {
-				copy := val
-				s.EnvVars[key] = &copy
-			} else {
-				s.EnvVars[key] = nil
-			}
-		}
-		if err := writeSnapshot(o.SnapshotPath, s); err != nil {
-			return err
-		}
-	} else if err != nil {
+	if err := updateWireSnapshot(o.SnapshotPath, paths, store); err != nil {
 		return err
 	}
 	for _, c := range clients {
@@ -154,7 +141,7 @@ func wireJSON(path string, b []byte, o wireOptions) ([]byte, error) {
 		if servers == nil {
 			servers = map[string]any{}
 		}
-		servers["llm-router"] = map[string]any{"command": o.MCPCommand, "env": map[string]string{"ROUTER_URL": o.BaseURL}}
+		servers["llm-router"] = map[string]any{"command": o.MCPCommand, "env": map[string]string{"LLM_ROUTER_URL": o.BaseURL}}
 		root["mcpServers"] = servers
 	}
 	return json.MarshalIndent(root, "", "  ")
@@ -174,7 +161,7 @@ func wireCodexTOML(src, command, url string) string {
 		if strings.TrimSpace(src) != "" && !strings.HasSuffix(src, "\n") {
 			lines = append(lines, "")
 		}
-		lines = append(lines, "[mcp_servers.llm_router]", fmt.Sprintf("command = %q", command), "[mcp_servers.llm_router.env]", fmt.Sprintf("ROUTER_URL = %q", url))
+		lines = append(lines, "[mcp_servers.llm_router]", fmt.Sprintf("command = %q", command), "[mcp_servers.llm_router.env]", fmt.Sprintf("LLM_ROUTER_URL = %q", url))
 		return strings.Join(lines, "\n")
 	}
 	commandSeen := updateTOMLKey(lines, section, func(s string) bool { return strings.HasPrefix(s, "[") }, "command", command)
@@ -188,7 +175,7 @@ func wireCodexTOML(src, command, url string) string {
 	}
 	urlSeen := false
 	if envSection >= 0 {
-		urlSeen = updateTOMLKey(lines, envSection, func(s string) bool { return strings.HasPrefix(s, "[") }, "ROUTER_URL", url)
+		urlSeen = updateTOMLKey(lines, envSection, func(s string) bool { return strings.HasPrefix(s, "[") }, "LLM_ROUTER_URL", url)
 	}
 	if !commandSeen {
 		end := sectionEnd(lines, section)
@@ -197,10 +184,10 @@ func wireCodexTOML(src, command, url string) string {
 	if !urlSeen {
 		if envSection >= 0 {
 			end := sectionEnd(lines, envSection)
-			lines = append(lines[:end], append([]string{fmt.Sprintf("ROUTER_URL = %q", url)}, lines[end:]...)...)
+			lines = append(lines[:end], append([]string{fmt.Sprintf("LLM_ROUTER_URL = %q", url)}, lines[end:]...)...)
 		} else {
 			end := sectionEnd(lines, section)
-			lines = append(lines[:end], append([]string{"[mcp_servers.llm_router.env]", fmt.Sprintf("ROUTER_URL = %q", url)}, lines[end:]...)...)
+			lines = append(lines[:end], append([]string{"[mcp_servers.llm_router.env]", fmt.Sprintf("LLM_ROUTER_URL = %q", url)}, lines[end:]...)...)
 		}
 	}
 	return strings.Join(lines, "\n")
@@ -265,7 +252,7 @@ func checkWire(o wireOptions, store wireEnvStore, out io.Writer) error {
 func clientMatches(c wireClient, b []byte, o wireOptions) bool {
 	if strings.HasSuffix(c.path, ".toml") {
 		s := string(b)
-		return (strings.Contains(s, "[mcp_servers.llm_router]") || strings.Contains(s, "[mcp_servers.\"llm-router\"]")) && strings.Contains(s, fmt.Sprintf("command = %q", o.MCPCommand)) && strings.Contains(s, fmt.Sprintf("ROUTER_URL = %q", o.BaseURL))
+		return (strings.Contains(s, "[mcp_servers.llm_router]") || strings.Contains(s, "[mcp_servers.\"llm-router\"]")) && strings.Contains(s, fmt.Sprintf("command = %q", o.MCPCommand)) && strings.Contains(s, fmt.Sprintf("LLM_ROUTER_URL = %q", o.BaseURL))
 	}
 	root := map[string]any{}
 	if json.Unmarshal(b, &root) != nil {
@@ -278,14 +265,14 @@ func clientMatches(c wireClient, b []byte, o wireOptions) bool {
 	servers, _ := root["mcpServers"].(map[string]any)
 	v, _ := servers["llm-router"].(map[string]any)
 	env, _ := v["env"].(map[string]any)
-	return v["command"] == o.MCPCommand && env["ROUTER_URL"] == o.BaseURL
+	return v["command"] == o.MCPCommand && env["LLM_ROUTER_URL"] == o.BaseURL
 }
 
-func restoreWire(path string, store wireEnvStore) error {
-	b, err := os.ReadFile(path)
+func restoreWire(o wireOptions, store wireEnvStore) error {
+	b, err := os.ReadFile(o.SnapshotPath)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return fmt.Errorf("no wire snapshot exists at %s", path)
+			return fmt.Errorf("no wire snapshot exists at %s", o.SnapshotPath)
 		}
 		return err
 	}
@@ -294,6 +281,9 @@ func restoreWire(path string, store wireEnvStore) error {
 		return err
 	}
 	for name, f := range s.Files {
+		if !wirePathInBounds(name, o.HomeDir, o.WorkDir) {
+			return fmt.Errorf("wire snapshot path %s is outside home and work directories", name)
+		}
 		if f.Existed {
 			if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
 				return err
@@ -314,5 +304,5 @@ func restoreWire(path string, store wireEnvStore) error {
 			return err
 		}
 	}
-	return os.Remove(path)
+	return os.Remove(o.SnapshotPath)
 }

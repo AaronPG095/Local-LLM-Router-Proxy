@@ -55,7 +55,7 @@ func TestWireAllCheckRestore(t *testing.T) {
 			t.Fatal(err)
 		}
 		if p == codex {
-			if !strings.Contains(string(b), "ROUTER_URL = \""+o.BaseURL+"\"") || !strings.Contains(string(b), "[mcp_servers.other]") {
+			if !strings.Contains(string(b), "LLM_ROUTER_URL = \""+o.BaseURL+"\"") || !strings.Contains(string(b), "[mcp_servers.other]") {
 				t.Fatalf("bad codex config: %s", b)
 			}
 		} else {
@@ -124,13 +124,74 @@ func TestWireRestoreRemovesNewFilesAndRequiresSnapshot(t *testing.T) {
 	if err := writeSnapshot(snap, s); err != nil {
 		t.Fatal(err)
 	}
-	if err := restoreWire(snap, newMemWireEnvStore()); err != nil {
+	if err := restoreWire(wireOptions{HomeDir: dir, WorkDir: dir, SnapshotPath: snap}, newMemWireEnvStore()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(p); !os.IsNotExist(err) {
 		t.Fatalf("new file remains: %v", err)
 	}
-	if err := restoreWire(snap, newMemWireEnvStore()); err == nil {
+	if err := restoreWire(wireOptions{HomeDir: dir, WorkDir: dir, SnapshotPath: snap}, newMemWireEnvStore()); err == nil {
 		t.Fatal("expected missing snapshot error")
+	}
+}
+
+func TestWireAllMergesExistingSnapshot(t *testing.T) {
+	root := t.TempDir()
+	home, work := filepath.Join(root, "home"), filepath.Join(root, "project")
+	codexDir := filepath.Join(home, ".codex")
+	if err := os.MkdirAll(codexDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	codex := filepath.Join(codexDir, "config.toml")
+	if err := os.WriteFile(codex, []byte("model = \"gpt-5\"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	snapshotPath := filepath.Join(root, "snapshot.json")
+	baseline := filepath.Join(home, "previous.json")
+	original := fileSnapshot{Existed: true, Content: "original baseline"}
+	previousEnv := "previous env"
+	if err := writeSnapshot(snapshotPath, wireSnapshot{
+		EnvVars: map[string]*string{"ANTHROPIC_BASE_URL": &previousEnv},
+		Files:   map[string]fileSnapshot{baseline: original},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	store := newMemWireEnvStore()
+	store.values["ANTHROPIC_BASE_URL"] = "current env"
+	if err := wireAll(wireOptions{HomeDir: home, WorkDir: work, SnapshotPath: snapshotPath}, store, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(snapshotPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var merged wireSnapshot
+	if err := json.Unmarshal(b, &merged); err != nil {
+		t.Fatal(err)
+	}
+	if merged.Files[baseline] != original || !merged.Files[codex].Existed {
+		t.Fatalf("snapshot files not merged without replacing baseline: %#v", merged.Files)
+	}
+	if merged.EnvVars["ANTHROPIC_BASE_URL"] == nil || *merged.EnvVars["ANTHROPIC_BASE_URL"] != previousEnv {
+		t.Fatalf("existing env baseline replaced: %#v", merged.EnvVars)
+	}
+	if _, ok := merged.EnvVars["OPENAI_BASE_URL"]; !ok {
+		t.Fatalf("new env baseline missing: %#v", merged.EnvVars)
+	}
+}
+
+func TestWireRestoreRejectsPathsOutsideHomeAndWork(t *testing.T) {
+	dir := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "outside.json")
+	snapshotPath := filepath.Join(dir, "snapshot.json")
+	if err := writeSnapshot(snapshotPath, wireSnapshot{
+		EnvVars: map[string]*string{},
+		Files:   map[string]fileSnapshot{outside: {Existed: false}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	err := restoreWire(wireOptions{HomeDir: dir, WorkDir: dir, SnapshotPath: snapshotPath}, newMemWireEnvStore())
+	if err == nil || !strings.Contains(err.Error(), "outside home and work directories") {
+		t.Fatalf("expected out-of-bounds path error, got %v", err)
 	}
 }
