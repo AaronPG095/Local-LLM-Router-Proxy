@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Live-ShadowJudge-And-Budget-Alert-Hooks-2026-12
 title: Plan - Feature: Live ShadowJudge and Budget Alert Hooks
-status: in-progress
+status: shipped
 created: 2026-12-18
 ticket: local://LLRP:LLRP-Plan-Live-ShadowJudge-And-Budget-Alert-Hooks-2026-12
 devTicketKey: LLRP:LLRP-Plan-Live-ShadowJudge-And-Budget-Alert-Hooks-2026-12
@@ -15,6 +15,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 91f68957d9574a9173eae8a3e1e69dd338f84194ee6fad16c445c72a7dd1999c
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/94
 ---
 
 # LLRP-Plan-Live-ShadowJudge-And-Budget-Alert-Hooks-2026-12
