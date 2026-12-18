@@ -16,6 +16,10 @@ func TestOffloadFreeCloudOptIn(t *testing.T) {
 		if r.URL.Path == "/healthz" {
 			return
 		}
+		if r.URL.Path == "/metrics/summary" {
+			_, _ = w.Write([]byte(`{"free_tokens":0,"frontier_tokens_saved":0,"estimated_savings_usd":0,"free_share_pct":0}`))
+			return
+		}
 		if r.Header.Get("X-Router-Free-Cloud") != "allow" ||
 			r.Header.Get("X-Router-Task") != "classify" ||
 			r.Header.Get("X-Router-Classify-Labels") != `["billing","shipping"]` {
@@ -81,8 +85,8 @@ func TestMCPServerInitializeListAndToolCalls(t *testing.T) {
 			} `json:"tools"`
 		} `json:"result"`
 	}
-	if err := json.Unmarshal([]byte(lines[1]), &listResp); err != nil || len(listResp.Result.Tools) != 4 {
-		t.Fatalf("expected 4 tools in tools/list, got %s", lines[1])
+	if err := json.Unmarshal([]byte(lines[1]), &listResp); err != nil || len(listResp.Result.Tools) != 6 {
+		t.Fatalf("expected 6 tools in tools/list, got %s", lines[1])
 	}
 
 	if !strings.Contains(lines[2], "feat: add mcp offload") || !strings.Contains(lines[2], "provider=ollama") {
@@ -122,6 +126,10 @@ func TestSelectOffloadModel(t *testing.T) {
 func TestOffloadLongContextModel(t *testing.T) {
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/healthz" {
+			return
+		}
+		if r.URL.Path == "/metrics/summary" {
+			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
 		var payload struct {

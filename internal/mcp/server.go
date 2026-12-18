@@ -22,6 +22,7 @@ type Server struct {
 	startMu      sync.Mutex
 	startProxyFn func() error
 	runCodexFn   func(ctx context.Context, req codexExecRequest) (codexExecResult, error)
+	verifyFn     func(ctx context.Context, command string) (string, error)
 }
 
 // NewServer constructs an MCP Server targeting routerURL (default http://127.0.0.1:8787).
@@ -156,6 +157,10 @@ func (s *Server) callTool(ctx context.Context, name string, rawArgs json.RawMess
 	switch name {
 	case "offload_llm":
 		return s.callOffloadLLM(ctx, rawArgs)
+	case "draft_and_verify":
+		return s.callDraftAndVerify(ctx, rawArgs)
+	case "ceremony":
+		return s.callCeremony(ctx, rawArgs)
 	case "router_metrics":
 		return s.callRouterMetrics(ctx)
 	case "router_cache_purge":

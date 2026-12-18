@@ -13,7 +13,7 @@ import (
 )
 
 func toolDefinitions() []map[string]any {
-	return []map[string]any{
+	tools := []map[string]any{
 		{
 			"name":        "offload_llm",
 			"description": "Offload supported tasks to the local LLM Router Proxy. Use non_sensitive for text approved for verified free cloud routing; ultra-long context requests may use router/long. Use local for work that must stay on this machine.",
@@ -127,6 +127,7 @@ func toolDefinitions() []map[string]any {
 			},
 		},
 	}
+	return append(tools, gatewayToolDefinitions()...)
 }
 func (s *Server) callOffloadLLM(ctx context.Context, rawArgs json.RawMessage) map[string]any {
 	_ = s.EnsureProxyRunning(ctx)
@@ -221,7 +222,7 @@ func (s *Server) callOffloadLLM(ctx context.Context, rawArgs json.RawMessage) ma
 		cacheStatus = "miss"
 	}
 	text := fmt.Sprintf("[provider=%s, model=%s, cache=%s]\n%s", provider, model, cacheStatus, oaiResp.Choices[0].Message.Content)
-	return mcpText(text)
+	return mcpText(withSavings(text, s.fetchSavingsSummary(ctx)))
 }
 
 const offloadLongContextThreshold = 128 * 1024
