@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Client Auto-Wiring
 ticket: local://LLRP:LLRP-Plan-Client-Auto-Wiring-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Client-Auto-Wiring-2026-12
 agent: Codex
+branch: feat/m33-2-wire-all
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-18
 ---
 # Client Auto-Wiring
 

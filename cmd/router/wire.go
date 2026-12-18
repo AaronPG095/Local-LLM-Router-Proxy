@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 )
@@ -17,6 +18,16 @@ type wireEnvStore interface {
 	Get(key string) string
 	Set(key, val string) error
 	Unset(key string) error
+}
+
+func flagProvided(fs *flag.FlagSet, name string) bool {
+	provided := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == name {
+			provided = true
+		}
+	})
+	return provided
 }
 
 type hostEnvStore struct{}
@@ -64,20 +75,61 @@ func runWire(args []string) {
 	}
 }
 
-func runWireWithStore(args []string, store wireEnvStore, out io.Writer) error {
+func runWireWithStore(args []string, store wireEnvStore, out io.Writer, supplied ...wireOptions) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: llm-router wire <claude-code|openai|status|unwire> [--url %s]", defaultProxyBaseURL)
+		return fmt.Errorf("usage: llm-router wire <claude-code|openai|status|unwire|--all|--check|--restore> [--url %s]", defaultProxyBaseURL)
+	}
+	options := defaultWireOptions()
+	if len(supplied) > 0 {
+		provided := supplied[0]
+		if provided.HomeDir != "" {
+			options.HomeDir = provided.HomeDir
+			if provided.SnapshotPath == "" {
+				options.SnapshotPath = filepath.Join(provided.HomeDir, ".llm-router", "wire-snapshot.json")
+			}
+		}
+		if provided.WorkDir != "" {
+			options.WorkDir = provided.WorkDir
+		}
+		if provided.SnapshotPath != "" {
+			options.SnapshotPath = provided.SnapshotPath
+		}
+		if provided.MCPCommand != "" {
+			options.MCPCommand = provided.MCPCommand
+		}
+		if provided.BaseURL != "" {
+			options.BaseURL = provided.BaseURL
+		}
 	}
 	sub := strings.ToLower(strings.TrimSpace(args[0]))
+	if strings.HasPrefix(sub, "--") {
+		sub = strings.TrimPrefix(sub, "--")
+	}
 	fs := flag.NewFlagSet("wire "+sub, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	baseURL := fs.String("url", defaultProxyBaseURL, "proxy base URL")
+	baseURL := fs.String("url", options.BaseURL, "proxy base URL")
+	homeDir := fs.String("home", options.HomeDir, "client configuration home")
+	workDir := fs.String("work", options.WorkDir, "project working directory")
+	snapshotPath := fs.String("snapshot", options.SnapshotPath, "wire snapshot path")
+	mcpCommand := fs.String("mcp-command", options.MCPCommand, "MCP server command")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
 	cleanURL := strings.TrimRight(strings.TrimSpace(*baseURL), "/")
+	options.BaseURL = cleanURL
+	options.HomeDir, options.WorkDir = *homeDir, *workDir
+	options.SnapshotPath, options.MCPCommand = *snapshotPath, *mcpCommand
+	if options.HomeDir != defaultWireOptions().HomeDir && !flagProvided(fs, "snapshot") && (len(supplied) == 0 || supplied[0].SnapshotPath == "") {
+		options.SnapshotPath = filepath.Join(options.HomeDir, ".llm-router", "wire-snapshot.json")
+	}
 
 	switch sub {
+	case "all":
+		return wireAll(options, store, out)
+	case "check":
+		return checkWire(options, store, out)
+	case "restore":
+		return restoreWire(options.SnapshotPath, store)
 	case "status":
 		anth := store.Get("ANTHROPIC_BASE_URL")
 		oai := store.Get("OPENAI_BASE_URL")
