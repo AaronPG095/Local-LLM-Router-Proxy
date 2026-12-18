@@ -255,9 +255,11 @@ func clientMatches(c wireClient, b []byte, o wireOptions) bool {
 		section := ""
 		for _, line := range strings.Split(string(b), "\n") {
 			trim := strings.TrimSpace(line)
-			if strings.HasPrefix(trim, "[") && strings.HasSuffix(trim, "]") {
-				section = strings.TrimSpace(trim[1 : len(trim)-1])
-				continue
+			if strings.HasPrefix(trim, "[") {
+				if idx := strings.Index(trim, "]"); idx > 0 && strings.TrimSpace(trim[idx+1:]) == "" || (idx > 0 && strings.HasPrefix(strings.TrimSpace(trim[idx+1:]), "#")) {
+					section = strings.TrimSpace(trim[1:idx])
+					continue
+				}
 			}
 			key, value, ok := strings.Cut(trim, "=")
 			if !ok {
