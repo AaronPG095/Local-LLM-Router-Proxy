@@ -231,7 +231,7 @@
 
 ## Milestone 30 — Era 14: Persistent Control Plane & Dashboard v2
 
-- [ ] **M30.1 · Persistent Control-Plane State & Config Diff:** Persist `/admin/provider/toggle` overrides across restarts (SQLite `control_overrides`) and expose `GET /admin/config/diff`.
+- [x] **M30.1 · Persistent Control-Plane State & Config Diff:** Persist `/admin/provider/toggle` overrides across restarts (SQLite `control_overrides`) and expose `GET /admin/config/diff`.
 - [ ] **M30.2 · Interactive Routing Playground in `/dashboard`:** Dry-run any `(model, task, privacy, tools)` tuple via `POST /api/dashboard/simulate` to inspect target, fallback chain, and cost tier.
 - [ ] **M30.3 · Live Request Trace Drawer & Paid-Leak Drilldown:** Clickable request inspector in `/dashboard` showing cache miss reason, latency breakdown, and one-click free-only rule generator.
 

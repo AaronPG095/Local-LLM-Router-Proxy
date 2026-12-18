@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -46,6 +47,7 @@ type Server struct {
 
 // NewServer constructs a proxy Server with configured timeouts, policy router, cache, and routes.
 func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Recorder, guard *budget.Guard) *Server {
+	applyControlOverrides(context.Background(), cfg.Providers, store)
 	dialTimeout := time.Duration(cfg.Server.ConnectTimeoutMs) * time.Millisecond
 	firstByteTimeout := time.Duration(cfg.Server.FirstByteTimeoutMs) * time.Millisecond
 
@@ -100,6 +102,7 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 	s.mux.HandleFunc("/admin/reload", s.handleAdminReload)
 	s.mux.HandleFunc("/admin/adaptive/rollback", s.handleAdminAdaptiveRollback)
 	s.mux.HandleFunc("/admin/provider/toggle", s.handleAdminProviderToggle)
+	s.mux.HandleFunc("/admin/config/diff", s.handleAdminConfigDiff)
 	s.mux.HandleFunc("/admin/budget/reset", s.handleAdminBudgetReset)
 	s.mux.HandleFunc("/v1beta/models/", s.handleGemini)
 	s.mux.HandleFunc("/v1/chat/completions", s.handleOpenAIChat)
