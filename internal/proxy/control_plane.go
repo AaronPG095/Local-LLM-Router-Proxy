@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
+	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 )
 
@@ -36,6 +37,54 @@ func applyControlOverrides(ctx context.Context, cfgProviders map[string]config.P
 			cfgProviders[name] = provider
 		}
 	}
+}
+
+func (s *Server) handleDashboardSimulate(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	if !isLoopbackRemoteAddr(r.RemoteAddr) {
+		writeJSONError(w, http.StatusForbidden, "dashboard simulation is loopback-only")
+		return
+	}
+	var req struct {
+		Model    string `json:"model"`
+		Task     string `json:"task"`
+		Privacy  string `json:"privacy"`
+		HasTools bool   `json:"has_tools"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSONError(w, http.StatusBadRequest, "invalid simulation request")
+		return
+	}
+	hdr := make(http.Header)
+	if req.Task != "" {
+		hdr.Set("X-Router-Task", req.Task)
+	}
+	if req.Privacy != "" {
+		hdr.Set("X-Router-Privacy", req.Privacy)
+	}
+	s.mu.RLock()
+	dec := s.engine.Evaluate(router.RequestContext{APIFormat: "openai_chat", RequestedModel: req.Model, Headers: hdr, HasTools: req.HasTools})
+	costTier := "paid"
+	target := dec.Primary.Provider + ":" + dec.Primary.Model
+	if dec.Primary.Provider == "" {
+		target = ""
+		costTier = "blocked"
+	} else if dec.Primary.Provider == "router" || dec.Primary.Provider == "ollama" || s.isAttestedProvider(dec.Primary.Provider) {
+		costTier = "free"
+	}
+	s.mu.RUnlock()
+	fallbacks := make([]string, 0, len(dec.Fallbacks))
+	for _, target := range dec.Fallbacks {
+		fallbacks = append(fallbacks, target.Provider+":"+target.Model)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"target": target, "fallback_chain": fallbacks,
+		"rule_name": dec.RuleName, "never_downgrade": dec.NeverDowngrade, "cost_tier": costTier,
+	})
 }
 
 func (s *Server) handleAdminProviderToggle(w http.ResponseWriter, r *http.Request) {

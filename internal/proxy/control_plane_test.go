@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -11,6 +12,50 @@ import (
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 )
+
+func TestDashboardSimulate(t *testing.T) {
+	localCfg := &config.Config{
+		Providers: map[string]config.ProviderConfig{
+			"openai": {Type: "openai", BaseURL: "https://api.openai.com/v1"},
+			"ollama": {Type: "openai_compatible", BaseURL: "http://127.0.0.1:11434/v1", PricingPer1M: map[string]config.ModelPricing{"local-model": {}}},
+		},
+		Routing: config.RoutingConfig{DefaultTarget: "openai:gpt-4o"},
+	}
+	srv := NewServer(localCfg, nil, nil, nil)
+	w := serveAdmin(srv, "/api/dashboard/simulate", `{"model":"gpt-4o","task":"summarize","privacy":"","has_tools":false}`, "127.0.0.1:1234")
+	var got struct {
+		Target   string `json:"target"`
+		CostTier string `json:"cost_tier"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if w.Code != http.StatusOK || got.Target != "router:free" || got.CostTier != "free" {
+		t.Fatalf("expected bounded task to route free, got %d: %s", w.Code, w.Body.String())
+	}
+
+	noLocalProviderSrv := NewServer(&config.Config{
+		Providers: map[string]config.ProviderConfig{
+			"openai": {Type: "openai", BaseURL: "https://api.openai.com/v1"},
+		},
+		Routing: config.RoutingConfig{DefaultTarget: "openai:gpt-4o"},
+	}, nil, nil, nil)
+	w = serveAdmin(noLocalProviderSrv, "/api/dashboard/simulate", `{"model":"gpt-4o","task":"summarize","privacy":"local","has_tools":false}`, "127.0.0.1:1234")
+	if w.Code != http.StatusOK || strings.Contains(w.Body.String(), `"target":"openai:`) || strings.Contains(w.Body.String(), `"openai:`) {
+		t.Fatalf("privacy=local must strip cloud targets, got %d: %s", w.Code, w.Body.String())
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.CostTier != "blocked" {
+		t.Fatalf("expected privacy=local without an eligible local provider to be blocked, got %q: %s", got.CostTier, w.Body.String())
+	}
+
+	w = serveAdmin(srv, "/api/dashboard/simulate", `{"model":"gpt-4o","task":"summarize","privacy":"","has_tools":false}`, "203.0.113.8:1234")
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for non-loopback request, got %d", w.Code)
+	}
+}
 
 func TestAdminProviderToggle(t *testing.T) {
 	store, err := storage.Open(filepath.Join(t.TempDir(), "control.db"))
