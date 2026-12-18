@@ -3,6 +3,7 @@ package proxy
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -172,6 +173,20 @@ func joinNonEmpty(parts []string) string {
 		out.WriteString(part)
 	}
 	return out.String()
+}
+
+// readAndMaybeCompressOpenAIChat validates POST, reads body, and applies opt-in compression.
+func readAndMaybeCompressOpenAIChat(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
+	if r.Method != http.MethodPost {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return nil, false
+	}
+	rawBody, err := io.ReadAll(r.Body)
+	if err != nil {
+		writeJSONError(w, http.StatusBadRequest, "failed to read request body")
+		return nil, false
+	}
+	return maybeCompressOpenAIRequest(rawBody, r.Header.Get("X-Router-Compress"), w), true
 }
 
 // maybeCompressOpenAIRequest applies opt-in compression and reports it to the caller.
