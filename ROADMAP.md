@@ -243,7 +243,7 @@
 
 ## Milestone 32 — Era 15: Closed-Loop Quality Ratchet & Model Discovery
 
-- [ ] **M32.1 · Built-in Scheduled Steward Loop:** Optional 6h background steward inside `llm-router` running `eval` + `ShadowJudge` summaries and auto-demoting degraded models.
+- [x] **M32.1 · Built-in Scheduled Steward Loop:** Optional 6h background steward inside `llm-router` running `eval` + `ShadowJudge` summaries and auto-demoting degraded models.
 - [ ] **M32.2 · Auto-Discovery & Deprecation (`ollama` + Free Cloud):** Poll `/api/tags` and provider `/models` to detect new local Gemma/Qwen models or retired cloud IDs.
 - [ ] **M32.3 · Quality-Weighted Thompson Sampling:** Feed `eval_runs` pass rate into `internal/proxy/bandit.go` so routing optimizes `(quality * headroom) / latency`.
 
