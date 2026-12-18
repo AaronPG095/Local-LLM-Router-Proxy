@@ -30,6 +30,8 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 		RequestedModel: "router/free",
 		RoutedProvider: "ollama",
 		RoutedModel:    "gemma4:e4b",
+		RouteRule:      "dashboard-rule",
+		CacheStatus:    "l1_hit",
 		StatusCode:     200,
 	}); err != nil {
 		t.Fatalf("InsertRequestLog: %v", err)
@@ -88,6 +90,7 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 		EffectiveDefaultTarget string                       `json:"effective_default_target"`
 		RecentRequests         []storage.RequestLog         `json:"recent_requests"`
 		ProjectStats           []storage.ProjectStats       `json:"project_stats"`
+		CacheStatsByRule       []storage.RuleCacheStats     `json:"cache_stats_by_rule"`
 		Adaptive               dashboardAdaptiveStatus      `json:"adaptive"`
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &payload); err != nil {
@@ -98,6 +101,9 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 	}
 	if len(payload.ProjectStats) != 1 || payload.ProjectStats[0].Requests != 1 {
 		t.Fatalf("unexpected project_stats: %+v", payload.ProjectStats)
+	}
+	if len(payload.CacheStatsByRule) != 1 || payload.CacheStatsByRule[0].Rule != "dashboard-rule" || payload.CacheStatsByRule[0].CacheHits != 1 {
+		t.Fatalf("unexpected cache_stats_by_rule: %+v", payload.CacheStatsByRule)
 	}
 	if got := payload.EffectiveDefaultTarget; got != "ollama:gemma4:e4b" {
 		t.Errorf("effective_default_target = %q, want ollama:gemma4:e4b", got)

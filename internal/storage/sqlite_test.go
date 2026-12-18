@@ -245,6 +245,35 @@ func TestMetricsSummaryFreePoolAndPaidFallbacks(t *testing.T) {
 	}
 }
 
+func TestGetCacheStatsByRule(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "cache_stats.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+	ctx := context.Background()
+	for _, row := range []RequestLog{
+		{ID: "rule-a-hit", TsUTC: 10, RouteRule: "rule-a", CacheStatus: "l1_hit"},
+		{ID: "rule-a-miss", TsUTC: 11, RouteRule: "rule-a", CacheStatus: "miss"},
+		{ID: "rule-b-hit", TsUTC: 12, RouteRule: "rule-b", CacheStatus: "l2_hit"},
+		{ID: "old-hit", TsUTC: 2, RouteRule: "rule-a", CacheStatus: "l1_hit"},
+	} {
+		if err := store.InsertRequestLog(ctx, row); err != nil {
+			t.Fatalf("InsertRequestLog(%s): %v", row.ID, err)
+		}
+	}
+	stats, err := store.GetCacheStatsByRule(ctx, 10)
+	if err != nil {
+		t.Fatalf("GetCacheStatsByRule: %v", err)
+	}
+	if len(stats) != 2 || stats[0].Rule != "rule-a" || stats[0].Requests != 2 || stats[0].CacheHits != 1 || stats[0].HitRate != 0.5 {
+		t.Fatalf("unexpected rule-a stats: %+v", stats)
+	}
+	if stats[1].Rule != "rule-b" || stats[1].Requests != 1 || stats[1].CacheHits != 1 || stats[1].HitRate != 1 {
+		t.Fatalf("unexpected rule-b stats: %+v", stats[1])
+	}
+}
+
 func TestGetRecentRequests(t *testing.T) {
 	store, err := Open(filepath.Join(t.TempDir(), "recent.db"))
 	if err != nil {
