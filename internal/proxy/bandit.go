@@ -47,24 +47,31 @@ func ScoreQualityHeadroomLatency(passRate, headroomPct float64, latencyMs int64)
 // of the eligible candidates.
 func RankCandidatesWithQuality(candidates []router.RouteTarget, passRates map[string]float64, tracker *ProviderTracker) []router.RouteTarget {
 	out := append([]router.RouteTarget(nil), candidates...)
-	sort.SliceStable(out, func(i, j int) bool {
-		score := func(c router.RouteTarget) float64 {
-			passRate, ok := passRates[c.Provider+":"+c.Model]
-			if !ok {
-				passRate, ok = passRates[c.Model]
-			}
-			if !ok {
-				passRate = -1
-			}
-			latencyMs := int64(100)
-			if tracker != nil {
-				latencyMs = tracker.ModelEWMALatencyMs(c.Provider, c.Model)
-			}
-			return ScoreQualityHeadroomLatency(passRate, 100.0, latencyMs)
+	scores := make([]float64, len(out))
+	indices := make([]int, len(out))
+	for i, candidate := range out {
+		passRate, ok := passRates[candidate.Provider+":"+candidate.Model]
+		if !ok {
+			passRate, ok = passRates[candidate.Model]
 		}
-		return score(out[i]) > score(out[j])
+		if !ok {
+			passRate = -1
+		}
+		latencyMs := int64(100)
+		if tracker != nil {
+			latencyMs = tracker.ModelEWMALatencyMs(candidate.Provider, candidate.Model)
+		}
+		scores[i] = ScoreQualityHeadroomLatency(passRate, 100.0, latencyMs)
+		indices[i] = i
+	}
+	sort.SliceStable(indices, func(i, j int) bool {
+		return scores[indices[i]] > scores[indices[j]]
 	})
-	return out
+	ranked := make([]router.RouteTarget, len(out))
+	for i, index := range indices {
+		ranked[i] = out[index]
+	}
+	return ranked
 }
 
 // RankWithBandit re-ranks already-eligible candidates using a constrained UCB1 bandit.
