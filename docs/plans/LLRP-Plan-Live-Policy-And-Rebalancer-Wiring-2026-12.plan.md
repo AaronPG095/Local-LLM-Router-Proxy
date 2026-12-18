@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Live-Policy-And-Rebalancer-Wiring-2026-12
 title: Plan - Feature: Live Policy and Rebalancer Wiring
-status: in-progress
+status: shipped
 created: 2026-12-18
 ticket: local://LLRP:LLRP-Plan-Live-Policy-And-Rebalancer-Wiring-2026-12
 devTicketKey: LLRP:LLRP-Plan-Live-Policy-And-Rebalancer-Wiring-2026-12
@@ -15,6 +15,7 @@ reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: a3d86efef3b95e29c7dc8fabf65914478a430eb95f7a966124d40b9552ffcc9c
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/93
 ---
 
 # LLRP-Plan-Live-Policy-And-Rebalancer-Wiring-2026-12
