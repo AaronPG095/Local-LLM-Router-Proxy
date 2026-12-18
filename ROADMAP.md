@@ -239,7 +239,7 @@
 
 - [x] **M31.1 · Local Hybrid L2 Semantic Cache:** Zero-config local embeddings/trigram+cosine L2 cache for `summarize`/`classify`/`explain` targeting `>25%` cache hit rate.
 - [x] **M31.2 · Prompt Canonicalization & Per-Task Cache Telemetry:** Strip volatile timestamps/UUIDs before L1/L2 hashing and expose per-task hit rates in `/dashboard`.
-- [ ] **M31.3 · TTFT Speculative Hedging:** Hedge stalled free-cloud requests (`>2.5s` TTFT) to the fastest healthy free/local backup to slash p95 from `17s` to `<3s`.
+- [x] **M31.3 · TTFT Speculative Hedging:** Hedge stalled free-cloud requests (`>2.5s` TTFT) to the fastest healthy free/local backup to slash p95 from `17s` to `<3s`.
 
 ## Milestone 32 — Era 15: Closed-Loop Quality Ratchet & Model Discovery
 
