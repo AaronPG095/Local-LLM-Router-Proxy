@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Cross-Repo Savings Ledger
 ticket: local://LLRP:LLRP-Plan-Cross-Repo-Savings-Ledger-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Cross-Repo-Savings-Ledger-2026-12
 agent: Codex
+branch: feat/m34-1-weekly-report
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-18
 ---
 # Cross-Repo Savings Ledger
 
