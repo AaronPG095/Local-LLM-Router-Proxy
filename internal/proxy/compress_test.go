@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
@@ -81,6 +82,18 @@ func TestCompressMessagesAutoPreservesDiagnosticsAndInput(t *testing.T) {
 	}
 	if out[2]["content"] != long || reflect.ValueOf(out[2]).Pointer() != reflect.ValueOf(in[2]).Pointer() {
 		t.Fatal("assistant message should be shared and untouched")
+	}
+}
+
+func TestCompressTextBlockTailOrderAndUTF8(t *testing.T) {
+	content := "head one\nhead two\n" + strings.Repeat("界🙂", 40) + "\ntail one\ntail two\ntail three"
+	got := compressTextBlock(content, 120)
+	one, two, three := strings.Index(got, "tail one"), strings.Index(got, "tail two"), strings.Index(got, "tail three")
+	if one < 0 || two < 0 || three < 0 || one > two || two > three {
+		t.Fatalf("tail lines are out of chronological order: %q", got)
+	}
+	if !utf8.ValidString(got) {
+		t.Fatalf("compressed output contains invalid UTF-8: %q", got)
 	}
 }
 

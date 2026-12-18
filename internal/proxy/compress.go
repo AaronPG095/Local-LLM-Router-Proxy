@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/config"
 )
@@ -53,15 +54,26 @@ func compressTextBlock(content string, maxChars int) string {
 		}
 		head.WriteString(line)
 	}
+	tailStart := len(lines)
+	tailSize := 0
 	for i := len(lines) - 1; i >= 0; i-- {
-		line := lines[i]
-		if tail.Len()+len(line)+1 > tailBudget {
+		extra := len(lines[i])
+		if tailStart < len(lines) {
+			extra++
+		}
+		if tailSize+extra > tailBudget {
 			break
 		}
+		tailStart = i
+		tailSize += extra
+	}
+	// The backwards scan selects the suffix only; emit it in input order.
+	tail.Reset()
+	for i := tailStart; i < len(lines); i++ {
 		if tail.Len() > 0 {
-			tail.WriteString("\n")
+			tail.WriteByte('\n')
 		}
-		tail.WriteString(line)
+		tail.WriteString(lines[i])
 	}
 	seen := map[string]bool{}
 	var important []string
@@ -89,7 +101,7 @@ func compressTextBlock(content string, maxChars int) string {
 	}
 	marker := fmt.Sprintf("[... compressed %d -> %d chars ...]", len(content), maxChars)
 	if len(marker) > maxChars {
-		return content[:maxChars]
+		return utf8Prefix(content, maxChars)
 	}
 	available := maxChars - len(marker) - 2
 	if available < 0 {
@@ -97,35 +109,69 @@ func compressTextBlock(content string, maxChars int) string {
 	}
 	h := available * 40 / 100
 	t := available - h
-	result := content[:h] + "\n" + marker + "\n" + content[len(content)-t:]
-	if len(result) > maxChars {
-		result = result[:maxChars]
+	var result strings.Builder
+	result.Grow(maxChars)
+	result.WriteString(utf8Prefix(content, h))
+	result.WriteByte('\n')
+	result.WriteString(marker)
+	result.WriteByte('\n')
+	result.WriteString(utf8Suffix(content, t))
+	return utf8Prefix(result.String(), maxChars)
+}
+
+func utf8Prefix(s string, maxBytes int) string {
+	if maxBytes >= len(s) {
+		return s
 	}
-	return result
+	if maxBytes < 0 {
+		return ""
+	}
+	for maxBytes > 0 && !utf8.RuneStart(s[maxBytes]) {
+		maxBytes--
+	}
+	return s[:maxBytes]
+}
+
+func utf8Suffix(s string, maxBytes int) string {
+	if maxBytes >= len(s) {
+		return s
+	}
+	if maxBytes < 0 {
+		return ""
+	}
+	start := len(s) - maxBytes
+	for start < len(s) && !utf8.RuneStart(s[start]) {
+		start++
+	}
+	return s[start:]
 }
 
 func composeCompressedText(content string, maxChars int, parts ...string) string {
 	guess := maxChars
 	for i := 0; i < 4; i++ {
 		withMarker := []string{parts[0], fmt.Sprintf("[... compressed %d -> %d chars ...]", len(content), guess), parts[1], parts[2]}
-		candidate := strings.Join(nonEmptyStrings(withMarker), "\n")
+		candidate := joinNonEmpty(withMarker)
 		if len(candidate) == guess {
 			return candidate
 		}
 		guess = len(candidate)
 	}
 	withMarker := []string{parts[0], fmt.Sprintf("[... compressed %d -> %d chars ...]", len(content), guess), parts[1], parts[2]}
-	return strings.Join(nonEmptyStrings(withMarker), "\n")
+	return joinNonEmpty(withMarker)
 }
 
-func nonEmptyStrings(parts []string) []string {
-	out := make([]string, 0, len(parts))
+func joinNonEmpty(parts []string) string {
+	var out strings.Builder
 	for _, part := range parts {
-		if part != "" {
-			out = append(out, part)
+		if part == "" {
+			continue
 		}
+		if out.Len() > 0 {
+			out.WriteByte('\n')
+		}
+		out.WriteString(part)
 	}
-	return out
+	return out.String()
 }
 
 // maybeCompressOpenAIRequest applies opt-in compression and reports it to the caller.
