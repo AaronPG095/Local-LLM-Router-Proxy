@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Client Auto-Wiring
 ticket: local://LLRP:LLRP-Plan-Client-Auto-Wiring-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 8648f30752ff85b9e239883e666300cd04515ef72e4ec70c5db75de5c9e97f12
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/106
 ---
 # Client Auto-Wiring
 
