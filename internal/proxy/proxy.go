@@ -2,13 +2,11 @@ package proxy
 
 import (
 	"encoding/json"
-	"fmt"
 	"net"
 	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/budget"
@@ -38,6 +36,7 @@ type Server struct {
 	client             *http.Client
 	privateClient      *http.Client
 	freeCloudURL       string
+	warmOllama         *WarmOllamaCache
 	geminiFree         *geminiFreeAdapter
 	affinity           *PrefixAffinity
 	loopBreaker        *LoopBreaker
@@ -89,6 +88,9 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 		loopBreaker:   NewLoopBreaker(2*time.Minute, 5),
 		mux:           http.NewServeMux(),
 	}
+	if ollama, ok := cfg.Providers["ollama"]; ok && strings.TrimSpace(ollama.BaseURL) != "" {
+		s.warmOllama = NewWarmOllamaCache(ollama.BaseURL, s.client)
+	}
 
 	s.mux.HandleFunc("/healthz", s.handleHealthz)
 	s.mux.HandleFunc("/metrics/summary", s.handleMetricsSummary)
@@ -105,23 +107,6 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 	s.mux.HandleFunc("/v1/messages", s.handleAnthropicMessages)
 
 	return s
-}
-
-func newLoopbackClient(transport *http.Transport, dialer net.Dialer) *http.Client {
-	dialer.Control = func(_, address string, _ syscall.RawConn) error {
-		host, _, err := net.SplitHostPort(address)
-		if err != nil || !net.ParseIP(host).IsLoopback() {
-			return fmt.Errorf("private upstream address is not loopback")
-		}
-		return nil
-	}
-	transport.DialContext = dialer.DialContext
-	return &http.Client{
-		Transport: transport,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return fmt.Errorf("private upstream redirect refused")
-		},
-	}
 }
 
 // Handler returns the HTTP handler for the proxy server.

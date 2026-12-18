@@ -60,6 +60,9 @@ func (s *Server) ReloadConfig(newCfg *config.Config) error {
 	s.cache = cacheEng
 	s.geminiFree = geminiFree
 	s.guard = guard
+	if s.warmOllama != nil {
+		s.warmOllama.SetBaseURL(newCfg.Providers["ollama"].BaseURL)
+	}
 	s.mu.Unlock()
 	return nil
 }
@@ -135,6 +138,9 @@ func isLoopbackRemoteAddr(remoteAddr string) bool {
 // StartConfigWatcher polls cfgPath for modtime/size changes and triggers hot-reload.
 // Invalid edits are logged and ignored so the previous valid config remains active.
 func (s *Server) StartConfigWatcher(ctx context.Context, cfgPath, credStore string, interval time.Duration) {
+	if s.warmOllama != nil {
+		s.warmOllama.StartPoller(ctx, 15*time.Second)
+	}
 	if interval <= 0 {
 		interval = 2 * time.Second
 	}
