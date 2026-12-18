@@ -28,9 +28,38 @@ func TestAdminProviderToggle(t *testing.T) {
 	if cfg.Providers["groq"].Enabled {
 		t.Fatal("provider was not disabled")
 	}
+	// A fresh server must load the persisted state rather than the original config.
+	freshCfg := &config.Config{Providers: map[string]config.ProviderConfig{"groq": {Enabled: true}}}
+	freshServer := NewServer(freshCfg, store, nil, nil)
+	if freshCfg.Providers["groq"].Enabled {
+		t.Fatal("persisted provider state was not applied to fresh server")
+	}
+	diffReq := httptest.NewRequest(http.MethodGet, "/admin/config/diff", nil)
+	diffReq.RemoteAddr = "127.0.0.1:1234"
+	diff := httptest.NewRecorder()
+	freshServer.Handler().ServeHTTP(diff, diffReq)
+	if diff.Code != http.StatusOK || !strings.Contains(diff.Body.String(), `"provider:groq:enabled":"false"`) {
+		t.Fatalf("expected active provider override in config diff, got %d: %s", diff.Code, diff.Body.String())
+	}
 	w = serveAdmin(srv, "/admin/provider/toggle", `{"provider":"missing","enabled":true}`, "127.0.0.1:1234")
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("expected 404 for unknown provider, got %d", w.Code)
+	}
+}
+
+func TestAdminConfigDiffLoopbackOnly(t *testing.T) {
+	store, err := storage.Open(filepath.Join(t.TempDir(), "control.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	srv := NewServer(&config.Config{Providers: map[string]config.ProviderConfig{}}, store, nil, nil)
+	req := httptest.NewRequest(http.MethodGet, "/admin/config/diff", nil)
+	req.RemoteAddr = "203.0.113.8:1234"
+	w := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(w, req)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for non-loopback request, got %d", w.Code)
 	}
 }
 

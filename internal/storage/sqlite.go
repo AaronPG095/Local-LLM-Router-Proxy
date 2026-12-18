@@ -242,6 +242,12 @@ CREATE TABLE IF NOT EXISTS eval_runs (
     error_msg TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_eval_runs_ts ON eval_runs(ts_utc);
+
+CREATE TABLE IF NOT EXISTS control_overrides (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at_utc INTEGER NOT NULL
+);
 `
 	_, err := db.Exec(schema)
 	return err
