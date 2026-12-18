@@ -128,7 +128,7 @@ func (e *Engine) Evaluate(rc RequestContext) Decision {
 	}
 
 	task := strings.TrimSpace(rc.Headers.Get("X-Router-Task"))
-	if !dec.NeverDowngrade && IsBoundedFreeTask(task) {
+	if !matched && !dec.NeverDowngrade && IsBoundedFreeTask(task) {
 		target := dec.Primary.Provider + ":" + dec.Primary.Model
 		enforcedTarget := EnforceFreeOnlyPolicy(task, target, false)
 		if enforcedTarget == "router/free" {
