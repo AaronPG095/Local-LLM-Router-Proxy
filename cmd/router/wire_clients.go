@@ -147,12 +147,27 @@ func wireJSON(path string, b []byte, o wireOptions) ([]byte, error) {
 	return json.MarshalIndent(root, "", "  ")
 }
 
+func tomlSectionHeader(line string) (string, bool) {
+	trim := strings.TrimSpace(line)
+	if !strings.HasPrefix(trim, "[") {
+		return "", false
+	}
+	idx := strings.Index(trim, "]")
+	if idx <= 0 {
+		return "", false
+	}
+	rest := strings.TrimSpace(trim[idx+1:])
+	if rest != "" && !strings.HasPrefix(rest, "#") {
+		return "", false
+	}
+	return strings.TrimSpace(trim[1:idx]), true
+}
+
 func wireCodexTOML(src, command, url string) string {
 	lines := strings.Split(src, "\n")
 	section := -1
 	for i, line := range lines {
-		s := strings.TrimSpace(line)
-		if s == "[mcp_servers.llm_router]" || s == "[mcp_servers.\"llm-router\"]" {
+		if sec, ok := tomlSectionHeader(line); ok && (sec == "mcp_servers.llm_router" || sec == `mcp_servers."llm-router"`) {
 			section = i
 			break
 		}
@@ -167,8 +182,7 @@ func wireCodexTOML(src, command, url string) string {
 	commandSeen := updateTOMLKey(lines, section, func(s string) bool { return strings.HasPrefix(s, "[") }, "command", command)
 	envSection := -1
 	for i, line := range lines {
-		s := strings.TrimSpace(line)
-		if s == "[mcp_servers.llm_router.env]" || s == "[mcp_servers.\"llm-router\".env]" {
+		if sec, ok := tomlSectionHeader(line); ok && (sec == "mcp_servers.llm_router.env" || sec == `mcp_servers."llm-router".env`) {
 			envSection = i
 			break
 		}
@@ -254,14 +268,11 @@ func clientMatches(c wireClient, b []byte, o wireOptions) bool {
 		commandOK, urlOK := false, false
 		section := ""
 		for _, line := range strings.Split(string(b), "\n") {
-			trim := strings.TrimSpace(line)
-			if strings.HasPrefix(trim, "[") {
-				if idx := strings.Index(trim, "]"); idx > 0 && strings.TrimSpace(trim[idx+1:]) == "" || (idx > 0 && strings.HasPrefix(strings.TrimSpace(trim[idx+1:]), "#")) {
-					section = strings.TrimSpace(trim[1:idx])
-					continue
-				}
+			if sec, ok := tomlSectionHeader(line); ok {
+				section = sec
+				continue
 			}
-			key, value, ok := strings.Cut(trim, "=")
+			key, value, ok := strings.Cut(strings.TrimSpace(line), "=")
 			if !ok {
 				continue
 			}
