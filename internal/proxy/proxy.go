@@ -71,6 +71,9 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 			}
 		}
 	}
+	if cfg.Cache.L2Semantic.Enabled && embedder == nil {
+		embedder = cache.NewTrigramEmbedder()
+	}
 	cacheEng := cache.NewEngine(store, cfg.Cache, embedder)
 
 	s := &Server{
