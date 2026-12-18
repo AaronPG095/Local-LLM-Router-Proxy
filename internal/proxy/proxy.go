@@ -31,6 +31,7 @@ type Server struct {
 	store              *storage.Store
 	recorder           *telemetry.Recorder
 	guard              *budget.Guard
+	shadowJudge        *ShadowJudge
 	engine             *router.Engine
 	cache              *cache.Engine
 	tracker            *ProviderTracker
@@ -76,6 +77,7 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 		store:         store,
 		recorder:      recorder,
 		guard:         guard,
+		shadowJudge:   NewShadowJudge(store, 0.05),
 		engine:        eng,
 		cache:         cacheEng,
 		tracker:       NewProviderTracker(),

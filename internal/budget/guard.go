@@ -141,6 +141,10 @@ func (g *Guard) Check(ctx context.Context, projectID, sessionID string, neverDow
 		if sc.cfg.SoftWarnPct > 0 && maxRatio >= sc.cfg.SoftWarnPct {
 			decision.SoftWarn = true
 			decision.WarningMsg = fmt.Sprintf("%s budget at %.0f%%", sc.scopeType, maxRatio*100)
+			if g.cfg.AlertWebhookURL != "" {
+				alert := BudgetAlert{Scope: sc.scopeType, Key: sc.scopeKey, SpentUSD: usage.TotalCostUSD, LimitUSD: sc.cfg.MaxCostUSD, Pct: maxRatio * 100}
+				go func() { _ = SendWebhookAlert(context.Background(), g.cfg.AlertWebhookURL, nil, alert) }()
+			}
 		}
 	}
 
