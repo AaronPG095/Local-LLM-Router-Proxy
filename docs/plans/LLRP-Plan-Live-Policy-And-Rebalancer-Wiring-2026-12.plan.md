@@ -14,7 +14,7 @@ reviewVerdict: pass
 reviewSession: llm-router-offload
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: 1c7b92ac22bd89b7da6d8b475be8fa12fbd7807c15b34a9e804372d9810ee164
+reviewFingerprint: a3d86efef3b95e29c7dc8fabf65914478a430eb95f7a966124d40b9552ffcc9c
 ---
 
 # LLRP-Plan-Live-Policy-And-Rebalancer-Wiring-2026-12
@@ -46,3 +46,4 @@ Wire `EnforceFreeOnlyPolicy` into `internal/router/engine.go` and `RebalanceFree
 ## Progress log
 
 - 2026-12-18 09:39 UTC, Other (review: pass): Pass: EnforceFreeOnlyPolicy and RebalanceFreeCandidates live wiring verified by go test ./internal/router ./internal/proxy. [reviewer: llm-router-offload]
+- 2026-12-18 09:41 UTC, Other (review: pass): Pass: EnforceFreeOnlyPolicy (for unmatched bounded tasks) and RebalanceFreeCandidates verified by go test ./bench ./internal/router ./internal/proxy. [reviewer: llm-router-offload]
