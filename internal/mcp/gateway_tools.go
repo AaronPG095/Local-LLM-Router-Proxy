@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"os/exec"
-	"runtime"
 	"strings"
 	"time"
 )
@@ -180,38 +179,48 @@ func (s *Server) fetchSavingsSummary(ctx context.Context) string {
 	if resp.StatusCode != http.StatusOK {
 		return ""
 	}
-	var metrics map[string]json.RawMessage
+	var metrics struct {
+		ZeroCostTokens    float64 `json:"zero_cost_tokens"`
+		SavedTokens       float64 `json:"saved_tokens"`
+		SavedCostUSD      float64 `json:"saved_cost_usd"`
+		ZeroCostTokensPct float64 `json:"zero_cost_tokens_pct"`
+		FreeTokens        float64 `json:"free_tokens"`
+		FrontierSaved     float64 `json:"frontier_tokens_saved"`
+		EstimatedUSD      float64 `json:"estimated_savings_usd"`
+		FreeSharePct      float64 `json:"free_share_pct"`
+	}
 	if json.NewDecoder(resp.Body).Decode(&metrics) != nil {
 		return ""
 	}
-	var free, saved, usd, share any
-	if json.Unmarshal(metrics["free_tokens"], &free) != nil {
-		free = 0
+	free, saved, usd, share := metrics.ZeroCostTokens, metrics.SavedTokens, metrics.SavedCostUSD, metrics.ZeroCostTokensPct
+	if free == 0 {
+		free = metrics.FreeTokens
 	}
-	if json.Unmarshal(metrics["frontier_tokens_saved"], &saved) != nil {
-		saved = 0
+	if saved == 0 {
+		saved = metrics.FrontierSaved
 	}
-	if json.Unmarshal(metrics["estimated_savings_usd"], &usd) != nil {
-		usd = 0.0
+	if usd == 0 {
+		usd = metrics.EstimatedUSD
 	}
-	if json.Unmarshal(metrics["free_share_pct"], &share) != nil {
-		share = 0.0
+	if share == 0 {
+		share = metrics.FreeSharePct
 	}
-	return fmt.Sprintf("[savings: free_tokens=%v frontier_saved=%v est_usd=$%.4f free_share=%.1f%%]", free, saved, number(usd), number(share))
+	return fmt.Sprintf("[savings: free_tokens=%v frontier_saved=%v est_usd=$%.4f free_share=%.1f%%]", free, saved, usd, share)
 }
 
 func (s *Server) runVerification(ctx context.Context, command string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
+	args := strings.Fields(command)
+	allowed := map[string]bool{"go": true, "npm": true, "npx": true, "pytest": true, "cargo": true, "node": true, "adw": true, "echo": true, "true": true, "false": true}
+	if len(args) == 0 || !allowed[args[0]] || strings.ContainsAny(command, ";&|><`$") {
+		return "", fmt.Errorf("verification command is empty, disallowed, or contains shell metacharacters")
+	}
 	if s.verifyFn != nil {
 		return s.verifyFn(ctx, command)
 	}
-	var cmd *exec.Cmd
-	if runtime.GOOS == "windows" {
-		cmd = exec.CommandContext(ctx, "powershell", "-NoProfile", "-Command", command)
-	} else {
-		cmd = exec.CommandContext(ctx, "sh", "-c", command)
-	}
+	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
+	cmd.WaitDelay = 500 * time.Millisecond
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }

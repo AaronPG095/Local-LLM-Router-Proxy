@@ -47,7 +47,7 @@ func TestDraftAndVerifyIncludesVerificationAndSavings(t *testing.T) {
 			}
 			_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"draft"}}]}`))
 		case "/metrics/summary":
-			_, _ = w.Write([]byte(`{"free_tokens":120,"frontier_tokens_saved":80,"estimated_savings_usd":0.12,"free_share_pct":75}`))
+			_, _ = w.Write([]byte(`{"zero_cost_tokens":120,"saved_tokens":80,"saved_cost_usd":0.12,"zero_cost_tokens_pct":75}`))
 		}
 	}))
 	defer mock.Close()
@@ -80,7 +80,7 @@ func TestCeremonyActionsAndSavings(t *testing.T) {
 			_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"ceremony result"}}]}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"free_tokens":12,"frontier_tokens_saved":9,"estimated_savings_usd":0.01,"free_share_pct":50}`))
+		_, _ = w.Write([]byte(`{"zero_cost_tokens":12,"saved_tokens":9,"saved_cost_usd":0.01,"zero_cost_tokens_pct":50}`))
 	}))
 	defer mock.Close()
 	srv := NewServer(mock.URL)
