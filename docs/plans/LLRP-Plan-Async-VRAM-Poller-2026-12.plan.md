@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Async-VRAM-Poller-2026-12
 title: Plan - Feature: Async VRAM Poller for Ollama
-status: in-progress
+status: shipped
 created: 2026-12-18
 ticket: local://LLRP:LLRP-Plan-Async-VRAM-Poller-2026-12
 devTicketKey: LLRP:LLRP-Plan-Async-VRAM-Poller-2026-12
@@ -15,6 +15,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 31e0ae6fd26f867c0390636f32dddfaca6bd25d35864d1a7dc264b9fccf53c17
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/95
 ---
 
 # LLRP-Plan-Async-VRAM-Poller-2026-12
