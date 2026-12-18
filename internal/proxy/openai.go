@@ -16,16 +16,12 @@ import (
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/telemetry"
 )
+
 func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	st := s.snapshot()
 	start := time.Now()
-	if r.Method != http.MethodPost {
-		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
-		return
-	}
-	rawBody, err := io.ReadAll(r.Body)
-	if err != nil {
-		writeJSONError(w, http.StatusBadRequest, "failed to read request body")
+	rawBody, ok := readAndMaybeCompressOpenAIChat(w, r)
+	if !ok {
 		return
 	}
 	reqBody, requestedModel, isStream := prepareOpenAIBody(rawBody)

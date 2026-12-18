@@ -251,7 +251,7 @@
 
 - [x] **M33.1 · Unified MCP Gateway (`offload_llm` + `draft_and_verify` + `ceremony`):** Expose all free-tier workflows over one resilient MCP server with live savings counters.
 - [x] **M33.2 · One-Command Client Auto-Wiring (`llm-router wire --all`):** Auto-detect and wire Codex CLI, Claude Code, Cursor, and ADW with reversible snapshots and drift checks.
-- [ ] **M33.3 · Transparent Pre-Flight Context Compression Proxy:** Compress oversized tool/log messages on `router/free` when `X-Router-Compress: auto` is set.
+- [x] **M33.3 · Transparent Pre-Flight Context Compression Proxy:** Compress oversized tool/log messages on `router/free` when `X-Router-Compress: auto` is set.
 
 ## Milestone 34 — Era 16: Fleet Observability, Chaos Testing & Releases
 
