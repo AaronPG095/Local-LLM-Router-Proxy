@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Prompt-Canonicalization-And-Cache-Telemetry-2026-12
 title: Plan - Feature: Prompt Canonicalization and Per-Task Cache Telemetry
-status: in-progress
+status: shipped
 created: 2026-12-18
 ticket: local://LLRP:LLRP-Plan-Prompt-Canonicalization-And-Cache-Telemetry-2026-12
 devTicketKey: LLRP:LLRP-Plan-Prompt-Canonicalization-And-Cache-Telemetry-2026-12
@@ -15,6 +15,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 8d08c0a7c8f432bbec01b792f8c4c197005e597176bac872f503352aefb33f42
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/100
 ---
 
 # LLRP-Plan-Prompt-Canonicalization-And-Cache-Telemetry-2026-12
