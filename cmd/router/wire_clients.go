@@ -251,8 +251,27 @@ func checkWire(o wireOptions, store wireEnvStore, out io.Writer) error {
 
 func clientMatches(c wireClient, b []byte, o wireOptions) bool {
 	if strings.HasSuffix(c.path, ".toml") {
-		s := string(b)
-		return (strings.Contains(s, "[mcp_servers.llm_router]") || strings.Contains(s, "[mcp_servers.\"llm-router\"]")) && strings.Contains(s, fmt.Sprintf("command = %q", o.MCPCommand)) && strings.Contains(s, fmt.Sprintf("LLM_ROUTER_URL = %q", o.BaseURL))
+		commandOK, urlOK := false, false
+		section := ""
+		for _, line := range strings.Split(string(b), "\n") {
+			trim := strings.TrimSpace(line)
+			if strings.HasPrefix(trim, "[") && strings.HasSuffix(trim, "]") {
+				section = strings.TrimSpace(trim[1 : len(trim)-1])
+				continue
+			}
+			key, value, ok := strings.Cut(trim, "=")
+			if !ok {
+				continue
+			}
+			key, value = strings.TrimSpace(key), strings.TrimSpace(value)
+			switch section {
+			case `mcp_servers.llm_router`, `mcp_servers."llm-router"`:
+				commandOK = commandOK || key == "command" && value == fmt.Sprintf("%q", o.MCPCommand)
+			case `mcp_servers.llm_router.env`, `mcp_servers."llm-router".env`:
+				urlOK = urlOK || key == "LLM_ROUTER_URL" && value == fmt.Sprintf("%q", o.BaseURL)
+			}
+		}
+		return commandOK && urlOK
 	}
 	root := map[string]any{}
 	if json.Unmarshal(b, &root) != nil {

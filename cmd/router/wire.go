@@ -60,17 +60,42 @@ func wirePathInBounds(path, home, work string) bool {
 	if err != nil {
 		return false
 	}
+	absPath = filepath.Clean(absPath)
+	resolvedDir, err := filepath.EvalSymlinks(filepath.Dir(absPath))
+	if err != nil {
+		return false
+	}
+	resolvedPath := filepath.Join(resolvedDir, filepath.Base(absPath))
+	if _, err := os.Lstat(absPath); err == nil {
+		resolvedPath, err = filepath.EvalSymlinks(absPath)
+		if err != nil {
+			return false
+		}
+	} else if !os.IsNotExist(err) {
+		return false
+	}
 	for _, root := range []string{home, work} {
 		absRoot, err := filepath.Abs(root)
 		if err != nil {
 			continue
 		}
-		rel, err := filepath.Rel(filepath.Clean(absRoot), filepath.Clean(absPath))
-		if err == nil && !filepath.IsAbs(rel) && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		resolvedRoot, err := filepath.EvalSymlinks(filepath.Clean(absRoot))
+		if err != nil {
+			continue
+		}
+		if pathContainedIn(resolvedPath, resolvedRoot) {
 			return true
 		}
 	}
 	return false
+}
+
+func pathContainedIn(path, root string) bool {
+	if runtime.GOOS == "windows" {
+		path, root = strings.ToLower(path), strings.ToLower(root)
+	}
+	rel, err := filepath.Rel(filepath.Clean(root), filepath.Clean(path))
+	return err == nil && !filepath.IsAbs(rel) && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 func flagProvided(fs *flag.FlagSet, name string) bool {
