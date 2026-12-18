@@ -1,7 +1,7 @@
 ---
 id: LLRP-Plan-Live-Request-Trace-Drawer-2026-12
 title: Plan - Feature: Live Request Trace Drawer and Paid-Leak Drilldown
-status: in-progress
+status: shipped
 created: 2026-12-18
 ticket: local://LLRP:LLRP-Plan-Live-Request-Trace-Drawer-2026-12
 devTicketKey: LLRP:LLRP-Plan-Live-Request-Trace-Drawer-2026-12
@@ -15,6 +15,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: e4794f4f572afcd03054a1ea8dba8f396a4e49d3e79700f084167788cc3ab69a
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/98
 ---
 
 # LLRP-Plan-Live-Request-Trace-Drawer-2026-12
