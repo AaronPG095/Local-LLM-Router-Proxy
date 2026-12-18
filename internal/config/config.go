@@ -136,8 +136,9 @@ type L2CacheConfig struct {
 }
 
 type BudgetsConfig struct {
-	Session      BudgetScopeConfig `yaml:"session"`
-	ProjectDaily BudgetScopeConfig `yaml:"project_daily"`
+	Session         BudgetScopeConfig `yaml:"session"`
+	ProjectDaily    BudgetScopeConfig `yaml:"project_daily"`
+	AlertWebhookURL string            `yaml:"alert_webhook_url"`
 }
 
 type BudgetScopeConfig struct {

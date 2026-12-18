@@ -16,7 +16,6 @@ import (
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/telemetry"
 )
-
 func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	st := s.snapshot()
 	start := time.Now()
@@ -24,13 +23,11 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-
 	rawBody, err := io.ReadAll(r.Body)
 	if err != nil {
 		writeJSONError(w, http.StatusBadRequest, "failed to read request body")
 		return
 	}
-
 	reqBody, requestedModel, isStream := prepareOpenAIBody(rawBody)
 	if shouldCompress(r, st.cfg.Compression) {
 		var savedChars int
@@ -320,6 +317,9 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	cost := telemetry.CalculateCost(pricing, usage.PromptTokens, usage.CompletionTokens, usage.PromptTokensDetails.CachedTokens)
 	if handledByFreeCloud {
 		cost = 0
+	}
+	if !isStream && s.shadowJudge != nil && (expandedFreePool || s.isAttestedProvider(winner.Provider) || isFreePoolAlias(winner.Model) || winner.Provider == "ollama") && resp.StatusCode == http.StatusOK && len(capturedBody) > 0 {
+		s.shadowJudge.SampleAndEvaluate(winner.Model, task.kind, reqBody, capturedBody, totalMs)
 	}
 	baselineCost, savedCost, savedTokens := s.computeSavings("openai", requestedModel, winner.Provider, winner.Model, usage.PromptTokens, usage.CompletionTokens, usage.PromptTokensDetails.CachedTokens, cost)
 	dispatch.settle(usage.PromptTokens+usage.CompletionTokens, cost, resp.StatusCode >= 200 && resp.StatusCode < 300 && upstreamReadErr == nil && !usageReported)
