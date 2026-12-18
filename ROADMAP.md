@@ -225,7 +225,7 @@
 
 ## Milestone 29 — Era 14: Live Request-Path Wiring
 
-- [ ] **M29.1 · Live Policy & Rebalancer Wiring:** Wire `EnforceFreeOnlyPolicy` into `internal/router/engine.go` and `RebalanceFreeCandidates` into `internal/proxy/free_pool.go`.
+- [x] **M29.1 · Live Policy & Rebalancer Wiring:** Wire `EnforceFreeOnlyPolicy` into `internal/router/engine.go` and `RebalanceFreeCandidates` into `internal/proxy/free_pool.go`.
 - [ ] **M29.2 · Live `ShadowJudge` & Budget Alert Hooks:** Trigger `ShadowJudge.SampleAndEvaluate` on `5%` of live free-pool responses and `SendWebhookAlert` on `budget.Guard` `soft_warn_pct`.
 - [ ] **M29.3 · Async VRAM Poller (`PreferWarmOllamaModels`):** Background 15s `/api/ps` cache in `proxy.Server` for zero-overhead warm-VRAM Gemma 4 preference.
 

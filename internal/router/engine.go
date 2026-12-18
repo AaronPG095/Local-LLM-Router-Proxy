@@ -127,6 +127,16 @@ func (e *Engine) Evaluate(rc RequestContext) Decision {
 		}
 	}
 
+	task := strings.TrimSpace(rc.Headers.Get("X-Router-Task"))
+	if !dec.NeverDowngrade && IsBoundedFreeTask(task) {
+		target := dec.Primary.Provider + ":" + dec.Primary.Model
+		enforcedTarget := EnforceFreeOnlyPolicy(task, target, false)
+		if enforcedTarget == "router/free" {
+			dec.Primary = RouteTarget{Provider: "router", Model: "free"}
+		} else if enforced, ok := ParseTarget(enforcedTarget); ok {
+			dec.Primary = enforced
+		}
+	}
 	dec.PrimaryBeforePrivacy = dec.Primary
 	if localOnly {
 		dec = e.enforceLocalOnly(dec)
