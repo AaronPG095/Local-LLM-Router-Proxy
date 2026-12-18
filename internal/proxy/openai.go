@@ -16,6 +16,7 @@ import (
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/telemetry"
 )
+
 func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	st := s.snapshot()
 	start := time.Now()
@@ -28,6 +29,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadRequest, "failed to read request body")
 		return
 	}
+	rawBody = maybeCompressOpenAIRequest(rawBody, r.Header.Get("X-Router-Compress"), w)
 	reqBody, requestedModel, isStream := prepareOpenAIBody(rawBody)
 	if shouldCompress(r, st.cfg.Compression) {
 		var savedChars int
