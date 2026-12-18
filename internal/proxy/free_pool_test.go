@@ -165,6 +165,32 @@ func TestContextAndCapabilityAwareFreePoolOrdering(t *testing.T) {
 	}
 }
 
+func TestFreePoolRebalancesCoolingProviderBehindHealthy(t *testing.T) {
+	t.Setenv("GROQ_API_KEY", "gsk_test")
+	t.Setenv("NVIDIA_API_KEY", "nvapi_test")
+	cfg := &config.Config{
+		Providers: map[string]config.ProviderConfig{
+			"ollama": {Type: "openai_compatible", BaseURL: "http://127.0.0.1:11434/v1"},
+		},
+		Routing: config.RoutingConfig{DefaultTarget: "ollama:gemma3:4b"},
+		FreeCloud: config.FreeCloudConfig{AttestedProviders: []config.AttestedFreeProviderConfig{
+			{Name: "groq", APIKeyEnv: "GROQ_API_KEY", NoBillingAttested: true, Models: []string{"llama-3.1-8b-instant"}},
+			{Name: "nvidia", APIKeyEnv: "NVIDIA_API_KEY", NoBillingAttested: true, Models: []string{"llama-3.1-8b-instant"}},
+		}},
+	}
+	tracker := NewProviderTracker()
+	tracker.MarkCooldown("groq", "30", time.Now())
+	srv := &Server{cfg: cfg, tracker: tracker}
+
+	candidates, ok := srv.expandFreePoolCandidates("router/free-fast", false, 500, "classify")
+	if !ok || len(candidates) < 3 {
+		t.Fatalf("expected cloud candidates and local fallback, got %+v", candidates)
+	}
+	if candidates[0].Provider != "nvidia" || candidates[1].Provider != "groq" {
+		t.Fatalf("expected healthy nvidia before cooling groq, got %+v", candidates)
+	}
+}
+
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

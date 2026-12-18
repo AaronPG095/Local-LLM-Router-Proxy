@@ -80,15 +80,15 @@ func TestEnginePolicyMatchingAndNeverDowngrade(t *testing.T) {
 		t.Fatalf("expected 2 fallbacks and SemanticCacheAllowed=true, got %+v", d)
 	}
 
-	// 2. Tools present bypasses has_tools:false rule
+	// 2. Tools present bypasses the rule, while the bounded task policy still applies.
 	dTools := eng.Evaluate(RequestContext{
 		APIFormat:      "gemini_native",
 		RequestedModel: "gemini-2.5-flash",
 		Headers:        h,
 		HasTools:       true,
 	})
-	if dTools.RuleName != "" || dTools.Primary.Provider != "gemini" {
-		t.Fatalf("expected pass-through when HasTools=true, got %+v", dTools)
+	if dTools.RuleName != "" || dTools.Primary.Provider != "router" || dTools.Primary.Model != "free" {
+		t.Fatalf("expected bounded task policy after rule bypass, got %+v", dTools)
 	}
 
 	// 3. MaxEstimatedTokens + SystemPromptRegex match
@@ -124,6 +124,33 @@ func TestEnginePolicyMatchingAndNeverDowngrade(t *testing.T) {
 	})
 	if dAlias.RuleName != "frontier-with-resilience" || dAlias.Primary.Provider != "anthropic" || len(dAlias.Fallbacks) != 1 {
 		t.Fatalf("expected frontier-with-resilience rule, got %+v", dAlias)
+	}
+}
+
+func TestEngineRoutesBoundedTaskToFreeRouter(t *testing.T) {
+	eng, err := NewEngine(testRouterConfig())
+	if err != nil {
+		t.Fatalf("NewEngine: %v", err)
+	}
+	h := http.Header{}
+	h.Set("X-Router-Task", "summarize")
+	d := eng.Evaluate(RequestContext{
+		APIFormat:      "openai_chat",
+		RequestedModel: "gpt-4o",
+		Headers:        h,
+	})
+	if d.Primary.Provider != "router" || d.Primary.Model != "free" {
+		t.Fatalf("expected bounded task to route to router/free, got %+v", d.Primary)
+	}
+
+	h.Set("X-Router-Tier", "frontier")
+	d = eng.Evaluate(RequestContext{
+		APIFormat:      "openai_chat",
+		RequestedModel: "gpt-4o",
+		Headers:        h,
+	})
+	if !d.NeverDowngrade || d.Primary.Provider != "openai" || d.Primary.Model != "gpt-4o" {
+		t.Fatalf("expected never_downgrade to preserve paid target, got %+v", d)
 	}
 }
 

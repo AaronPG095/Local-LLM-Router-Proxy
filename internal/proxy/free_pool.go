@@ -65,6 +65,15 @@ func (s *Server) expandFreePoolCandidates(requestedModel string, private bool, e
 		out = append(out, heavy...)
 	}
 
+	candidateSpecs := make([]string, len(out))
+	for i, candidate := range out {
+		candidateSpecs[i] = candidate.Provider + ":" + candidate.Model
+	}
+	rebalanced := RebalanceFreeCandidates(candidateSpecs, s.tracker)
+	for i, spec := range rebalanced {
+		out[i], _ = router.ParseTarget(spec)
+	}
+
 	if fallback, ok := freePoolLocalFallback(s.cfg); ok {
 		out = append(out, fallback)
 	}

@@ -223,4 +223,42 @@
 - [x] **M28.3 · End-to-End Free-Token Verification & Live Smoke Suite:** Add `llm-router smoke --free-only` to verify every configured free/local provider, `offload_llm` task, and control-plane endpoint end-to-end.
 - [x] **M28.4 · Real-Workload Savings Verification:** Replay representative development workflows to measure actual free-cloud vs. local vs. paid tokens, delegation coverage, and zero unauthorized paid fallback.
 
+## Milestone 29 — Era 14: Live Request-Path Wiring
+
+- [x] **M29.1 · Live Policy & Rebalancer Wiring:** Wire `EnforceFreeOnlyPolicy` into `internal/router/engine.go` and `RebalanceFreeCandidates` into `internal/proxy/free_pool.go`.
+- [ ] **M29.2 · Live `ShadowJudge` & Budget Alert Hooks:** Trigger `ShadowJudge.SampleAndEvaluate` on `5%` of live free-pool responses and `SendWebhookAlert` on `budget.Guard` `soft_warn_pct`.
+- [ ] **M29.3 · Async VRAM Poller (`PreferWarmOllamaModels`):** Background 15s `/api/ps` cache in `proxy.Server` for zero-overhead warm-VRAM Gemma 4 preference.
+
+## Milestone 30 — Era 14: Persistent Control Plane & Dashboard v2
+
+- [ ] **M30.1 · Persistent Control-Plane State & Config Diff:** Persist `/admin/provider/toggle` overrides across restarts (SQLite `control_overrides`) and expose `GET /admin/config/diff`.
+- [ ] **M30.2 · Interactive Routing Playground in `/dashboard`:** Dry-run any `(model, task, privacy, tools)` tuple via `POST /api/dashboard/simulate` to inspect target, fallback chain, and cost tier.
+- [ ] **M30.3 · Live Request Trace Drawer & Paid-Leak Drilldown:** Clickable request inspector in `/dashboard` showing cache miss reason, latency breakdown, and one-click free-only rule generator.
+
+## Milestone 31 — Era 15: Semantic Cache v2 & Tail-Latency Elimination
+
+- [ ] **M31.1 · Local Hybrid L2 Semantic Cache:** Zero-config local embeddings/trigram+cosine L2 cache for `summarize`/`classify`/`explain` targeting `>25%` cache hit rate.
+- [ ] **M31.2 · Prompt Canonicalization & Per-Task Cache Telemetry:** Strip volatile timestamps/UUIDs before L1/L2 hashing and expose per-task hit rates in `/dashboard`.
+- [ ] **M31.3 · TTFT Speculative Hedging:** Hedge stalled free-cloud requests (`>2.5s` TTFT) to the fastest healthy free/local backup to slash p95 from `17s` to `<3s`.
+
+## Milestone 32 — Era 15: Closed-Loop Quality Ratchet & Model Discovery
+
+- [ ] **M32.1 · Built-in Scheduled Steward Loop:** Optional 6h background steward inside `llm-router` running `eval` + `ShadowJudge` summaries and auto-demoting degraded models.
+- [ ] **M32.2 · Auto-Discovery & Deprecation (`ollama` + Free Cloud):** Poll `/api/tags` and provider `/models` to detect new local Gemma/Qwen models or retired cloud IDs.
+- [ ] **M32.3 · Quality-Weighted Thompson Sampling:** Feed `eval_runs` pass rate into `internal/proxy/bandit.go` so routing optimizes `(quality * headroom) / latency`.
+
+## Milestone 33 — Era 16: Zero-Friction Multi-Client & MCP Gateway
+
+- [ ] **M33.1 · Unified MCP Gateway (`offload_llm` + `draft_and_verify` + `ceremony`):** Expose all free-tier workflows over one resilient MCP server with live savings counters.
+- [ ] **M33.2 · One-Command Client Auto-Wiring (`llm-router wire --all`):** Auto-detect and wire Codex CLI, Claude Code, Cursor, and ADW with reversible snapshots and drift checks.
+- [ ] **M33.3 · Transparent Pre-Flight Context Compression Proxy:** Compress oversized tool/log messages on `router/free` when `X-Router-Compress: auto` is set.
+
+## Milestone 34 — Era 16: Fleet Observability, Chaos Testing & Releases
+
+- [ ] **M34.1 · Cross-Repo Savings Ledger & Weekly Digest:** Aggregate savings per repo/project with `llm-router report --weekly`.
+- [ ] **M34.2 · Chaos & Fault-Injection Regression Suite:** `httptest` chaos tests for `429` storms, `502`s, stalled SSE streams, and Ollama restarts—asserting zero unauthorized paid fallback.
+- [ ] **M34.3 · Single-Binary Release Pipeline & `doctor --strict`:** GitHub Release workflow (Windows/Linux/macOS + SHA256) and strict production readiness gate.
+
+[Eras 14-16 Architecture Blueprint](docs/architecture/LLRP-Blueprint-Eras-14-16.md)
+
 [Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)
