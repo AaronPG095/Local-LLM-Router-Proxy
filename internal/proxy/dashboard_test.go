@@ -17,7 +17,7 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 	cfg := &config.Config{
 		Providers: map[string]config.ProviderConfig{
 			"ollama": {Type: "openai_compat", BaseURL: "http://127.0.0.1:11434/v1"},
-			"groq": {Type: "openai_compat", APIKeyEnv: "DASH_TEST_GROQ_KEY"},
+			"groq":   {Type: "openai_compat", APIKeyEnv: "DASH_TEST_GROQ_KEY"},
 		},
 		Routing: config.RoutingConfig{DefaultTarget: "ollama:gemma4:e4b"},
 	}
@@ -49,7 +49,7 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 		t.Fatalf("expected 200 for /dashboard, got %d", w.Code)
 	}
 	body := w.Body.String()
-	for _, want := range []string{"Local LLM Router", "/admin/reload", "/cache", "/admin/adaptive/rollback", "Model Quality vs. Cost Leaderboard", "gemma4:e4b"} {
+	for _, want := range []string{"Local LLM Router", "/admin/reload", "/cache", "/admin/adaptive/rollback", "Model Quality vs. Cost Leaderboard", "gemma4:e4b", "Request Trace Drawer", "trace-drawer", "showTrace(r)", `document.getElementById("trace-close").addEventListener("click"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("dashboard HTML missing %q", want)
 		}
@@ -82,13 +82,13 @@ func TestDashboardAndDashboardAPI(t *testing.T) {
 		t.Fatalf("expected 200 for /api/dashboard, got %d", w.Code)
 	}
 	var payload struct {
-		Summary        storage.MetricsSummary    `json:"summary"`
-		ProviderHealth map[string]ProviderHealth `json:"provider_health"`
-		ProviderReadiness map[string]ProviderReadiness `json:"provider_readiness"`
-		EffectiveDefaultTarget string `json:"effective_default_target"`
-		RecentRequests []storage.RequestLog      `json:"recent_requests"`
-		ProjectStats   []storage.ProjectStats    `json:"project_stats"`
-		Adaptive       dashboardAdaptiveStatus   `json:"adaptive"`
+		Summary                storage.MetricsSummary       `json:"summary"`
+		ProviderHealth         map[string]ProviderHealth    `json:"provider_health"`
+		ProviderReadiness      map[string]ProviderReadiness `json:"provider_readiness"`
+		EffectiveDefaultTarget string                       `json:"effective_default_target"`
+		RecentRequests         []storage.RequestLog         `json:"recent_requests"`
+		ProjectStats           []storage.ProjectStats       `json:"project_stats"`
+		Adaptive               dashboardAdaptiveStatus      `json:"adaptive"`
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &payload); err != nil {
 		t.Fatalf("decode /api/dashboard: %v", err)
