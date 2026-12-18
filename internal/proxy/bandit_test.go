@@ -3,10 +3,45 @@ package proxy
 import (
 	"math/rand"
 	"testing"
+	"time"
 
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/router"
 	"github.com/AaronPG095/Local-LLM-Router-Proxy/internal/storage"
 )
+
+func TestScoreQualityHeadroomLatency(t *testing.T) {
+	if got := ScoreQualityHeadroomLatency(0.8, 50, 200); got != 0.2 {
+		t.Fatalf("expected 0.2, got %v", got)
+	}
+	if got := ScoreQualityHeadroomLatency(-1, -1, 0); got != 100 {
+		t.Fatalf("expected defaults and latency clamp to yield 100, got %v", got)
+	}
+}
+
+func TestRankCandidatesWithQuality(t *testing.T) {
+	candidates := []router.RouteTarget{
+		{Provider: "slow", Model: "m"},
+		{Provider: "fast", Model: "m"},
+		{Provider: "other", Model: "n"},
+	}
+	tracker := NewProviderTracker()
+	tracker.RecordModelSuccess("slow", "m", 200*time.Millisecond)
+	tracker.RecordModelSuccess("fast", "m", 100*time.Millisecond)
+	tracker.RecordModelSuccess("other", "n", 100*time.Millisecond)
+	passRates := map[string]float64{
+		"slow:m": 0.99,
+		"fast:m": 0.8,
+		"n":      0.8,
+	}
+
+	got := RankCandidatesWithQuality(candidates, passRates, tracker)
+	if got[0].Provider != "fast" || got[1].Provider != "other" || got[2].Provider != "slow" {
+		t.Fatalf("unexpected quality ranking: %+v", got)
+	}
+	if candidates[0].Provider != "slow" {
+		t.Fatalf("input candidates were mutated: %+v", candidates)
+	}
+}
 
 func TestRankWithBandit_Disabled(t *testing.T) {
 	candidates := []router.RouteTarget{
@@ -70,5 +105,14 @@ func TestBuildBanditArmStats(t *testing.T) {
 	}
 	if got["nvidia:m2"].Pulls != 0 || got["nvidia:m2"].SuccessRate != 1.0 {
 		t.Fatalf("unexpected nvidia:m2 stats: %+v", got["nvidia:m2"])
+	}
+}
+
+func TestBuildBanditArmStatsWithEvalScalesSuccessRate(t *testing.T) {
+	cands := []router.RouteTarget{{Provider: "groq", Model: "m1"}}
+	pstats := []storage.ProviderStats{{Provider: "groq", Requests: 10, ErrorRequests: 2}}
+	got := buildBanditArmStatsWithEval(cands, pstats, nil, map[string]float64{"m1": 0.5})
+	if got["groq:m1"].SuccessRate != 0.4 {
+		t.Fatalf("expected success rate 0.4 after eval pass rate, got %v", got["groq:m1"].SuccessRate)
 	}
 }

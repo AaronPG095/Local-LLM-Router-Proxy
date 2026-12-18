@@ -45,7 +45,16 @@ func (t *ProviderTracker) ModelAvgLatencyMs(provider, model string) int64 {
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return t.modelStateLocked(provider, model).ewmaLatency.Milliseconds()
+	st, ok := t.modelStates[provider+":"+model]
+	if !ok || st == nil {
+		return 0
+	}
+	return st.ewmaLatency.Milliseconds()
+}
+
+// ModelEWMALatencyMs returns the observed EWMA latency in ms for provider/model (0 if unknown).
+func (t *ProviderTracker) ModelEWMALatencyMs(provider, model string) int64 {
+	return t.ModelAvgLatencyMs(provider, model)
 }
 
 // RecordModelFailure increments failure count and sets a model-level cooldown on 429/529 or 24h quarantine on 404/410.
