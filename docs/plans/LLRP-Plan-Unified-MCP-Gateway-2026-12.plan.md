@@ -13,6 +13,12 @@ agent: Codex
 branch: feat/m33-1-unified-mcp-gateway
 worktree: Local-LLM-Router-Proxy
 startedAt: 2026-12-18
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: gpt-6.3-astra
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: dc45b6969b2ac7b6d4710dd8fe805b6fd2e0bf556c2d5348ededd4167064fdcf
 ---
 # Unified MCP Gateway
 
@@ -31,16 +37,16 @@ None.
 
 ## Acceptance criteria
 
-- [ ] Register `draft_and_verify` and `ceremony` tools in `internal/mcp` alongside `offload_llm`.
-- [ ] Include live savings counters from `/metrics/summary` in gateway tool responses without failing if metrics are temporarily unavailable.
-- [ ] Add `httptest` coverage in `internal/mcp/gateway_tools_test.go` and pass `go test ./...` and `go build`.
+- [x] Register `draft_and_verify` and `ceremony` tools in `internal/mcp` alongside `offload_llm`. verified: gpt-6.3-astra PASS and go test -v ./internal/mcp passed
+- [x] Include live savings counters from `/metrics/summary` in gateway tool responses without failing if metrics are temporarily unavailable. verified: gpt-6.3-astra PASS and go test -v ./internal/mcp passed
+- [x] Add `httptest` coverage in `internal/mcp/gateway_tools_test.go` and pass `go test ./...` and `go build`. verified: gpt-6.3-astra PASS and go test -v ./internal/mcp passed
 
 ## Steps
 
-- [ ] Add `internal/mcp/gateway_tools.go` with `draft_and_verify`, `ceremony`, and live savings counters.
-- [ ] Wire new tools into `internal/mcp/tools.go` and `internal/mcp/server.go`.
-- [ ] Add `httptest` tests in `internal/mcp/gateway_tools_test.go`.
-- [ ] Run `go test ./...` and `go build`.
+- [x] Add `internal/mcp/gateway_tools.go` with `draft_and_verify`, `ceremony`, and live savings counters. verified: go test ./... and go build passed
+- [x] Wire new tools into `internal/mcp/tools.go` and `internal/mcp/server.go`. verified: go test ./... and go build passed
+- [x] Add `httptest` tests in `internal/mcp/gateway_tools_test.go`. verified: go test ./... and go build passed
+- [x] Run `go test ./...` and `go build`. verified: go test ./... and go build passed
 
 ## Risks
 
@@ -58,3 +64,4 @@ Milestone 33.1 (`ROADMAP.md` line 252).
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-18 12:12 UTC, Codex (review: pass): Both findings resolved: real MetricsSummary keys decoded and allowlisted non-shell verify_cmd with 500ms WaitDelay [reviewer: gpt-6.3-astra]
