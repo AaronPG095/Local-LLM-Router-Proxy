@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Chaos and Fault-Injection Suite
 ticket: local://LLRP:LLRP-Plan-Chaos-and-Fault-Injection-Suite-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 4ec9de1f4c8b5ac2a542683560852c5ce0a483842103f0cae8a9999694ee0d62
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/109
 ---
 # Chaos and Fault-Injection Suite
 
