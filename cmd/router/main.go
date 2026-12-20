@@ -180,6 +180,7 @@ func runReport(args []string) {
 	cfgPath := fs.String("config", "router.config.yaml", "path to router YAML config")
 	month := fs.String("month", "", "month to report in YYYY-MM format (defaults to current UTC month)")
 	format := fs.String("format", "md", "report format: md or csv")
+	weekly := fs.Bool("weekly", false, "emit 7-day cross-repo savings digest")
 	_ = fs.Parse(args)
 
 	cfg, err := config.Load(*cfgPath)
@@ -191,6 +192,12 @@ func runReport(args []string) {
 		log.Fatalf("open sqlite: %v", err)
 	}
 	defer store.Close()
+	if *weekly {
+		if err := RunWeeklyReport(context.Background(), store, time.Now().UTC(), *format, os.Stdout); err != nil {
+			log.Fatalf("weekly report: %v", err)
+		}
+		return
+	}
 	if err := RunReport(context.Background(), store, *month, *format, os.Stdout); err != nil {
 		log.Fatalf("report: %v", err)
 	}
