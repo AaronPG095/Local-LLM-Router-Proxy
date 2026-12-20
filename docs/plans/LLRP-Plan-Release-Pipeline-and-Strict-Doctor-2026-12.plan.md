@@ -1,0 +1,56 @@
+---
+title: Plan - Feature: Release Pipeline and Strict Doctor
+ticket: local://LLRP:LLRP-Plan-Release-Pipeline-and-Strict-Doctor-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+devTicketKey: LLRP:LLRP-Plan-Release-Pipeline-and-Strict-Doctor-2026-12
+agent: Codex
+---
+# Release Pipeline and Strict Doctor
+
+## Summary
+
+Add `.github/workflows/release.yml` to build cross-platform release binaries (Windows/Linux/macOS, amd64/arm64) with SHA256 checksums, and add a `--strict` flag to `llm-router doctor` that fails on any warning or non-ready check.
+
+## Context
+
+- `cmd/router/main.go` invokes `doctor` via `internal/proxy.RunDoctor`.
+- No release workflow exists yet under `.github/workflows/`.
+
+## Open questions
+
+None.
+
+## Acceptance criteria
+
+- [ ] `.github/workflows/release.yml` builds `llm-router` and `llm-router-mcp` for Windows, Linux, and macOS with `checksums.txt` (SHA256).
+- [ ] `llm-router doctor --strict` exits non-zero when any warning/fail check is present.
+- [ ] Unit tests covering `doctor --strict`, `go test ./...`, and `go build` pass.
+
+## Steps
+
+- [ ] Create `.github/workflows/release.yml` for cross-platform release artifacts and SHA256 checksums.
+- [ ] Add `--strict` flag support to `doctor` in `cmd/router/main.go` and `internal/proxy/doctor.go` (or a small helper).
+- [ ] Add tests verifying `--strict` fails on warnings and passes when all checks are OK.
+- [ ] Run `go test ./...` and `go build`.
+
+## Risks
+
+- Release workflow should pin standard GitHub Actions versions and only trigger on `v*` tags or `workflow_dispatch`.
+
+## Out of scope
+
+- Publishing actual GitHub releases or signing binaries with OS certificates.
+
+## Notes
+
+Milestone 34.3 (`ROADMAP.md` line 260).
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
