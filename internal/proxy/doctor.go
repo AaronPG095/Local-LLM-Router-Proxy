@@ -28,7 +28,7 @@ func (r DoctorReport) ReadyForStrict() bool {
 		return false
 	}
 	for _, provider := range r.Providers {
-		if provider.Status == "warn" || provider.Status == "fail" || provider.Error != "" {
+		if provider.Status != "ok" || provider.Error != "" {
 			return false
 		}
 	}
