@@ -256,7 +256,7 @@
 ## Milestone 34 — Era 16: Fleet Observability, Chaos Testing & Releases
 
 - [x] **M34.1 · Cross-Repo Savings Ledger & Weekly Digest:** Aggregate savings per repo/project with `llm-router report --weekly`.
-- [ ] **M34.2 · Chaos & Fault-Injection Regression Suite:** `httptest` chaos tests for `429` storms, `502`s, stalled SSE streams, and Ollama restarts—asserting zero unauthorized paid fallback.
+- [x] **M34.2 · Chaos & Fault-Injection Regression Suite:** `httptest` chaos tests for `429` storms, `502`s, stalled SSE streams, and Ollama restarts—asserting zero unauthorized paid fallback.
 - [ ] **M34.3 · Single-Binary Release Pipeline & `doctor --strict`:** GitHub Release workflow (Windows/Linux/macOS + SHA256) and strict production readiness gate.
 
 [Eras 14-16 Architecture Blueprint](docs/architecture/LLRP-Blueprint-Eras-14-16.md)
