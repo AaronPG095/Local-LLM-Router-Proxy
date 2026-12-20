@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Release Pipeline and Strict Doctor
 ticket: local://LLRP:LLRP-Plan-Release-Pipeline-and-Strict-Doctor-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 5f41997f57c957271a5f2c25a758644905f0bb560b0dfa87a6943928d3329e6d
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/110
 ---
 # Release Pipeline and Strict Doctor
 
