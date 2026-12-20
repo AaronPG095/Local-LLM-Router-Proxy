@@ -99,3 +99,22 @@ func TestBuildDoctorReport(t *testing.T) {
 		t.Fatalf("unexpected offline report: %+v", offline)
 	}
 }
+
+func TestDoctorReportReadyForStrict(t *testing.T) {
+	ready := DoctorReport{LocalFallback: DoctorLocalFallback{Ready: true}, Providers: []DoctorProvider{{Status: "ok"}}}
+	if !ready.ReadyForStrict() {
+		t.Fatal("strict readiness should pass when every check is ok")
+	}
+	for _, status := range []string{"warn", "fail"} {
+		report := ready
+		report.Providers = []DoctorProvider{{Status: status}}
+		if report.ReadyForStrict() {
+			t.Errorf("strict readiness passed with %s check", status)
+		}
+	}
+	withError := ready
+	withError.Error = "probe failed"
+	if withError.ReadyForStrict() {
+		t.Fatal("strict readiness passed with report error")
+	}
+}

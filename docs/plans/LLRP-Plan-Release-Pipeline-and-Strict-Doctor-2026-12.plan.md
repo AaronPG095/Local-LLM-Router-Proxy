@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Release Pipeline and Strict Doctor
 ticket: local://LLRP:LLRP-Plan-Release-Pipeline-and-Strict-Doctor-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Release-Pipeline-and-Strict-Doctor-2026-12
 agent: Codex
+branch: feat/m34-3-release-doctor-strict
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-20
 ---
 # Release Pipeline and Strict Doctor
 

@@ -25,7 +25,7 @@ On Windows, run `.\scripts\setup-credentials.ps1` to store provider keys with Wi
 The router loads saved keys at startup, and environment variables take precedence.
 Run setup again to rotate one key. Press Enter at every other prompt to keep those keys.
 
-Run `bin/llm-router.exe doctor` for free-pool eligibility, credential presence, and local fallback readiness. Use `--json` for machine-readable output, `--config` to select a YAML file, and `--credential-store` to override the Windows credential store. Doctor reads cooldowns and quota headroom from the running router's loopback metrics endpoint when available.
+Run `bin/llm-router.exe doctor` for free-pool eligibility, credential presence, and local fallback readiness. Use `--strict` to exit non-zero when a check warns or fails, `--json` for machine-readable output, `--config` to select a YAML file, and `--credential-store` to override the Windows credential store. Doctor reads cooldowns and quota headroom from the running router's loopback metrics endpoint when available.
 
 `server.max_fallback_attempts` caps inference attempts per request, including the first attempt. It defaults to four. Attested free providers can set `trial_expires_at` to an RFC3339 timestamp or a date (`YYYY-MM-DD`, midnight UTC at the start of that date). Doctor reports expired entries as `trial_expired`.
 

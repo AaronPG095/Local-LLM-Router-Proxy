@@ -208,6 +208,7 @@ func runDoctor(args []string) {
 	cfgPath := fs.String("config", "router.config.yaml", "path to router YAML config")
 	credentialStore := fs.String("credential-store", os.Getenv("LLM_ROUTER_CREDENTIAL_STORE"), "override the Windows DPAPI credential store path")
 	asJSON := fs.Bool("json", false, "output JSON")
+	strict := fs.Bool("strict", false, "exit non-zero when any doctor check warns or fails")
 	_ = fs.Parse(args)
 
 	cfg, err := config.Load(*cfgPath)
@@ -218,6 +219,10 @@ func runDoctor(args []string) {
 		log.Fatalf("load doctor credentials: credential store unavailable")
 	}
 	report := proxy.Doctor(context.Background(), cfg)
+	if *strict && !report.ReadyForStrict() {
+		fmt.Fprintln(os.Stderr, "doctor --strict: one or more checks reported a warning, failure, or error")
+		os.Exit(1)
+	}
 	if *asJSON {
 		if err := json.NewEncoder(os.Stdout).Encode(report); err != nil {
 			log.Fatalf("write doctor JSON: %v", err)

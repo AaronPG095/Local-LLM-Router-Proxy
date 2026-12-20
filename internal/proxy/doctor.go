@@ -17,11 +17,27 @@ import (
 
 type DoctorReport struct {
 	LiveHealthAvailable bool                `json:"live_health_available"`
+	Error               string              `json:"error,omitempty"`
 	Providers           []DoctorProvider    `json:"providers"`
 	LocalFallback       DoctorLocalFallback `json:"local_fallback"`
 }
 
+// ReadyForStrict reports whether every doctor check passed without warnings or errors.
+func (r DoctorReport) ReadyForStrict() bool {
+	if r.Error != "" || !r.LocalFallback.Ready {
+		return false
+	}
+	for _, provider := range r.Providers {
+		if provider.Status == "warn" || provider.Status == "fail" || provider.Error != "" {
+			return false
+		}
+	}
+	return true
+}
+
 type DoctorProvider struct {
+	Status            string          `json:"status"`
+	Error             string          `json:"error,omitempty"`
 	Name              string          `json:"name"`
 	CredentialPresent bool            `json:"credential_present"`
 	FreePoolEligible  bool            `json:"free_pool_eligible"`
@@ -102,6 +118,10 @@ func buildDoctorReport(cfg *config.Config, health map[string]ProviderHealth, che
 			}
 		}
 		p.FreePoolEligible = p.Reason == "eligible"
+		p.Status = "warn"
+		if p.FreePoolEligible {
+			p.Status = "ok"
+		}
 		report.Providers = append(report.Providers, p)
 	}
 	slices.SortFunc(report.Providers, func(a, b DoctorProvider) int { return strings.Compare(a.Name, b.Name) })
