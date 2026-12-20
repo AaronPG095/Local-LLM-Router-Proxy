@@ -11,11 +11,11 @@ A standalone, local-first **Smart Model Router & Semantic Cache Proxy** written 
 - `internal/budget/` — Pre-flight per-session and per-project-daily budget guardrails (`soft_warn`, `block`, `downgrade` with `never_downgrade` protection).
 - `internal/proxy/` — Zero-buffering SSE streaming reverse proxy, provider handlers (Gemini Native, OpenAI Chat Completions / Ollama, and in M2: OpenAI Responses + Anthropic Messages).
 - `docs/adr/` — Architecture Decision Records.
-- `ROADMAP.md` — Phased milestone plan and source of truth for project progress.
+- `docs/ROADMAP.md` — Phased milestone plan and source of truth for project progress.
 - `ARCHITECTURE.md` — System design, streaming mechanics, cache invariants, and telemetry contract.
 
 ## Project Guardrails
-1. **Roadmap-Driven Milestones:** `ROADMAP.md` is the authoritative tracker. Work strictly in milestone order (M0 → M1 → M2 → M3) and check off items only after verification passes.
+1. **Roadmap-Driven Milestones:** `docs/ROADMAP.md` is the authoritative tracker (canonical v2 schema, checked via `adw roadmap lint --strict`). Check off items only after verification passes.
 2. **ADR-Before-Architecture-Change:** Any change to streaming semantics, fallback invariants, cache invalidation, or budget enforcement requires creating or updating an ADR in `docs/adr/` first.
 3. **Test-First / Invariant Testing:**
    - All routing policies, `never_downgrade` guards, budget thresholds, cache key canonicalization, and SSE streaming/usage-extraction paths must have automated tests (`*_test.go`) using `httptest.NewServer` mocks and `t.TempDir()` SQLite databases.
