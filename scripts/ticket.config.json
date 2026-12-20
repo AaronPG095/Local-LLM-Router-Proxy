@@ -70,12 +70,15 @@
   },
   "versioning": {
     "enabled": false,
-    "currentVersion": "1.0.0",
-    "activeTrain": "1.1.0",
+    "currentVersion": "M34",
+    "activeTrain": "M35",
     "roadmapPath": "docs/ROADMAP.md",
     "changelogPath": "CHANGELOG.md",
     "tagPrefix": "v",
     "requireVersionOnPlans": false
+  },
+  "roadmap": {
+    "lint": "strict"
   },
   "noPlan": {
     "maxChangedLines": 40,

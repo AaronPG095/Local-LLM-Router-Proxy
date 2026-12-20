@@ -1,12 +1,6 @@
-# ROADMAP — Local LLM Router & Semantic Cache Proxy
+# Local LLM Router Roadmap Archive
 
-## Upstream API Priority Order
-1. **Priority 1 — Gemini Native API:** `/v1beta/models/{model}:generateContent` & `:streamGenerateContent?alt=sse` (used by Gemini CLI & Google GenAI SDKs).
-2. **Priority 2 — OpenAI / Codex:** `/v1/chat/completions` (OpenAI + local Ollama) and `/v1/responses` (Codex CLI).
-3. **Priority 3 — Anthropic / Claude:** `/v1/messages` (Claude Code / Anthropic SDKs).
-4. **Local Offload:** Local Ollama (`http://127.0.0.1:11434/v1`) for mechanical sub-tasks & local embeddings.
-
----
+Historical milestones M0–M32 preserved verbatim from root `ROADMAP.md` before migrating to the canonical v2 `docs/ROADMAP.md` schema. (M13 remains `Deferred` in `docs/ROADMAP.md`.)
 
 ## Milestone 0 — Scaffold, AI Dev Workflow, Config & Storage
 **Goal:** Establish project structure, architectural invariants, YAML config, and WAL-mode SQLite persistence.
@@ -66,8 +60,8 @@
 
 ## Milestone 5 — Providers and Model Selection
 
-- [x] Verify Gemini billing against the project that owns the saved key, establish a verifiable free-only control for Groq, and investigate Mistral's 402 responses. ([ADR-008](docs/adr/ADR-008-user-attested-free-providers.md))
-- [x] Record the eligibility of every configured provider. Keep direct OpenAI and Anthropic disabled until a zero-charge route is verified. [Provider eligibility](docs/FREE_PROVIDER_ELIGIBILITY.md)
+- [x] Verify Gemini billing against the project that owns the saved key, establish a verifiable free-only control for Groq, and investigate Mistral's 402 responses. ([ADR-008](../adr/ADR-008-user-attested-free-providers.md))
+- [x] Record the eligibility of every configured provider. Keep direct OpenAI and Anthropic disabled until a zero-charge route is verified. [Provider eligibility](../FREE_PROVIDER_ELIGIBILITY.md)
 - [x] Rank pinned free classifiers and verify ordered fallback and reported zero cost.
 - [x] Apply automatic verified-free routing to eligible non-sensitive classification, summarization, and extraction. Test cloud and private local routes through MCP.
 - [x] Rank eligible models for classification, summarization, extraction, and bounded coding. Use quality, supported features, input size, latency, and availability. Validate output and fall back to Ollama.
@@ -76,8 +70,8 @@
 
 ## Milestone 6 — Client Integration
 
-- [x] Verify cloud opt-in, privacy, and fallback through MCP in fresh Codex and Antigravity sessions. ([Client Matrix](docs/CLIENT_MATRIX.md))
-- [x] Exercise native proxy mode where needed. Add model discovery, token counting, streaming features, or WebSockets where the real client requires them. ([Client Matrix](docs/CLIENT_MATRIX.md))
+- [x] Verify cloud opt-in, privacy, and fallback through MCP in fresh Codex and Antigravity sessions. ([Client Matrix](../CLIENT_MATRIX.md))
+- [x] Exercise native proxy mode where needed. Add model discovery, token counting, streaming features, or WebSockets where the real client requires them. ([Client Matrix](../CLIENT_MATRIX.md))
 
 **Exit Criteria:** A client matrix records verified MCP and native protocol support. Native subscription sign-ins continue to work.
 
@@ -126,8 +120,6 @@
 > **Status: Deferred.** Alibaba Cloud Model Studio (Oct–Nov 2026) and Google Cloud \$300 Trial (Nov 16, 2026) removed/excluded text LLM inference from free trial credits; Cerebras (\$5/30d) and AWS Bedrock Free Plan onboarding are deferred to a later point. SubQ Savant 1.4 (`router/long`, 4M-context prepaid) is already live via PR #40.
 
 - [ ] **M13.1 (Deferred):** Evaluate/onboard remaining hard-stopped trial providers (e.g., AWS Free Plan Bedrock) when needed.
-
----
 
 ## Milestone 14 — Era 1: Predictable Dispatch & Diagnostics
 
@@ -246,19 +238,3 @@
 - [x] **M32.1 · Built-in Scheduled Steward Loop:** Optional 6h background steward inside `llm-router` running `eval` + `ShadowJudge` summaries and auto-demoting degraded models.
 - [x] **M32.2 · Auto-Discovery & Deprecation (`ollama` + Free Cloud):** Poll `/api/tags` and provider `/models` to detect new local Gemma/Qwen models or retired cloud IDs.
 - [x] **M32.3 · Quality-Weighted Thompson Sampling:** Feed `eval_runs` pass rate into `internal/proxy/bandit.go` so routing optimizes `(quality * headroom) / latency`.
-
-## Milestone 33 — Era 16: Zero-Friction Multi-Client & MCP Gateway
-
-- [x] **M33.1 · Unified MCP Gateway (`offload_llm` + `draft_and_verify` + `ceremony`):** Expose all free-tier workflows over one resilient MCP server with live savings counters.
-- [x] **M33.2 · One-Command Client Auto-Wiring (`llm-router wire --all`):** Auto-detect and wire Codex CLI, Claude Code, Cursor, and ADW with reversible snapshots and drift checks.
-- [x] **M33.3 · Transparent Pre-Flight Context Compression Proxy:** Compress oversized tool/log messages on `router/free` when `X-Router-Compress: auto` is set.
-
-## Milestone 34 — Era 16: Fleet Observability, Chaos Testing & Releases
-
-- [x] **M34.1 · Cross-Repo Savings Ledger & Weekly Digest:** Aggregate savings per repo/project with `llm-router report --weekly`.
-- [x] **M34.2 · Chaos & Fault-Injection Regression Suite:** `httptest` chaos tests for `429` storms, `502`s, stalled SSE streams, and Ollama restarts—asserting zero unauthorized paid fallback.
-- [x] **M34.3 · Single-Binary Release Pipeline & `doctor --strict`:** GitHub Release workflow (Windows/Linux/macOS + SHA256) and strict production readiness gate.
-
-[Eras 14-16 Architecture Blueprint](docs/architecture/LLRP-Blueprint-Eras-14-16.md)
-
-[Implementation blueprint](docs/architecture/LLRP-Blueprint-Free-Cloud-Routing-Expansion.md)
