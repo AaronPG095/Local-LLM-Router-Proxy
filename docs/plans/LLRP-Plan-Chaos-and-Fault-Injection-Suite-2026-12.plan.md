@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Chaos and Fault-Injection Suite
 ticket: local://LLRP:LLRP-Plan-Chaos-and-Fault-Injection-Suite-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Chaos-and-Fault-Injection-Suite-2026-12
 agent: Codex
+branch: feat/m34-2-chaos-tests
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-20
 ---
 # Chaos and Fault-Injection Suite
 
