@@ -56,10 +56,12 @@ func TestChaos429StormNoUnauthorizedPaidFallback(t *testing.T) {
 	}))
 	defer ollama.Close()
 	srv := chaosServer(t, free.URL, ollama.URL, &paidHits)
-	result := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(result, chaosRequest(context.Background(), false))
-	if result.Code == http.StatusOK || freeHits.Load() == 0 {
-		t.Fatalf("expected free upstream failure, got status=%d free hits=%d body=%s", result.Code, freeHits.Load(), result.Body)
+	for i := 0; i < 3; i++ {
+		result := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(result, chaosRequest(context.Background(), false))
+		if result.Code == http.StatusOK || freeHits.Load() == 0 {
+			t.Fatalf("attempt %d: expected free upstream failure, got status=%d free hits=%d body=%s", i, result.Code, freeHits.Load(), result.Body)
+		}
 	}
 	if paidHits.Load() != 0 {
 		t.Fatalf("paid upstream hits=%d", paidHits.Load())
@@ -114,9 +116,16 @@ func TestChaosStalledSSEStreamTimeout(t *testing.T) {
 		t.Fatal(err)
 	}
 	resp, err := http.DefaultClient.Do(req)
-	if err == nil {
-		_, _ = io.Copy(io.Discard, resp.Body)
-		_ = resp.Body.Close()
+	if err != nil {
+		t.Fatalf("expected partial SSE response before timeout, got error: %v", err)
+	}
+	body, readErr := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if !strings.Contains(string(body), "partial") {
+		t.Fatalf("expected partial SSE chunk before timeout, got %q", string(body))
+	}
+	if readErr == nil {
+		t.Fatal("expected stream timeout error while reading stalled SSE body")
 	}
 	if time.Since(start) > 2*time.Second {
 		t.Fatal("stalled stream did not terminate promptly")
