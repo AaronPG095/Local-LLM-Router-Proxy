@@ -61,6 +61,9 @@ func RunWeeklyReport(ctx context.Context, store *storage.Store, now time.Time, f
 	if err != nil {
 		return fmt.Errorf("query weekly project metrics: %w", err)
 	}
+	if projects == nil {
+		projects = []storage.ProjectStats{}
+	}
 	sort.Slice(projects, func(i, j int) bool {
 		if projects[i].SavedCostUSD != projects[j].SavedCostUSD {
 			return projects[i].SavedCostUSD > projects[j].SavedCostUSD
