@@ -1,13 +1,15 @@
 ---
 title: Plan - Feature: Cache Hit Rate And Retry Clock
-ticket:
-status: draft
+ticket: local://LLRP:LLRP-Plan-Cache-Hit-Rate-And-Retry-Clock-2026-12
+status: planned
 priority: 
 state: 
 due: 
 appetite: 
 version: 
 impact: 
+devTicketKey: LLRP:LLRP-Plan-Cache-Hit-Rate-And-Retry-Clock-2026-12
+agent: Codex
 ---
 # Cache Hit Rate And Retry Clock
 
