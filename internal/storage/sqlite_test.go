@@ -222,8 +222,8 @@ func TestMetricsSummaryFreePoolAndPaidFallbacks(t *testing.T) {
 
 	ctx := context.Background()
 	rows := []RequestLog{
-		{ID: "free", TsUTC: 1, EstimatedCostUSD: 0},
-		{ID: "paid-fallback", TsUTC: 1, EstimatedCostUSD: 0.01, FallbackAttempts: 1},
+		{ID: "free", TsUTC: 1, EstimatedCostUSD: 0, CacheStatus: "l1_hit"},
+		{ID: "paid-fallback", TsUTC: 1, EstimatedCostUSD: 0.01, FallbackAttempts: 1, CacheStatus: "bypass"},
 		{ID: "paid", TsUTC: 1, EstimatedCostUSD: 0.02},
 		{ID: "free-fallback", TsUTC: 1, EstimatedCostUSD: 0, FallbackAttempts: 1},
 	}
@@ -242,6 +242,9 @@ func TestMetricsSummaryFreePoolAndPaidFallbacks(t *testing.T) {
 	}
 	if sum.PaidFallbackCount != 1 {
 		t.Errorf("PaidFallbackCount = %d, want 1", sum.PaidFallbackCount)
+	}
+	if sum.CacheEligibleRequests != 3 || sum.EligibleCacheHitRate != 1.0/3.0 {
+		t.Errorf("eligible cache metrics = (%d, %v), want (3, 1/3)", sum.CacheEligibleRequests, sum.EligibleCacheHitRate)
 	}
 }
 

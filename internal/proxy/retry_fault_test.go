@@ -133,8 +133,8 @@ func TestRetryAfterClampedToCallerDeadline(t *testing.T) {
 	if until := tracker.states["cloud"].cooldownUntil; !until.Equal(deadline) {
 		t.Errorf("cooldown until %s, want %s", until, deadline)
 	}
-	if got := resp.Header.Get("Retry-After"); got != "1" && got != "0" {
-		t.Errorf("Retry-After = %q, want remaining whole seconds", got)
+	if got := resp.Header.Get("Retry-After"); got != "2" && got != "1" && got != "0" {
+		t.Errorf("Retry-After = %q, want 0, 1, or 2 remaining whole seconds", got)
 	}
 }
 

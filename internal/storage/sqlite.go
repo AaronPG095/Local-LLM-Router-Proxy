@@ -70,6 +70,8 @@ type MetricsSummary struct {
 	TotalRequests          int64   `json:"total_requests"`
 	CacheHits              int64   `json:"cache_hits"`
 	CacheHitRate           float64 `json:"cache_hit_rate"`
+	CacheEligibleRequests  int64   `json:"cache_eligible_requests"`
+	EligibleCacheHitRate   float64 `json:"eligible_cache_hit_rate"`
 	PromptTokens           int64   `json:"prompt_tokens"`
 	CompletionTokens       int64   `json:"completion_tokens"`
 	CachedTokens           int64   `json:"cached_tokens"`
