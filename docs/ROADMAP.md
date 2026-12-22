@@ -5,13 +5,38 @@ Canonical milestone roadmap for Local LLM Router & Semantic Cache Proxy. Complet
 ## Current Status
 
 - **Latest shipped:** M34 (Era 16 — Fleet Observability, Chaos Testing & Releases).
-- **Active milestone:** None (M0–M34 complete; M13 remains deferred).
+- **Active milestone:** M35 — Security, Privacy & Data Correctness (Era 17 Stabilization; `repo-health` verdict `RED`).
 
 ## Active Milestone
 
-- None currently active.
+### M35 — Security, Privacy & Data Correctness (Era 17)
+- **Status:** In Progress
+- **Goal:** Clear all security, privacy, timestamp, config-integrity, and `doctor --strict` defects from the `2026-12-22` `repo-health` `RED` audit.
+- **Depends on:** M34
+- **Done when:** Secret diversion fails closed, `verify_cmd` uses a strict subcommand allowlist, reports use Unix ms bounds, non-streaming HTTP errors fail before committing 200, `wire --restore` and TOML edits are safe, `doctor --strict` matches healthy local setups, and dirty working-tree files are clean.
+- [ ] M35.1 — Fail-closed secret diversion across dispatch + strict subcommand allowlist for MCP `verify_cmd` ([plan](plans/LLRP-Plan-Secret-Diversion-And-Verify-Allowlist-2026-12.plan.md)).
+- [ ] M35.2 — Unix ms timestamp bounds in monthly/weekly `report` + fix non-streaming status-before-read error handling ([plan](plans/LLRP-Plan-Report-Timestamps-And-Response-Errors-2026-12.plan.md)).
+- [ ] M35.3 — Harden `wire_clients.go` + fix `doctor --strict` semantics for local/non-free-pool providers + land dirty `internal/mcp/codex.go` ([plan](plans/LLRP-Plan-Wire-Doctor-And-Codex-Hygiene-2026-12.plan.md)).
 
 ## Upcoming Milestones
+
+### M36 — Live Wiring Completion for M31–M33 Capabilities (Era 17)
+- **Status:** Planned
+- **Goal:** Wire dead M31–M33 production paths (`ExecuteHedged`, model discovery/diff, draft-aware `draft_and_verify`, and reload-safe `TrigramEmbedder`).
+- **Depends on:** M35
+- **Done when:** Hedging, model discovery/diff, draft verification, and hot-reload trigram fallback are live and covered by unit/integration tests.
+- [ ] M36.1 — Wire `ExecuteHedged` into live free-pool dispatch with streaming/reservation invariant tests.
+- [ ] M36.2 — Wire `DiscoverOllamaModels`, `DiscoverOpenAIModels`, and `DiffModels` into `StartStewardLoop` and `llm-router steward`.
+- [ ] M36.3 — Fix `draft_and_verify` draft-aware verification + preserve `TrigramEmbedder` and atomic snapshot access across hot-reloads.
+
+### M37 — Hot-Path Performance, Cache Telemetry & Verification Gate (Era 17)
+- **Status:** Planned
+- **Goal:** Remove per-request SQL bottlenecks, report cache-eligible hit rate accurately, eliminate timer flake, add `cmd/router-mcp` tests, and pass a fresh `repo-health` `GREEN` re-audit.
+- **Depends on:** M36
+- **Done when:** Bandit/shadow stats and `/metrics/summary` percentiles are cached, `TestRetryAfterClampedToCallerDeadline` is deterministic, `cmd/router-mcp` has tests, and fresh `repo-health` returns `GREEN`.
+- [ ] M37.1 — Periodically cache bandit/shadow stats and `/metrics/summary` percentiles.
+- [ ] M37.2 — Separate cache-eligible hit rate from bypassed requests + deterministic clock in `TestRetryAfterClampedToCallerDeadline`.
+- [ ] M37.3 — Add `cmd/router-mcp` lifecycle tests + fresh `repo-health` re-audit (`GREEN` exit gate).
 
 ### M13 — Hard-Stopped Trial Credit Pool
 - **Status:** Deferred
