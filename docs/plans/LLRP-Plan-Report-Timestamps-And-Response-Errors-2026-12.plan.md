@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Report Timestamps And Response Errors
 ticket: local://LLRP:LLRP-Plan-Report-Timestamps-And-Response-Errors-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 391d8806d07e11919b3c5246525cb716c7c5581429b423f6c347547b4a4df75c
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/114
 ---
 # Report Timestamps And Response Errors
 
