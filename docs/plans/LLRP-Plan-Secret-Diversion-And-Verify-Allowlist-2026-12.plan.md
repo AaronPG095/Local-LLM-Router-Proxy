@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Secret Diversion And Verify Allowlist
 ticket: local://LLRP:LLRP-Plan-Secret-Diversion-And-Verify-Allowlist-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 9bb7043ea5d53a539bc8e697ce0b760201a03f5069cb570ba981fc0a1ce1dd19
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/113
 ---
 # Secret Diversion And Verify Allowlist
 
