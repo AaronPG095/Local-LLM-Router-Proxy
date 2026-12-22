@@ -97,15 +97,17 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	dispatch := s.newDispatchBudget(r, w.Header(), routeDec)
 	defer dispatch.settle(0, 0, false)
 	dispatchPlan := s.resolveDispatchPlan(r, routeDec, budgetDec, dispatchPlanOptions{
-		RequestedModel: requestedModel, TaskKind: task.kind, EstimatedTokens: len(reqBody) / 4, AllowFreeCloud: allowFreeCloud,
+		RequestedModel: requestedModel, TaskKind: task.kind, EstimatedTokens: len(reqBody) / 4, AllowFreeCloud: allowFreeCloud, ForcePrivate: secretDivert,
 	})
 	candidates, client := dispatchPlan.Candidates, dispatchPlan.Client
 	expandedFreePool := dispatchPlan.ExpandedFreePool
 	if secretDivert {
 		localCandidates := s.localChatCandidates(candidates)
-		if len(localCandidates) > 0 {
-			candidates = localCandidates
+		if len(localCandidates) == 0 {
+			writeJSONError(w, http.StatusForbidden, "secret detected; no local provider available")
+			return
 		}
+		candidates = localCandidates
 	}
 	prefixHash := ComputePrefixHash(reqBody)
 	if s.affinity != nil && len(candidates) > 1 && prefixHash != "" {

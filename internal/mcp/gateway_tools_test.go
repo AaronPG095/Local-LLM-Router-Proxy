@@ -72,6 +72,21 @@ func TestDraftAndVerifyIncludesVerificationAndSavings(t *testing.T) {
 	}
 }
 
+func TestVerifyCommandAllowlist(t *testing.T) {
+	accepted := []string{"go test ./...", "go vet ./...", "npm test", "cargo test", "echo ok"}
+	for _, command := range accepted {
+		if err := validateVerifyCommand(strings.Fields(command)); err != nil {
+			t.Errorf("validateVerifyCommand(%q) rejected safe command: %v", command, err)
+		}
+	}
+	rejected := []string{"node -e \"1\"", "go run main.go", "go test -exec sh ./...", "npm exec foo", "sh -c id", "pytest -c x"}
+	for _, command := range rejected {
+		if err := validateVerifyCommand(strings.Fields(command)); err == nil {
+			t.Errorf("validateVerifyCommand(%q) accepted unsafe command", command)
+		}
+	}
+}
+
 func TestCeremonyActionsAndSavings(t *testing.T) {
 	var tasks []string
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
