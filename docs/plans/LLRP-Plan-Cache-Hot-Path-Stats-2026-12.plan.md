@@ -13,6 +13,12 @@ agent: Codex
 branch: feat/m37-1-stats-cache
 worktree: Local-LLM-Router-Proxy
 startedAt: 2026-12-22
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: gpt-6.3-astra
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 266036d6be5be1590f04a11ca011d75de51f243b4bb3a0c32cfff2b65899490b
 ---
 # Cache Hot-Path Stats
 
@@ -56,3 +62,4 @@ Milestone 37.1 (`docs/ROADMAP.md`). Clears P1 per-request DB overhead finding.
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-22 17:45 UTC, Codex (review: pass): statsCache 15s routing + 5s metrics TTLs, safe locking, defensive copies, and 338L/328L caps verified [reviewer: gpt-6.3-astra]
