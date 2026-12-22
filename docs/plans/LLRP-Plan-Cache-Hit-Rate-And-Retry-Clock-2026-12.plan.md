@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Cache Hit Rate And Retry Clock
 ticket: local://LLRP:LLRP-Plan-Cache-Hit-Rate-And-Retry-Clock-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Cache-Hit-Rate-And-Retry-Clock-2026-12
 agent: Codex
+branch: feat/m37-2-cache-hit-rate-retry-clock
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-22
 ---
 # Cache Hit Rate And Retry Clock
 
@@ -28,15 +31,15 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `storage.MetricsSummary` includes `cache_eligible_requests` and `eligible_cache_hit_rate` (excluding `cache_status='bypass'`).
-- [ ] `TestRetryAfterClampedToCallerDeadline` uses deterministic timing (or injected clock) and passes reliably.
-- [ ] `go test ./internal/storage ./internal/proxy` passes.
+- [x] `storage.MetricsSummary` includes `cache_eligible_requests` and `eligible_cache_hit_rate` (excluding `cache_status='bypass'`). verified: gpt-6.3-astra PASS and tests passed
+- [x] `TestRetryAfterClampedToCallerDeadline` uses deterministic timing (or injected clock) and passes reliably. verified: gpt-6.3-astra PASS and tests passed
+- [x] `go test ./internal/storage ./internal/proxy` passes. verified: gpt-6.3-astra PASS and tests passed
 
 ## Steps
 
-- [ ] Add `CacheEligibleRequests` and `EligibleCacheHitRate` to `MetricsSummary` and query in `internal/storage`.
-- [ ] Fix `TestRetryAfterClampedToCallerDeadline` in `internal/proxy/retry_fault_test.go` to eliminate wall-clock rounding flakiness.
-- [ ] Verify `go test -count=5 ./internal/proxy -run TestRetryAfterClampedToCallerDeadline` and `go test ./internal/storage`.
+- [x] Add `CacheEligibleRequests` and `EligibleCacheHitRate` to `MetricsSummary` and query in `internal/storage`. verified: go test ./internal/storage and go test -count=10 ./internal/proxy -run TestRetryAfterClampedToCallerDeadline passed
+- [x] Fix `TestRetryAfterClampedToCallerDeadline` in `internal/proxy/retry_fault_test.go` to eliminate wall-clock rounding flakiness. verified: go test ./internal/storage and go test -count=10 ./internal/proxy -run TestRetryAfterClampedToCallerDeadline passed
+- [x] Verify `go test -count=5 ./internal/proxy -run TestRetryAfterClampedToCallerDeadline` and `go test ./internal/storage`. verified: go test ./internal/storage and go test -count=10 ./internal/proxy -run TestRetryAfterClampedToCallerDeadline passed
 
 ## Risks
 
