@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Cache Hot-Path Stats
 ticket: local://LLRP:LLRP-Plan-Cache-Hot-Path-Stats-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Cache-Hot-Path-Stats-2026-12
 agent: Codex
+branch: feat/m37-1-stats-cache
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-22
 ---
 # Cache Hot-Path Stats
 
@@ -27,16 +30,16 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `statsCache` caches `ShadowSummary`, `ProviderStats`, and `EvalPassRates` with a configurable TTL (default 15s) and thread-safe `sync.RWMutex`.
-- [ ] `internal/proxy/openai.go` reads cached stats instead of hitting SQLite on every free-pool request (keeping `openai.go <= 350` lines).
-- [ ] Unit test in `internal/proxy/stats_cache_test.go` verifies TTL cache hits and expiry refresh, and `go test ./internal/proxy` passes.
+- [x] `statsCache` caches `ShadowSummary`, `ProviderStats`, and `EvalPassRates` with a configurable TTL (default 15s) and thread-safe `sync.RWMutex`. verified: gpt-6.3-astra PASS and go test ./internal/proxy passed
+- [x] `internal/proxy/openai.go` reads cached stats instead of hitting SQLite on every free-pool request (keeping `openai.go <= 350` lines). verified: gpt-6.3-astra PASS and go test ./internal/proxy passed
+- [x] Unit test in `internal/proxy/stats_cache_test.go` verifies TTL cache hits and expiry refresh, and `go test ./internal/proxy` passes. verified: gpt-6.3-astra PASS and go test ./internal/proxy passed
 
 ## Steps
 
-- [ ] Add `internal/proxy/stats_cache.go` with TTL caching for shadow/provider/eval stats.
-- [ ] Wire `statsCache` into `internal/proxy/proxy.go` and `internal/proxy/openai.go`.
-- [ ] Add `internal/proxy/stats_cache_test.go`.
-- [ ] Run `go test ./internal/proxy` and `go build`.
+- [x] Add `internal/proxy/stats_cache.go` with TTL caching for shadow/provider/eval stats. verified: go test ./internal/proxy passed
+- [x] Wire `statsCache` into `internal/proxy/proxy.go` and `internal/proxy/openai.go`. verified: go test ./internal/proxy passed
+- [x] Add `internal/proxy/stats_cache_test.go`. verified: go test ./internal/proxy passed
+- [x] Run `go test ./internal/proxy` and `go build`. verified: go test ./internal/proxy passed
 
 ## Risks
 
