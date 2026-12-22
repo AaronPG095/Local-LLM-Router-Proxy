@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Cache Hit Rate And Retry Clock
 ticket: local://LLRP:LLRP-Plan-Cache-Hit-Rate-And-Retry-Clock-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: f5611f2e57f3de1f7a5d766b43e450641aa6688a067f22ce229a3251d308ed63
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/120
 ---
 # Cache Hit Rate And Retry Clock
 
