@@ -1,0 +1,56 @@
+---
+title: Plan - Feature: Wire Hedged Free-Pool Dispatch
+ticket: local://LLRP:LLRP-Plan-Wire-Hedged-Free-Pool-Dispatch-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+devTicketKey: LLRP:LLRP-Plan-Wire-Hedged-Free-Pool-Dispatch-2026-12
+agent: Codex
+---
+# Wire Hedged Free-Pool Dispatch
+
+## Summary
+
+Wire `ExecuteHedged` (`internal/proxy/hedge.go`) into live free-pool dispatch for non-private, multi-candidate `router/free` requests (2.5s hedge delay) so slow first-token providers no longer dominate p95 latency, while preserving cancellation and zero-double-spend invariants.
+
+## Context
+
+- `internal/proxy/hedge.go:18` defines `ExecuteHedged` with unit tests, but has zero production callers.
+- Live telemetry showed `p95_total_ms: 17065`.
+
+## Open questions
+
+None.
+
+## Acceptance criteria
+
+- [ ] `ExecuteHedged` is called in live free-pool dispatch when `expandedFreePool && len(candidates) >= 2 && !private`.
+- [ ] Losing hedge attempt's context is cancelled and response body is closed cleanly (no leak).
+- [ ] Unit/integration tests in `internal/proxy/hedge_dispatch_test.go` verify fast secondary wins over stalled primary and single-candidate/private requests do not hedge.
+
+## Steps
+
+- [ ] Add `dispatchHedgedFreePool` helper in `internal/proxy/hedge.go` (or `hedge_dispatch.go`) calling `ExecuteHedged` and cancelling/closing the loser.
+- [ ] Wire it into `internal/proxy/openai.go` (keeping `openai.go <= 350` lines).
+- [ ] Add `internal/proxy/hedge_dispatch_test.go`.
+- [ ] Run `go test ./internal/proxy` and `go build`.
+
+## Risks
+
+- Hedging must only run on idempotent read-only LLM generation on free-pool routes (never private/secret-diverted or single-candidate requests) and must close the losing response body to prevent FD leaks.
+
+## Out of scope
+
+- Hedging paid frontier providers.
+
+## Notes
+
+Milestone 36.1 (`docs/ROADMAP.md`). Clears P0 dead-wiring finding for `ExecuteHedged`.
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
