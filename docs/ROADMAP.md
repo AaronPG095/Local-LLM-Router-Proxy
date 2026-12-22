@@ -14,6 +14,7 @@ Canonical milestone roadmap for Local LLM Router & Semantic Cache Proxy. Complet
 - **Goal:** Clear all security, privacy, timestamp, config-integrity, and `doctor --strict` defects from the `2026-12-22` `repo-health` `RED` audit.
 - **Depends on:** M34
 - **Done when:** Secret diversion fails closed, `verify_cmd` uses a strict subcommand allowlist, reports use Unix ms bounds, non-streaming HTTP errors fail before committing 200, `wire --restore` and TOML edits are safe, `doctor --strict` matches healthy local setups, and dirty working-tree files are clean.
+- [x] Wire Hedged Free-Pool Dispatch — `docs/plans/LLRP-Plan-Wire-Hedged-Free-Pool-Dispatch-2026-12.plan.md`
 - [x] M35.1 — Fail-closed secret diversion across dispatch + strict subcommand allowlist for MCP `verify_cmd` ([plan](plans/LLRP-Plan-Secret-Diversion-And-Verify-Allowlist-2026-12.plan.md)).
 - [x] M35.2 — Unix ms timestamp bounds in monthly/weekly `report` + fix non-streaming status-before-read error handling ([plan](plans/LLRP-Plan-Report-Timestamps-And-Response-Errors-2026-12.plan.md)).
 - [x] M35.3 — Harden `wire_clients.go` + fix `doctor --strict` semantics for local/non-free-pool providers + land dirty `internal/mcp/codex.go` ([plan](plans/LLRP-Plan-Wire-Doctor-And-Codex-Hygiene-2026-12.plan.md)).

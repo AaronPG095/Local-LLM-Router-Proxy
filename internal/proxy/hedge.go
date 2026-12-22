@@ -27,8 +27,13 @@ func ExecuteHedged[T any](ctx context.Context, hedgeDelay time.Duration, primary
 
 	pCtx, cancelPrimary := context.WithCancel(ctx)
 	bCtx, cancelBackup := context.WithCancel(ctx)
-	defer cancelPrimary()
-	defer cancelBackup()
+	winnerSelected := false
+	defer func() {
+		if !winnerSelected {
+			cancelPrimary()
+			cancelBackup()
+		}
+	}()
 
 	ch := make(chan hedgeResult[T], 2)
 	go func() {
@@ -51,12 +56,13 @@ func ExecuteHedged[T any](ctx context.Context, hedgeDelay time.Duration, primary
 		select {
 		case result := <-ch:
 			if result.err == nil {
+				winnerSelected = true
 				if result.fromBackup {
 					cancelPrimary()
 					return result.value, true, nil
 				}
 				cancelBackup()
-				return result.value, backupStarted, nil
+				return result.value, false, nil
 			}
 			if !backupStarted {
 				launchBackup()
@@ -67,12 +73,13 @@ func ExecuteHedged[T any](ctx context.Context, hedgeDelay time.Duration, primary
 				select {
 				case other := <-ch:
 					if other.err == nil {
+						winnerSelected = true
 						if other.fromBackup {
 							cancelPrimary()
 							return other.value, true, nil
 						}
 						cancelBackup()
-						return other.value, true, nil
+						return other.value, false, nil
 					}
 					return zero, true, other.err
 				case <-ctx.Done():
