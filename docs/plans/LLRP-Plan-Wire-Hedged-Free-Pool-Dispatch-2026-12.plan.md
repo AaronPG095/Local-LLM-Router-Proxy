@@ -18,7 +18,7 @@ reviewVerdict: pass
 reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: 94b8987a801b6e7a8026cd5e3deeab5c301bd439224e01e99cf9dfd161c0dfc3
+reviewFingerprint: 9eabaed598302116cf13e8285444c798e992a1e075fa95094fef38d75b331b2c
 ---
 # Wire Hedged Free-Pool Dispatch
 
@@ -64,3 +64,4 @@ Milestone 36.1 (`docs/ROADMAP.md`). Clears P0 dead-wiring finding for `ExecuteHe
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-22 17:23 UTC, Codex (review: pass): ExecuteHedged wired for non-streaming free-pool dispatch; winner ctx stays alive while loser is cancelled and closed [reviewer: gpt-6.3-astra]
+- 2026-12-22 17:24 UTC, Codex (review: pass): ExecuteHedged wired for non-streaming free-pool dispatch; winner ctx stays alive while loser is cancelled and closed [reviewer: gpt-6.3-astra]
