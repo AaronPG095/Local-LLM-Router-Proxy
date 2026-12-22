@@ -42,15 +42,7 @@ func (s *Server) ReloadConfig(newCfg *config.Config) error {
 		return fmt.Errorf("reload config: %w", err)
 	}
 
-	var embedder cache.Embedder
-	if spec := strings.TrimSpace(newCfg.Cache.L2Semantic.EmbeddingProvider); spec != "" {
-		if t, ok := router.ParseTarget(spec); ok {
-			if p, exists := newCfg.Providers[t.Provider]; exists {
-				embedder = cache.NewOllamaEmbedder(p.BaseURL, t.Model)
-			}
-		}
-	}
-	cacheEng := cache.NewEngine(s.store, newCfg.Cache, embedder)
+	cacheEng := cache.NewEngine(s.store, newCfg.Cache, cacheEmbedder(newCfg))
 	geminiFree := newGeminiFreeAdapter(newCfg)
 	guard := budget.NewGuard(s.store, newCfg.Budgets)
 
