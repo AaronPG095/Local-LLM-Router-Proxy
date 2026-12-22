@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Wire Model Discovery Steward
 ticket: local://LLRP:LLRP-Plan-Wire-Model-Discovery-Steward-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 242f1c7479ec9de28fa1d84ef9a2cde12e4f7d676ce7a7747bc126b154ef7548
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/117
 ---
 # Wire Model Discovery Steward
 
