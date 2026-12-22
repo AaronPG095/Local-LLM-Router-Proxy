@@ -120,28 +120,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	routeReason := ""
 	if expandedFreePool && !private && len(candidates) > 0 {
 		shadowDec := s.recordShadowRank(r.Context(), requestedModel, task.kind, len(reqBody)/4, candidates)
-		var samples int
-		var errorRate, fallbackRate float64
-		var pstats []storage.ProviderStats
-		if s.store != nil {
-			if sum, err := s.store.GetShadowSummary(r.Context(), 0); err == nil {
-				samples = int(sum.TotalSamples)
-			}
-			if psList, err := s.store.GetProviderStats(r.Context(), 0); err == nil {
-				pstats = psList
-				var tot, errs int64
-				for _, ps := range pstats {
-					tot += ps.Requests
-					errs += ps.ErrorRequests
-				}
-				if tot > 0 {
-					errorRate = float64(errs) / float64(tot)
-				}
-			}
-			if fbRate, err := s.store.GetFallbackRate(r.Context(), 0); err == nil {
-				fallbackRate = fbRate
-			}
-		}
+		samples, pstats, errorRate, fallbackRate, evalRates := s.statsCache.get(r.Context(), s.store)
 		adaptiveCfg := st.cfg.FreeCloud.AdaptiveRouting
 		if s.adaptiveRollback.Load() {
 			adaptiveCfg.RollbackToStatic = true
@@ -153,7 +132,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		}
 		candidates, routeReason = ApplyAdaptiveCanary(task.kind, candidates, shadowDec, samples, errorRate, fallbackRate, adaptiveCfg)
 		if adaptiveCfg.Enabled && !adaptiveCfg.RollbackToStatic && adaptiveCfg.ExplorePct > 0 && len(candidates) > 1 {
-			armStats := buildBanditArmStatsWithEval(candidates, pstats, s.tracker, s.loadEvalPassRates(r.Context()))
+			armStats := buildBanditArmStatsWithEval(candidates, pstats, s.tracker, evalRates)
 			var banditReason string
 			candidates, banditReason = RankWithBandit(candidates, armStats, adaptiveCfg.ExplorePct, rand.New(rand.NewSource(time.Now().UnixNano())))
 			w.Header().Set("X-Router-Bandit-Reason", banditReason)

@@ -41,6 +41,7 @@ type Server struct {
 	geminiFree         *geminiFreeAdapter
 	affinity           *PrefixAffinity
 	loopBreaker        *LoopBreaker
+	statsCache         *statsCache
 	reloadFn           func() error
 	mux                *http.ServeMux
 }
@@ -81,6 +82,7 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 		geminiFree:    newGeminiFreeAdapter(cfg),
 		affinity:      NewPrefixAffinity(10*time.Minute, 1024),
 		loopBreaker:   NewLoopBreaker(2*time.Minute, 5),
+		statsCache:    newStatsCache(15 * time.Second),
 		mux:           http.NewServeMux(),
 	}
 	if ollama, ok := cfg.Providers["ollama"]; ok && strings.TrimSpace(ollama.BaseURL) != "" {
@@ -106,20 +108,6 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 	return s
 }
 
-func cacheEmbedder(cfg *config.Config) cache.Embedder {
-	var embedder cache.Embedder
-	if spec := strings.TrimSpace(cfg.Cache.L2Semantic.EmbeddingProvider); spec != "" {
-		if t, ok := router.ParseTarget(spec); ok {
-			if p, exists := cfg.Providers[t.Provider]; exists {
-				embedder = cache.NewOllamaEmbedder(p.BaseURL, t.Model)
-			}
-		}
-	}
-	if cfg.Cache.L2Semantic.Enabled && embedder == nil {
-		embedder = cache.NewTrigramEmbedder()
-	}
-	return embedder
-}
 // Handler returns the HTTP handler for the proxy server.
 func (s *Server) Handler() http.Handler {
 	return s.mux
@@ -132,7 +120,7 @@ func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) handleMetricsSummary(w http.ResponseWriter, r *http.Request) {
 	st := s.snapshot()
-	sum, err := s.store.GetMetricsSummary(r.Context(), 0)
+	sum, err := s.statsCache.getMetricsSummary(r.Context(), s.store)
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "failed to query metrics summary")
 		return
