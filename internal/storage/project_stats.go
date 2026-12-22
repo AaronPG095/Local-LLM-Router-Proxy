@@ -17,10 +17,19 @@ type ProjectStats struct {
 
 // GetProjectStats returns per-project aggregated stats since sinceUTC.
 func (s *Store) GetProjectStats(ctx context.Context, sinceUTC int64) ([]ProjectStats, error) {
+	return s.getProjectStats(ctx, sinceUTC, nil)
+}
+
+// GetProjectStatsRange returns per-project stats within an inclusive UTC timestamp range.
+func (s *Store) GetProjectStatsRange(ctx context.Context, sinceUTC, untilUTC int64) ([]ProjectStats, error) {
+	return s.getProjectStats(ctx, sinceUTC, &untilUTC)
+}
+
+func (s *Store) getProjectStats(ctx context.Context, sinceUTC int64, untilUTC *int64) ([]ProjectStats, error) {
 	if s == nil || s.db == nil {
 		return nil, nil
 	}
-	const q = `
+	q := `
 SELECT
 	COALESCE(NULLIF(project_id, ''), 'default'),
 	COUNT(*),
@@ -32,10 +41,16 @@ SELECT
 	COALESCE(SUM(estimated_cost_usd), 0),
 	COALESCE(SUM(saved_cost_usd), 0)
 FROM requests_log
-WHERE ts_utc >= ?
+WHERE ts_utc >= ?`
+	args := []any{sinceUTC}
+	if untilUTC != nil {
+		q += ` AND ts_utc <= ?`
+		args = append(args, *untilUTC)
+	}
+	q += `
 GROUP BY COALESCE(NULLIF(project_id, ''), 'default')
 ORDER BY COUNT(*) DESC, 1 ASC`
-	rows, err := s.db.QueryContext(ctx, q, sinceUTC)
+	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
 		return nil, err
 	}

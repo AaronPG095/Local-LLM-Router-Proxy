@@ -27,8 +27,8 @@ func RunReport(ctx context.Context, store *storage.Store, month string, format s
 	}
 	reportMonth = time.Date(reportMonth.Year(), reportMonth.Month(), 1, 0, 0, 0, 0, time.UTC)
 	month = reportMonth.Format("2006-01")
-	startUTC := reportMonth.Unix()
-	endUTC := reportMonth.AddDate(0, 1, 0).Unix()
+	startUTC := reportMonth.UnixMilli()
+	endUTC := reportMonth.AddDate(0, 1, 0).UnixMilli()
 
 	var requests int64
 	var costUSD, savedUSD float64
@@ -56,8 +56,9 @@ FROM requests_log WHERE ts_utc >= ? AND ts_utc < ?`, startUTC, endUTC).Scan(&req
 
 // RunWeeklyReport writes a seven-day, per-project savings digest.
 func RunWeeklyReport(ctx context.Context, store *storage.Store, now time.Time, format string, out io.Writer) error {
-	sinceUTC := now.UTC().Add(-7 * 24 * time.Hour).Unix()
-	projects, err := store.GetProjectStats(ctx, sinceUTC)
+	sinceUTC := now.UTC().Add(-7 * 24 * time.Hour).UnixMilli()
+	untilUTC := now.UTC().UnixMilli()
+	projects, err := store.GetProjectStatsRange(ctx, sinceUTC, untilUTC)
 	if err != nil {
 		return fmt.Errorf("query weekly project metrics: %w", err)
 	}
@@ -101,7 +102,7 @@ func RunWeeklyReport(ctx context.Context, store *storage.Store, now time.Time, f
 			TotalCostUSD   float64                `json:"total_cost_usd"`
 			TotalSavedUSD  float64                `json:"total_saved_usd"`
 			Projects       []storage.ProjectStats `json:"projects"`
-		}{7, sinceUTC, now.UTC().Unix(), sum.TotalRequests, sum.TotalCostUSD, sum.TotalSavedUSD, projects}
+		}{7, sinceUTC, untilUTC, sum.TotalRequests, sum.TotalCostUSD, sum.TotalSavedUSD, projects}
 		enc := json.NewEncoder(out)
 		enc.SetIndent("", "  ")
 		return enc.Encode(data)
@@ -118,7 +119,7 @@ func RunWeeklyReport(ctx context.Context, store *storage.Store, now time.Time, f
 		w.Flush()
 		return w.Error()
 	case "md":
-		start := time.Unix(sinceUTC, 0).UTC().Format("2006-01-02")
+		start := time.UnixMilli(sinceUTC).UTC().Format("2006-01-02")
 		end := now.UTC().Format("2006-01-02")
 		if _, err := fmt.Fprintf(out, "# Weekly Cross-Repo Savings Digest\n\nWindow: %s to %s (7 days)\n\n- Total requests: %d\n- Total tokens: %d\n- Free tokens: %d\n- Cost USD: $%.4f\n- Saved USD: $%.4f\n\n| Project | Requests | Free Reqs | Tokens | Cost USD | Saved USD |\n| --- | ---: | ---: | ---: | ---: | ---: |\n", start, end, sum.TotalRequests, sum.TotalTokens, sum.TotalFreeTokens, sum.TotalCostUSD, sum.TotalSavedUSD); err != nil {
 			return err

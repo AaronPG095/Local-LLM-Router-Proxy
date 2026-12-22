@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Report Timestamps And Response Errors
 ticket: local://LLRP:LLRP-Plan-Report-Timestamps-And-Response-Errors-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Report-Timestamps-And-Response-Errors-2026-12
 agent: Codex
+branch: feat/m35-2-report-timestamps-response-errors
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-22
 ---
 # Report Timestamps And Response Errors
 

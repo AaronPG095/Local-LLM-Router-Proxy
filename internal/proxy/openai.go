@@ -266,6 +266,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadGateway, "local upstream redirect refused")
 		return
 	}
+	respBytes, upstreamReadErr := readOpenAINonStreamingResponse(w, resp, isStream)
 	copyResponseHeaders(resp.Header, w.Header())
 	w.Header().Set("X-Router-Provider", winner.Provider)
 	w.Header().Set("X-Router-Model", winner.Model)
@@ -273,10 +274,11 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Router-Rule", routeDec.RuleName)
 	}
 	setSkipReasonsHeader(w, skipReasons)
-	w.WriteHeader(resp.StatusCode)
+	if upstreamReadErr == nil || isStream {
+		w.WriteHeader(resp.StatusCode)
+	}
 	var usage openAIUsage
 	var firstByte time.Time
-	var upstreamReadErr error
 	usageReported := false
 	var capturedBody []byte
 	if isStream && resp.StatusCode == http.StatusOK && strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
@@ -288,8 +290,6 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 			}
 		})
 	} else {
-		var respBytes []byte
-		respBytes, upstreamReadErr = io.ReadAll(resp.Body)
 		firstByte = time.Now()
 		if upstreamReadErr == nil {
 			var env openAIEnvelope
