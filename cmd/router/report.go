@@ -29,6 +29,9 @@ func RunReport(ctx context.Context, store *storage.Store, month string, format s
 	month = reportMonth.Format("2006-01")
 	startUTC := reportMonth.UnixMilli()
 	endUTC := reportMonth.AddDate(0, 1, 0).UnixMilli()
+	if nowMilli := time.Now().UTC().UnixMilli(); endUTC > nowMilli {
+		endUTC = nowMilli
+	}
 
 	var requests int64
 	var costUSD, savedUSD float64
