@@ -13,6 +13,12 @@ agent: Codex
 branch: feat/m36-2-wire-model-discovery
 worktree: Local-LLM-Router-Proxy
 startedAt: 2026-12-22
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: gpt-6.3-astra
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: ab82e5cd31241be8a3191aee2b5f130f2891e840c7f52ca65018c715751e8171
 ---
 # Wire Model Discovery Steward
 
@@ -57,3 +63,4 @@ Milestone 36.2 (`docs/ROADMAP.md`). Clears P0 dead-wiring finding for `model_dis
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-22 17:29 UTC, Codex (review: pass): DiscoverModelsOnce wired into StartStewardLoop calling DiscoverOllamaModels, DiscoverOpenAIModels, and DiffModels safely [reviewer: gpt-6.3-astra]
