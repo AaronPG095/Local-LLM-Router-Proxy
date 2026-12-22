@@ -28,6 +28,8 @@ func dispatchHedgedFreePool(
 	started := time.Now()
 	var responseMu sync.Mutex
 	var responses []*http.Response
+	var pendingMu sync.Mutex
+	pendingByResp := make(map[*http.Response]*dispatchBudget, 2)
 	attempt := func(target router.RouteTarget) func(context.Context) (*http.Response, error) {
 		return func(attemptCtx context.Context) (*http.Response, error) {
 			req, err := buildReq(target)
@@ -76,7 +78,9 @@ func dispatchHedgedFreePool(
 				return nil, fmt.Errorf("hedge candidate returned HTTP %d", resp.StatusCode)
 			}
 			if localDispatch != nil {
-				localDispatch.settle(0, 0, true)
+				pendingMu.Lock()
+				pendingByResp[resp] = localDispatch
+				pendingMu.Unlock()
 			}
 			return resp, nil
 		}
@@ -86,9 +90,21 @@ func dispatchHedgedFreePool(
 	for _, candidateResp := range responses {
 		if candidateResp != resp {
 			_ = candidateResp.Body.Close()
+			pendingMu.Lock()
+			if loser := pendingByResp[candidateResp]; loser != nil {
+				loser.settle(0, 0, true)
+			}
+			pendingMu.Unlock()
 		}
 	}
 	responseMu.Unlock()
+	if err == nil && dispatch != nil {
+		pendingMu.Lock()
+		if winBudget := pendingByResp[resp]; winBudget != nil {
+			dispatch.pending = winBudget.pending
+		}
+		pendingMu.Unlock()
+	}
 	if err != nil {
 		return executeWithFallbackReport(ctx, candidates, tracker, providers, buildReq, client, dispatch)
 	}
