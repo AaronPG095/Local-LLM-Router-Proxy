@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Wire Doctor And Codex Hygiene
 ticket: local://LLRP:LLRP-Plan-Wire-Doctor-And-Codex-Hygiene-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Wire-Doctor-And-Codex-Hygiene-2026-12
 agent: Codex
+branch: feat/m35-3-wire-doctor-codex-hygiene
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-22
 ---
 # Wire Doctor And Codex Hygiene
 

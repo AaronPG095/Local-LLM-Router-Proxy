@@ -1,12 +1,16 @@
 package mcp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 )
@@ -16,7 +20,58 @@ const (
 	minCodexTimeoutSeconds     = 10
 	maxCodexTimeoutSeconds     = 300
 	maxCodexOutputBytes        = 64 * 1024
+	codexLoginCacheTTL         = 5 * time.Minute
 )
+
+var (
+	codexLoginMu      sync.Mutex
+	codexLoginValidAt time.Time
+)
+
+type cappedBuffer struct {
+	mu        sync.Mutex
+	buf       bytes.Buffer
+	truncated bool
+}
+
+func (b *cappedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	origLen := len(p)
+	remaining := maxCodexOutputBytes - b.buf.Len()
+	if remaining <= 0 {
+		b.truncated = true
+		return origLen, nil
+	}
+	if len(p) > remaining {
+		b.buf.Write(p[:remaining])
+		b.truncated = true
+		return origLen, nil
+	}
+	b.buf.Write(p)
+	return origLen, nil
+}
+
+func (b *cappedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	out := b.buf.String()
+	if b.truncated {
+		out += "\n...[truncated at 64 KiB]"
+	}
+	return strings.TrimSpace(out)
+}
+
+func killProcessTree(cmd *exec.Cmd) error {
+	if cmd == nil || cmd.Process == nil {
+		return nil
+	}
+	if runtime.GOOS == "windows" {
+		_ = exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(cmd.Process.Pid)).Run()
+		return cmd.Process.Kill()
+	}
+	return cmd.Process.Kill()
+}
 
 type CodexExecArgs struct {
 	Prompt          string `json:"prompt"`
@@ -147,36 +202,52 @@ func defaultRunCodex(ctx context.Context, req codexExecRequest) (codexExecResult
 
 	env := sanitizedCodexEnv(os.Environ())
 
-	statusCtx, statusCancel := context.WithTimeout(ctx, 10*time.Second)
-	defer statusCancel()
-	statusCmd := exec.CommandContext(statusCtx, codexPath, "login", "status")
-	statusCmd.Stdin = nil
-	statusCmd.Env = env
-	statusOut, statusErr := statusCmd.CombinedOutput()
-	if statusErr != nil || !strings.Contains(strings.ToLower(string(statusOut)), "logged in") {
-		return codexExecResult{}, fmt.Errorf("codex login required: run 'codex login' (%s)", strings.TrimSpace(string(statusOut)))
+	codexLoginMu.Lock()
+	cachedLogin := !codexLoginValidAt.IsZero() && time.Since(codexLoginValidAt) < codexLoginCacheTTL
+	codexLoginMu.Unlock()
+	if !cachedLogin {
+		statusCtx, statusCancel := context.WithTimeout(ctx, 10*time.Second)
+		defer statusCancel()
+		statusCmd := exec.CommandContext(statusCtx, codexPath, "login", "status")
+		statusCmd.Cancel = func() error { return killProcessTree(statusCmd) }
+		statusCmd.Stdin = nil
+		statusCmd.Env = env
+		statusOut, statusErr := statusCmd.CombinedOutput()
+		if statusErr != nil || !strings.Contains(strings.ToLower(string(statusOut)), "logged in") {
+			return codexExecResult{}, fmt.Errorf("codex login required: run 'codex login' (%s)", strings.TrimSpace(string(statusOut)))
+		}
+		codexLoginMu.Lock()
+		codexLoginValidAt = time.Now()
+		codexLoginMu.Unlock()
 	}
 
 	start := time.Now()
 	cmd := exec.CommandContext(ctx, codexPath, req.cliArgs()...)
+	cmd.Cancel = func() error { return killProcessTree(cmd) }
 	cmd.Stdin = nil
 	cmd.Env = env
 	if req.Workdir != "" {
 		cmd.Dir = req.Workdir
 	}
+	var outBuf cappedBuffer
+	cmd.Stdout = &outBuf
+	cmd.Stderr = &outBuf
 
-	outBytes, runErr := cmd.CombinedOutput()
+	runErr := cmd.Run()
 	duration := time.Since(start)
-	output := string(outBytes)
-	if len(output) > maxCodexOutputBytes {
-		output = output[:maxCodexOutputBytes] + "\n...[truncated at 64 KiB]"
-	}
+	output := outBuf.String()
 	if runErr != nil {
-		return codexExecResult{}, fmt.Errorf("codex exec failed (%v): %s", runErr, strings.TrimSpace(output))
+		if ctx.Err() == context.DeadlineExceeded {
+			if output == "" {
+				return codexExecResult{}, fmt.Errorf("codex exec timed out after %s (process tree terminated; no output captured)", req.Timeout)
+			}
+			return codexExecResult{}, fmt.Errorf("codex exec timed out after %s (process tree terminated; partial output):\n%s", req.Timeout, output)
+		}
+		return codexExecResult{}, fmt.Errorf("codex exec failed (%v): %s", runErr, output)
 	}
 
 	return codexExecResult{
-		Output:   strings.TrimSpace(output),
+		Output:   output,
 		Duration: duration,
 	}, nil
 }
