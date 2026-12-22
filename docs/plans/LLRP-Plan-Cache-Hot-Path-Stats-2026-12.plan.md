@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Cache Hot-Path Stats
 ticket: local://LLRP:LLRP-Plan-Cache-Hot-Path-Stats-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 266036d6be5be1590f04a11ca011d75de51f243b4bb3a0c32cfff2b65899490b
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/119
 ---
 # Cache Hot-Path Stats
 
