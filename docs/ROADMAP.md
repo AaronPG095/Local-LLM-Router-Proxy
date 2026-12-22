@@ -15,7 +15,7 @@ Canonical milestone roadmap for Local LLM Router & Semantic Cache Proxy. Complet
 - **Depends on:** M35
 - **Done when:** Hedging, model discovery/diff, draft verification, and hot-reload trigram fallback are live and covered by unit/integration tests.
 - [x] M36.1 — Wire `ExecuteHedged` into live free-pool dispatch with streaming/reservation invariant tests ([PR #116](https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/116)).
-- [ ] M36.2 — Wire `DiscoverOllamaModels`, `DiscoverOpenAIModels`, and `DiffModels` into `StartStewardLoop` and `llm-router steward` ([plan](plans/LLRP-Plan-Wire-Model-Discovery-Steward-2026-12.plan.md)).
+- [x] M36.2 — Wire `DiscoverOllamaModels`, `DiscoverOpenAIModels`, and `DiffModels` into `StartStewardLoop` and `llm-router steward` ([plan](plans/LLRP-Plan-Wire-Model-Discovery-Steward-2026-12.plan.md)).
 - [ ] M36.3 — Fix `draft_and_verify` draft-aware verification + preserve `TrigramEmbedder` and atomic snapshot access across hot-reloads.
 
 ## Upcoming Milestones

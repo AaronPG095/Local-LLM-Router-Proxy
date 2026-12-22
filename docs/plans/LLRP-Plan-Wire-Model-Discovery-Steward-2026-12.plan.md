@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Wire Model Discovery Steward
 ticket: local://LLRP:LLRP-Plan-Wire-Model-Discovery-Steward-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Wire-Model-Discovery-Steward-2026-12
 agent: Codex
+branch: feat/m36-2-wire-model-discovery
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-22
 ---
 # Wire Model Discovery Steward
 
@@ -28,16 +31,16 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `DiscoverModelsOnce` helper in `internal/proxy/steward_loop.go` calls `DiscoverOllamaModels`, `DiscoverOpenAIModels`, and `DiffModels` for configured providers and marks retired models stale (or logs added/retired diffs).
-- [ ] `StartStewardLoop` invokes `DiscoverModelsOnce` on each steward tick (safe/non-fatal on unreachable providers).
-- [ ] Unit tests in `internal/proxy/steward_discovery_test.go` verify added/retired detection and stale marking, and `go test ./internal/proxy` passes.
+- [x] `DiscoverModelsOnce` helper in `internal/proxy/steward_loop.go` calls `DiscoverOllamaModels`, `DiscoverOpenAIModels`, and `DiffModels` for configured providers and marks retired models stale (or logs added/retired diffs). verified: gpt-6.3-astra PASS and go test ./internal/proxy passed
+- [x] `StartStewardLoop` invokes `DiscoverModelsOnce` on each steward tick (safe/non-fatal on unreachable providers). verified: gpt-6.3-astra PASS and go test ./internal/proxy passed
+- [x] Unit tests in `internal/proxy/steward_discovery_test.go` verify added/retired detection and stale marking, and `go test ./internal/proxy` passes. verified: gpt-6.3-astra PASS and go test ./internal/proxy passed
 
 ## Steps
 
-- [ ] Add `DiscoverModelsOnce` in `internal/proxy/steward_loop.go` calling `DiscoverOllamaModels`, `DiscoverOpenAIModels`, and `DiffModels`.
-- [ ] Invoke `DiscoverModelsOnce` inside `StartStewardLoop`.
-- [ ] Add `httptest` tests in `internal/proxy/steward_discovery_test.go`.
-- [ ] Run `go test ./internal/proxy` and `go build`.
+- [x] Add `DiscoverModelsOnce` in `internal/proxy/steward_loop.go` calling `DiscoverOllamaModels`, `DiscoverOpenAIModels`, and `DiffModels`. verified: go test ./internal/proxy passed
+- [x] Invoke `DiscoverModelsOnce` inside `StartStewardLoop`. verified: go test ./internal/proxy passed
+- [x] Add `httptest` tests in `internal/proxy/steward_discovery_test.go`. verified: go test ./internal/proxy passed
+- [x] Run `go test ./internal/proxy` and `go build`. verified: go test ./internal/proxy passed
 
 ## Risks
 
