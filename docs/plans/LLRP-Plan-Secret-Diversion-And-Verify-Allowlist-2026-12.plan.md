@@ -18,7 +18,7 @@ reviewVerdict: pass
 reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: 02cd074da3a851193ce80a666e9f28dcd7e3ab54ada2f74d5eca8b31c70abf6b
+reviewFingerprint: 9bb7043ea5d53a539bc8e697ce0b760201a03f5069cb570ba981fc0a1ce1dd19
 ---
 # Secret Diversion And Verify Allowlist
 
@@ -64,3 +64,4 @@ Milestone 35.1 (`docs/ROADMAP.md`). Addresses two P0 findings from the `2026-12-
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-22 16:58 UTC, Codex (review: pass): Fail-closed secret diversion (403, 0 cloud hits) and strict verify_cmd allowlist blocking --toolexec/--script-shell verified [reviewer: gpt-6.3-astra]
+- 2026-12-22 16:59 UTC, Codex (review: pass): Fail-closed secret diversion (403, 0 cloud hits) and strict verify_cmd allowlist blocking --toolexec/--script-shell verified [reviewer: gpt-6.3-astra]
