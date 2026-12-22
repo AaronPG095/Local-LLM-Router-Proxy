@@ -1,13 +1,15 @@
 ---
 title: Plan - Feature: Wire Doctor And Codex Hygiene
-ticket:
-status: draft
+ticket: local://LLRP:LLRP-Plan-Wire-Doctor-And-Codex-Hygiene-2026-12
+status: planned
 priority: 
 state: 
 due: 
 appetite: 
 version: 
 impact: 
+devTicketKey: LLRP:LLRP-Plan-Wire-Doctor-And-Codex-Hygiene-2026-12
+agent: Codex
 ---
 # Wire Doctor And Codex Hygiene
 
