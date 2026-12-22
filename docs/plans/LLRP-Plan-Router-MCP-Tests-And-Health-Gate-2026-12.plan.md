@@ -1,0 +1,53 @@
+---
+title: Plan - Feature: Router MCP Tests And Health Gate
+ticket:
+status: draft
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+---
+# Router MCP Tests And Health Gate
+
+## Summary
+
+Add unit tests for `cmd/router-mcp` (`cmd/router-mcp/main_test.go`) covering `LLM_ROUTER_URL` default/override resolution and stdio server lifecycle, and run the final fresh `repo-health` re-audit exit gate confirming `GREEN`.
+
+## Context
+
+- `cmd/router-mcp` currently has `[no test files]`.
+- Era 17 exits only after a fresh `repo-health` re-audit returns `GREEN`.
+
+## Open questions
+
+None.
+
+## Acceptance criteria
+
+- [ ] `cmd/router-mcp/main_test.go` covers `resolveRouterURL` defaults/overrides and stdio `initialize`/`tools/list` round-trip.
+- [ ] `go test -count=1 ./...` and `go build ./cmd/router` + `./cmd/router-mcp` pass.
+- [ ] Fresh `repo-health` audit saved or reported with `GREEN` verdict.
+
+## Steps
+
+- [ ] Extract `resolveRouterURL` helper in `cmd/router-mcp/main.go`.
+- [ ] Add `cmd/router-mcp/main_test.go` testing env resolution and stdio MCP lifecycle.
+- [ ] Run full verification and fresh `repo-health` re-audit (`gpt-6.3-astra`).
+
+## Risks
+
+- None; minimal testability extraction only.
+
+## Out of scope
+
+- Adding new MCP tools or Era 18 expansion features.
+
+## Notes
+
+Milestone 37.3 (`docs/ROADMAP.md`). Era 17 exit gate.
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->

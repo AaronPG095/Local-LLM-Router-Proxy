@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Draft Verify And Reload Safety
 ticket: local://LLRP:LLRP-Plan-Draft-Verify-And-Reload-Safety-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Draft-Verify-And-Reload-Safety-2026-12
 agent: Codex
+branch: feat/m36-3-draft-verify-reload-safety
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-22
 ---
 # Draft Verify And Reload Safety
 
@@ -28,16 +31,16 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `draft_and_verify` writes the generated draft to a temp file, sets `LLRP_DRAFT_FILE=<path>` in the verifier env, and cleans up the temp file afterward.
-- [ ] `Reload` in `internal/proxy/reload.go` preserves `TrigramEmbedder` fallback when no external embedding provider is configured.
-- [ ] Unit tests cover `LLRP_DRAFT_FILE` and reload `TrigramEmbedder` preservation, and `go test ./internal/mcp ./internal/proxy` passes.
+- [x] `draft_and_verify` writes the generated draft to a temp file, sets `LLRP_DRAFT_FILE=<path>` in the verifier env, and cleans up the temp file afterward. verified: gpt-6.3-astra PASS and tests passed
+- [x] `Reload` in `internal/proxy/reload.go` preserves `TrigramEmbedder` fallback when no external embedding provider is configured. verified: gpt-6.3-astra PASS and tests passed
+- [x] Unit tests cover `LLRP_DRAFT_FILE` and reload `TrigramEmbedder` preservation, and `go test ./internal/mcp ./internal/proxy` passes. verified: gpt-6.3-astra PASS and tests passed
 
 ## Steps
 
-- [ ] Pass `LLRP_DRAFT_FILE` temp file into `verify_cmd` in `internal/mcp/gateway_tools.go` and remove it via `defer`.
-- [ ] Preserve `TrigramEmbedder` fallback and atomic snapshot consistency in `internal/proxy/reload.go`.
-- [ ] Add focused tests in `internal/mcp/gateway_tools_test.go` and `internal/proxy/reload_test.go` (or existing reload test file).
-- [ ] Run `go test ./internal/mcp ./internal/proxy` and `go build`.
+- [x] Pass `LLRP_DRAFT_FILE` temp file into `verify_cmd` in `internal/mcp/gateway_tools.go` and remove it via `defer`. verified: go test ./internal/mcp ./internal/proxy passed
+- [x] Preserve `TrigramEmbedder` fallback and atomic snapshot consistency in `internal/proxy/reload.go`. verified: go test ./internal/mcp ./internal/proxy passed
+- [x] Add focused tests in `internal/mcp/gateway_tools_test.go` and `internal/proxy/reload_test.go` (or existing reload test file). verified: go test ./internal/mcp ./internal/proxy passed
+- [x] Run `go test ./internal/mcp ./internal/proxy` and `go build`. verified: go test ./internal/mcp ./internal/proxy passed
 
 ## Risks
 
