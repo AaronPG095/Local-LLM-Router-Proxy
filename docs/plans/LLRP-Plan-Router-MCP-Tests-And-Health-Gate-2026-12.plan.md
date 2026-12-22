@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Router MCP Tests And Health Gate
 ticket: local://LLRP:LLRP-Plan-Router-MCP-Tests-And-Health-Gate-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 4b26fa8e00b7f12064e1235c290134b931d096e760861f419a63b4ae296a1975
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/121
 ---
 # Router MCP Tests And Health Gate
 
