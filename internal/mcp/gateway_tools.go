@@ -232,13 +232,9 @@ func validateVerifyCommand(args []string) error {
 		if strings.ContainsAny(arg, ";&|><`$") {
 			return fmt.Errorf("verification command contains shell metacharacters")
 		}
-		switch arg {
-		case "-e", "--eval", "-c", "--exec", "-exec", "-toolexec",
-			"--eval=", "--exec=", "-exec=", "-toolexec=":
-			return fmt.Errorf("verification command contains a disallowed execution flag")
-		}
-		if strings.HasPrefix(arg, "--eval=") || strings.HasPrefix(arg, "--exec=") ||
-			strings.HasPrefix(arg, "-exec=") || strings.HasPrefix(arg, "-toolexec=") {
+		flagName, _, _ := strings.Cut(arg, "=")
+		switch flagName {
+		case "-e", "--eval", "-c", "--exec", "-exec", "-toolexec", "--toolexec", "--script-shell", "-script-shell", "-vettool", "--vettool", "--override-ini":
 			return fmt.Errorf("verification command contains a disallowed execution flag")
 		}
 	}
