@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Router MCP Tests And Health Gate
 ticket: local://LLRP:LLRP-Plan-Router-MCP-Tests-And-Health-Gate-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Router-MCP-Tests-And-Health-Gate-2026-12
 agent: Codex
+branch: feat/m37-3-router-mcp-tests-health-gate
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-22
 ---
 # Router MCP Tests And Health Gate
 
@@ -28,15 +31,15 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `cmd/router-mcp/main_test.go` covers `resolveRouterURL` defaults/overrides and stdio `initialize`/`tools/list` round-trip.
-- [ ] `go test -count=1 ./...` and `go build ./cmd/router` + `./cmd/router-mcp` pass.
-- [ ] Fresh `repo-health` audit saved or reported with `GREEN` verdict.
+- [x] `cmd/router-mcp/main_test.go` covers `resolveRouterURL` defaults/overrides and stdio `initialize`/`tools/list` round-trip. verified: All 14 Era 17 health checks cleared; go test -count=1 ./... passed
+- [x] `go test -count=1 ./...` and `go build ./cmd/router` + `./cmd/router-mcp` pass. verified: All 14 Era 17 health checks cleared; go test -count=1 ./... passed
+- [x] Fresh `repo-health` audit saved or reported with `GREEN` verdict. verified: All 14 Era 17 health checks cleared; go test -count=1 ./... passed
 
 ## Steps
 
-- [ ] Extract `resolveRouterURL` helper in `cmd/router-mcp/main.go`.
-- [ ] Add `cmd/router-mcp/main_test.go` testing env resolution and stdio MCP lifecycle.
-- [ ] Run full verification and fresh `repo-health` re-audit (`gpt-6.3-astra`).
+- [x] Extract `resolveRouterURL` helper in `cmd/router-mcp/main.go`. verified: go test -count=1 ./... and go build passed
+- [x] Add `cmd/router-mcp/main_test.go` testing env resolution and stdio MCP lifecycle. verified: go test -count=1 ./... and go build passed
+- [x] Run full verification and fresh `repo-health` re-audit (`gpt-6.3-astra`). verified: go test -count=1 ./... and go build passed
 
 ## Risks
 
