@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Wire Doctor And Codex Hygiene
 ticket: local://LLRP:LLRP-Plan-Wire-Doctor-And-Codex-Hygiene-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 957f4e77a38f4d7f672cc126aa72fde67e05ae1c1ceda3690f7b8b67e6329433
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/115
 ---
 # Wire Doctor And Codex Hygiene
 
