@@ -1,13 +1,15 @@
 ---
 title: Plan - Feature: Router MCP Tests And Health Gate
-ticket:
-status: draft
+ticket: local://LLRP:LLRP-Plan-Router-MCP-Tests-And-Health-Gate-2026-12
+status: planned
 priority: 
 state: 
 due: 
 appetite: 
 version: 
 impact: 
+devTicketKey: LLRP:LLRP-Plan-Router-MCP-Tests-And-Health-Gate-2026-12
+agent: Codex
 ---
 # Router MCP Tests And Health Gate
 
