@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -57,7 +58,10 @@ func (s *Server) callDraftAndVerify(ctx context.Context, raw json.RawMessage) ma
 	}
 	result := map[string]any{"draft": content}
 	if args.VerifyCmd != "" {
-		out, verifyErr := s.runVerification(ctx, args.VerifyCmd)
+		out, draftPath, verifyErr := s.runVerificationWithDraft(ctx, args.VerifyCmd, content)
+		if draftPath != "" {
+			result["draft_file"] = draftPath
+		}
 		result["verified"] = verifyErr == nil
 		result["escalated"] = verifyErr != nil
 		if verifyErr != nil {
@@ -208,20 +212,35 @@ func (s *Server) fetchSavingsSummary(ctx context.Context) string {
 	return fmt.Sprintf("[savings: free_tokens=%v frontier_saved=%v est_usd=$%.4f free_share=%.1f%%]", free, saved, usd, share)
 }
 
-func (s *Server) runVerification(ctx context.Context, command string) (string, error) {
+func (s *Server) runVerificationWithDraft(ctx context.Context, command, draft string) (string, string, error) {
 	args := strings.Fields(command)
 	if err := validateVerifyCommand(args); err != nil {
-		return "", err
+		return "", "", err
+	}
+	file, err := os.CreateTemp("", "llrp-draft-*.txt")
+	if err != nil {
+		return "", "", fmt.Errorf("create draft file: %w", err)
+	}
+	draftPath := file.Name()
+	defer os.Remove(draftPath)
+	if _, err := file.WriteString(draft); err != nil {
+		_ = file.Close()
+		return "", draftPath, fmt.Errorf("write draft file: %w", err)
+	}
+	if err := file.Close(); err != nil {
+		return "", draftPath, fmt.Errorf("close draft file: %w", err)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	if s.verifyFn != nil {
-		return s.verifyFn(ctx, command)
+		out, err := s.verifyFn(ctx, command)
+		return out, draftPath, err
 	}
 	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
+	cmd.Env = append(os.Environ(), "LLRP_DRAFT_FILE="+draftPath)
 	cmd.WaitDelay = 500 * time.Millisecond
 	out, err := cmd.CombinedOutput()
-	return string(out), err
+	return string(out), draftPath, err
 }
 
 func validateVerifyCommand(args []string) error {

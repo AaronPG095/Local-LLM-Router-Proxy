@@ -16,7 +16,7 @@ Canonical milestone roadmap for Local LLM Router & Semantic Cache Proxy. Complet
 - **Done when:** Hedging, model discovery/diff, draft verification, and hot-reload trigram fallback are live and covered by unit/integration tests.
 - [x] M36.1 — Wire `ExecuteHedged` into live free-pool dispatch with streaming/reservation invariant tests ([PR #116](https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/116)).
 - [x] M36.2 — Wire `DiscoverOllamaModels`, `DiscoverOpenAIModels`, and `DiffModels` into `StartStewardLoop` and `llm-router steward` ([plan](plans/LLRP-Plan-Wire-Model-Discovery-Steward-2026-12.plan.md)).
-- [ ] M36.3 — Fix `draft_and_verify` draft-aware verification + preserve `TrigramEmbedder` and atomic snapshot access across hot-reloads ([plan](plans/LLRP-Plan-Draft-Verify-And-Reload-Safety-2026-12.plan.md)).
+- [x] M36.3 — Fix `draft_and_verify` draft-aware verification + preserve `TrigramEmbedder` and atomic snapshot access across hot-reloads ([plan](plans/LLRP-Plan-Draft-Verify-And-Reload-Safety-2026-12.plan.md)).
 
 ## Upcoming Milestones
 
@@ -25,9 +25,9 @@ Canonical milestone roadmap for Local LLM Router & Semantic Cache Proxy. Complet
 - **Goal:** Remove per-request SQL bottlenecks, report cache-eligible hit rate accurately, eliminate timer flake, add `cmd/router-mcp` tests, and pass a fresh `repo-health` `GREEN` re-audit.
 - **Depends on:** M36
 - **Done when:** Bandit/shadow stats and `/metrics/summary` percentiles are cached, `TestRetryAfterClampedToCallerDeadline` is deterministic, `cmd/router-mcp` has tests, and fresh `repo-health` returns `GREEN`.
-- [ ] M37.1 — Periodically cache bandit/shadow stats and `/metrics/summary` percentiles.
-- [ ] M37.2 — Separate cache-eligible hit rate from bypassed requests + deterministic clock in `TestRetryAfterClampedToCallerDeadline`.
-- [ ] M37.3 — Add `cmd/router-mcp` lifecycle tests + fresh `repo-health` re-audit (`GREEN` exit gate).
+- [ ] M37.1 — Periodically cache bandit/shadow stats and `/metrics/summary` percentiles ([plan](plans/LLRP-Plan-Cache-Hot-Path-Stats-2026-12.plan.md)).
+- [ ] M37.2 — Separate cache-eligible hit rate from bypassed requests + deterministic clock in `TestRetryAfterClampedToCallerDeadline` ([plan](plans/LLRP-Plan-Cache-Hit-Rate-And-Retry-Clock-2026-12.plan.md)).
+- [ ] M37.3 — Add `cmd/router-mcp` lifecycle tests + fresh `repo-health` re-audit (`GREEN` exit gate) ([plan](plans/LLRP-Plan-Router-MCP-Tests-And-Health-Gate-2026-12.plan.md)).
 
 ### M13 — Hard-Stopped Trial Credit Pool
 - **Status:** Deferred

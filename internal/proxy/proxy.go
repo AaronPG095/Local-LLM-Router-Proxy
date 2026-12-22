@@ -63,17 +63,7 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 		eng, _ = router.NewEngine(&config.Config{Providers: cfg.Providers, Routing: config.RoutingConfig{DefaultTarget: cfg.Routing.DefaultTarget, NeverDowngrade: cfg.Routing.NeverDowngrade}})
 	}
 
-	var embedder cache.Embedder
-	if spec := strings.TrimSpace(cfg.Cache.L2Semantic.EmbeddingProvider); spec != "" {
-		if t, ok := router.ParseTarget(spec); ok {
-			if p, exists := cfg.Providers[t.Provider]; exists {
-				embedder = cache.NewOllamaEmbedder(p.BaseURL, t.Model)
-			}
-		}
-	}
-	if cfg.Cache.L2Semantic.Enabled && embedder == nil {
-		embedder = cache.NewTrigramEmbedder()
-	}
+	embedder := cacheEmbedder(cfg)
 	cacheEng := cache.NewEngine(store, cfg.Cache, embedder)
 
 	s := &Server{
@@ -116,6 +106,20 @@ func NewServer(cfg *config.Config, store *storage.Store, recorder *telemetry.Rec
 	return s
 }
 
+func cacheEmbedder(cfg *config.Config) cache.Embedder {
+	var embedder cache.Embedder
+	if spec := strings.TrimSpace(cfg.Cache.L2Semantic.EmbeddingProvider); spec != "" {
+		if t, ok := router.ParseTarget(spec); ok {
+			if p, exists := cfg.Providers[t.Provider]; exists {
+				embedder = cache.NewOllamaEmbedder(p.BaseURL, t.Model)
+			}
+		}
+	}
+	if cfg.Cache.L2Semantic.Enabled && embedder == nil {
+		embedder = cache.NewTrigramEmbedder()
+	}
+	return embedder
+}
 // Handler returns the HTTP handler for the proxy server.
 func (s *Server) Handler() http.Handler {
 	return s.mux

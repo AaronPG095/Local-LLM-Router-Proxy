@@ -1,13 +1,25 @@
 ---
 title: Plan - Feature: Draft Verify And Reload Safety
-ticket:
-status: draft
+ticket: local://LLRP:LLRP-Plan-Draft-Verify-And-Reload-Safety-2026-12
+status: shipped
 priority: 
 state: 
 due: 
 appetite: 
 version: 
 impact: 
+devTicketKey: LLRP:LLRP-Plan-Draft-Verify-And-Reload-Safety-2026-12
+agent: Codex
+branch: feat/m36-3-draft-verify-reload-safety
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-22
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: gpt-6.3-astra
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: d5d86368be45a0677c3097e7e8cd96198e2deed4efd65c4dc65d9e07ddc6d91f
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/118
 ---
 # Draft Verify And Reload Safety
 
@@ -26,16 +38,16 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `draft_and_verify` writes the generated draft to a temp file, sets `LLRP_DRAFT_FILE=<path>` in the verifier env, and cleans up the temp file afterward.
-- [ ] `Reload` in `internal/proxy/reload.go` preserves `TrigramEmbedder` fallback when no external embedding provider is configured.
-- [ ] Unit tests cover `LLRP_DRAFT_FILE` and reload `TrigramEmbedder` preservation, and `go test ./internal/mcp ./internal/proxy` passes.
+- [x] `draft_and_verify` writes the generated draft to a temp file, sets `LLRP_DRAFT_FILE=<path>` in the verifier env, and cleans up the temp file afterward. verified: gpt-6.3-astra PASS and tests passed
+- [x] `Reload` in `internal/proxy/reload.go` preserves `TrigramEmbedder` fallback when no external embedding provider is configured. verified: gpt-6.3-astra PASS and tests passed
+- [x] Unit tests cover `LLRP_DRAFT_FILE` and reload `TrigramEmbedder` preservation, and `go test ./internal/mcp ./internal/proxy` passes. verified: gpt-6.3-astra PASS and tests passed
 
 ## Steps
 
-- [ ] Pass `LLRP_DRAFT_FILE` temp file into `verify_cmd` in `internal/mcp/gateway_tools.go` and remove it via `defer`.
-- [ ] Preserve `TrigramEmbedder` fallback and atomic snapshot consistency in `internal/proxy/reload.go`.
-- [ ] Add focused tests in `internal/mcp/gateway_tools_test.go` and `internal/proxy/reload_test.go` (or existing reload test file).
-- [ ] Run `go test ./internal/mcp ./internal/proxy` and `go build`.
+- [x] Pass `LLRP_DRAFT_FILE` temp file into `verify_cmd` in `internal/mcp/gateway_tools.go` and remove it via `defer`. verified: go test ./internal/mcp ./internal/proxy passed
+- [x] Preserve `TrigramEmbedder` fallback and atomic snapshot consistency in `internal/proxy/reload.go`. verified: go test ./internal/mcp ./internal/proxy passed
+- [x] Add focused tests in `internal/mcp/gateway_tools_test.go` and `internal/proxy/reload_test.go` (or existing reload test file). verified: go test ./internal/mcp ./internal/proxy passed
+- [x] Run `go test ./internal/mcp ./internal/proxy` and `go build`. verified: go test ./internal/mcp ./internal/proxy passed
 
 ## Risks
 
@@ -52,3 +64,4 @@ Milestone 36.3 (`docs/ROADMAP.md`). Clears P1 `draft_and_verify` and reload/trig
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-22 17:38 UTC, Codex (review: pass): LLRP_DRAFT_FILE cleanup, shared cacheEmbedder TrigramEmbedder reload preservation, and 350L limits verified [reviewer: gpt-6.3-astra]
