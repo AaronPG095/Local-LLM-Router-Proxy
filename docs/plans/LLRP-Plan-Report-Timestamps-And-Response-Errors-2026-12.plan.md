@@ -1,13 +1,25 @@
 ---
 title: Plan - Feature: Report Timestamps And Response Errors
-ticket:
-status: draft
+ticket: local://LLRP:LLRP-Plan-Report-Timestamps-And-Response-Errors-2026-12
+status: shipped
 priority: 
 state: 
 due: 
 appetite: 
 version: 
 impact: 
+devTicketKey: LLRP:LLRP-Plan-Report-Timestamps-And-Response-Errors-2026-12
+agent: Codex
+branch: feat/m35-2-report-timestamps-response-errors
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-22
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: gpt-6.3-astra
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 391d8806d07e11919b3c5246525cb716c7c5581429b423f6c347547b4a4df75c
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/114
 ---
 # Report Timestamps And Response Errors
 
@@ -26,16 +38,16 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `RunReport` and `RunWeeklyReport` query `requests_log.ts_utc` using Unix milliseconds (`UnixMilli()`) with inclusive lower and upper bounds.
-- [ ] `cmd/router/report_test.go` fixtures use Unix milliseconds and verify exclusion of out-of-window and future-dated records.
-- [ ] Non-streaming upstream body read errors in `internal/proxy/openai.go` return HTTP `502` instead of committing `200`, and `go test ./cmd/router ./internal/proxy` passes.
+- [x] `RunReport` and `RunWeeklyReport` query `requests_log.ts_utc` using Unix milliseconds (`UnixMilli()`) with inclusive lower and upper bounds. verified: Unix ms bounds, buffered non-streaming read error 502, and openai_response.go committed
+- [x] `cmd/router/report_test.go` fixtures use Unix milliseconds and verify exclusion of out-of-window and future-dated records. verified: Unix ms bounds, buffered non-streaming read error 502, and openai_response.go committed
+- [x] Non-streaming upstream body read errors in `internal/proxy/openai.go` return HTTP `502` instead of committing `200`, and `go test ./cmd/router ./internal/proxy` passes. verified: Unix ms bounds, buffered non-streaming read error 502, and openai_response.go committed
 
 ## Steps
 
-- [ ] Update `RunReport` and `RunWeeklyReport` in `cmd/router/report.go` (and `GetProjectStats` upper bound in `internal/storage/project_stats.go` if needed).
-- [ ] Update `cmd/router/report_test.go` fixtures to Unix milliseconds with future-dated exclusion test.
-- [ ] Buffer non-streaming upstream body before `w.WriteHeader` in `internal/proxy/openai.go`.
-- [ ] Run `go test ./cmd/router ./internal/proxy ./internal/storage`.
+- [x] Update `RunReport` and `RunWeeklyReport` in `cmd/router/report.go` (and `GetProjectStats` upper bound in `internal/storage/project_stats.go` if needed). verified: go test ./cmd/router ./internal/storage ./internal/proxy passed
+- [x] Update `cmd/router/report_test.go` fixtures to Unix milliseconds with future-dated exclusion test. verified: go test ./cmd/router ./internal/storage ./internal/proxy passed
+- [x] Buffer non-streaming upstream body before `w.WriteHeader` in `internal/proxy/openai.go`. verified: go test ./cmd/router ./internal/storage ./internal/proxy passed
+- [x] Run `go test ./cmd/router ./internal/proxy ./internal/storage`. verified: go test ./cmd/router ./internal/storage ./internal/proxy passed
 
 ## Risks
 
@@ -52,3 +64,4 @@ Milestone 35.2 (`docs/ROADMAP.md`). Addresses P0 timestamp mismatch and P1 non-s
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-22 17:06 UTC, Codex (review: pass): Unix ms report bounds, future-dated exclusion in weekly report, and HTTP/telemetry 502 on non-streaming read failure verified [reviewer: gpt-6.3-astra]

@@ -21,13 +21,13 @@ func TestRunReportFormats(t *testing.T) {
 	defer store.Close()
 	ctx := context.Background()
 	if err := store.InsertRequestLog(ctx, storage.RequestLog{
-		ID: "monthly", TsUTC: time.Date(2025, time.January, 15, 12, 0, 0, 0, time.UTC).Unix(),
+		ID: "monthly", TsUTC: time.Date(2025, time.January, 15, 12, 0, 0, 0, time.UTC).UnixMilli(),
 		EstimatedCostUSD: 1.25, SavedCostUSD: 2.5,
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.InsertRequestLog(ctx, storage.RequestLog{
-		ID: "next-month", TsUTC: time.Date(2025, time.February, 1, 0, 0, 0, 0, time.UTC).Unix(),
+		ID: "next-month", TsUTC: time.Date(2025, time.February, 1, 0, 0, 0, 0, time.UTC).UnixMilli(),
 		EstimatedCostUSD: 10, SavedCostUSD: 10,
 	}); err != nil {
 		t.Fatal(err)
@@ -62,10 +62,11 @@ func TestRunWeeklyReport(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, time.December, 18, 12, 0, 0, 0, time.UTC)
 	records := []storage.RequestLog{
-		{ID: "a-paid", ProjectID: "repo-a", TsUTC: now.Add(-time.Hour).Unix(), PromptTokens: 10, CompletionTokens: 5, EstimatedCostUSD: .25, SavedCostUSD: .5},
-		{ID: "a-free", ProjectID: "repo-a", TsUTC: now.Add(-24 * time.Hour).Unix(), PromptTokens: 20, CompletionTokens: 10, SavedCostUSD: .2},
-		{ID: "b-free", ProjectID: "repo-b", TsUTC: now.Add(-48 * time.Hour).Unix(), PromptTokens: 7, CompletionTokens: 3, SavedCostUSD: .1},
-		{ID: "old", ProjectID: "repo-old", TsUTC: now.Add(-9 * 24 * time.Hour).Unix(), PromptTokens: 100, CompletionTokens: 50, EstimatedCostUSD: 9, SavedCostUSD: 99},
+		{ID: "a-paid", ProjectID: "repo-a", TsUTC: now.Add(-time.Hour).UnixMilli(), PromptTokens: 10, CompletionTokens: 5, EstimatedCostUSD: .25, SavedCostUSD: .5},
+		{ID: "a-free", ProjectID: "repo-a", TsUTC: now.Add(-24 * time.Hour).UnixMilli(), PromptTokens: 20, CompletionTokens: 10, SavedCostUSD: .2},
+		{ID: "b-free", ProjectID: "repo-b", TsUTC: now.Add(-48 * time.Hour).UnixMilli(), PromptTokens: 7, CompletionTokens: 3, SavedCostUSD: .1},
+		{ID: "old", ProjectID: "repo-old", TsUTC: now.Add(-9 * 24 * time.Hour).UnixMilli(), PromptTokens: 100, CompletionTokens: 50, EstimatedCostUSD: 9, SavedCostUSD: 99},
+		{ID: "future", ProjectID: "repo-future", TsUTC: now.Add(time.Second).UnixMilli(), PromptTokens: 500, CompletionTokens: 500, EstimatedCostUSD: 99, SavedCostUSD: 99},
 	}
 	for _, record := range records {
 		if err := store.InsertRequestLog(ctx, record); err != nil {
@@ -83,6 +84,9 @@ func TestRunWeeklyReport(t *testing.T) {
 	}
 	if strings.Contains(md.String(), "repo-old") {
 		t.Errorf("Markdown includes old project: %s", md.String())
+	}
+	if strings.Contains(md.String(), "repo-future") {
+		t.Errorf("Markdown includes future project: %s", md.String())
 	}
 
 	var csvOut bytes.Buffer
@@ -116,7 +120,7 @@ func TestRunWeeklyReport(t *testing.T) {
 	if err := json.Unmarshal(jsonOut.Bytes(), &report); err != nil {
 		t.Fatal(err)
 	}
-	if report.WindowDays != 7 || report.SinceUTC != now.Add(-7*24*time.Hour).Unix() || report.GeneratedAtUTC != now.Unix() || report.TotalRequests != 3 || report.TotalCostUSD != .25 || math.Abs(report.TotalSavedUSD-.8) > 1e-9 || len(report.Projects) != 2 {
+	if report.WindowDays != 7 || report.SinceUTC != now.Add(-7*24*time.Hour).UnixMilli() || report.GeneratedAtUTC != now.UnixMilli() || report.TotalRequests != 3 || report.TotalCostUSD != .25 || math.Abs(report.TotalSavedUSD-.8) > 1e-9 || len(report.Projects) != 2 {
 		t.Errorf("JSON aggregate = %+v", report)
 	}
 	if report.Projects[0].ProjectID != "repo-a" || report.Projects[0].PromptTokens != 30 || report.Projects[0].CompletionTokens != 15 || report.Projects[0].FreeTokens != 30 || report.Projects[0].FreeRequests != 1 {
