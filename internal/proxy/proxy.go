@@ -165,6 +165,7 @@ type dispatchPlanOptions struct {
 	TaskKind        string
 	EstimatedTokens int
 	AllowFreeCloud  bool
+	ForcePrivate    bool
 }
 
 type dispatchPlan struct {
@@ -177,7 +178,7 @@ type dispatchPlan struct {
 // once for every HTTP protocol adapter. Adapters retain request/response framing.
 func (s *Server) resolveDispatchPlan(r *http.Request, dec router.Decision, budgetDec budget.Decision, opts dispatchPlanOptions) dispatchPlan {
 	candidates := s.buildCandidates(r, dec, budgetDec)
-	private := localPrivacy(r)
+	private := localPrivacy(r) || opts.ForcePrivate
 	expandedFreePool := false
 	if !dec.NeverDowngrade {
 		if pool, ok := s.expandFreePoolCandidates(opts.RequestedModel, private, opts.EstimatedTokens, opts.TaskKind); ok {
@@ -200,6 +201,9 @@ func (s *Server) resolveDispatchPlan(r *http.Request, dec router.Decision, budge
 				}
 			}
 		}
+	}
+	if opts.ForcePrivate {
+		candidates = s.localChatCandidates(candidates)
 	}
 	return dispatchPlan{Candidates: candidates, Client: client, ExpandedFreePool: expandedFreePool}
 }

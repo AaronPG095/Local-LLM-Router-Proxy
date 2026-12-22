@@ -209,13 +209,12 @@ func (s *Server) fetchSavingsSummary(ctx context.Context) string {
 }
 
 func (s *Server) runVerification(ctx context.Context, command string) (string, error) {
+	args := strings.Fields(command)
+	if err := validateVerifyCommand(args); err != nil {
+		return "", err
+	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	args := strings.Fields(command)
-	allowed := map[string]bool{"go": true, "npm": true, "npx": true, "pytest": true, "cargo": true, "node": true, "adw": true, "echo": true, "true": true, "false": true}
-	if len(args) == 0 || !allowed[args[0]] || strings.ContainsAny(command, ";&|><`$") {
-		return "", fmt.Errorf("verification command is empty, disallowed, or contains shell metacharacters")
-	}
 	if s.verifyFn != nil {
 		return s.verifyFn(ctx, command)
 	}
@@ -223,6 +222,44 @@ func (s *Server) runVerification(ctx context.Context, command string) (string, e
 	cmd.WaitDelay = 500 * time.Millisecond
 	out, err := cmd.CombinedOutput()
 	return string(out), err
+}
+
+func validateVerifyCommand(args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("verification command is empty or disallowed")
+	}
+	for _, arg := range args {
+		if strings.ContainsAny(arg, ";&|><`$") {
+			return fmt.Errorf("verification command contains shell metacharacters")
+		}
+		switch arg {
+		case "-e", "--eval", "-c", "--exec", "-exec", "-toolexec",
+			"--eval=", "--exec=", "-exec=", "-toolexec=":
+			return fmt.Errorf("verification command contains a disallowed execution flag")
+		}
+		if strings.HasPrefix(arg, "--eval=") || strings.HasPrefix(arg, "--exec=") ||
+			strings.HasPrefix(arg, "-exec=") || strings.HasPrefix(arg, "-toolexec=") {
+			return fmt.Errorf("verification command contains a disallowed execution flag")
+		}
+	}
+	switch args[0] {
+	case "go":
+		if len(args) < 2 || (args[1] != "test" && args[1] != "vet" && args[1] != "build") {
+			return fmt.Errorf("go verification must use test, vet, or build")
+		}
+	case "npm":
+		if len(args) < 2 || args[1] != "test" {
+			return fmt.Errorf("npm verification must use test")
+		}
+	case "pytest", "echo", "true", "false":
+	case "cargo":
+		if len(args) < 2 || (args[1] != "test" && args[1] != "check") {
+			return fmt.Errorf("cargo verification must use test or check")
+		}
+	default:
+		return fmt.Errorf("verification command executable is disallowed")
+	}
+	return nil
 }
 
 func validGatewayPrivacy(value string) bool {

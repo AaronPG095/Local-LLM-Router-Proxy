@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Secret Diversion And Verify Allowlist
 ticket: local://LLRP:LLRP-Plan-Secret-Diversion-And-Verify-Allowlist-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Secret-Diversion-And-Verify-Allowlist-2026-12
 agent: Codex
+branch: feat/m35-1-secret-diversion-verify-allowlist
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-22
 ---
 # Secret Diversion And Verify Allowlist
 
