@@ -1,13 +1,15 @@
 ---
 title: Plan - Feature: Secret Diversion And Verify Allowlist
-ticket:
-status: draft
+ticket: local://LLRP:LLRP-Plan-Secret-Diversion-And-Verify-Allowlist-2026-12
+status: planned
 priority: 
 state: 
 due: 
 appetite: 
 version: 
 impact: 
+devTicketKey: LLRP:LLRP-Plan-Secret-Diversion-And-Verify-Allowlist-2026-12
+agent: Codex
 ---
 # Secret Diversion And Verify Allowlist
 
