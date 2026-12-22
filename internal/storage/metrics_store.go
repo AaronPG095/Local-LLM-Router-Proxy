@@ -10,6 +10,7 @@ func (s *Store) GetMetricsSummary(ctx context.Context, sinceUTC int64) (MetricsS
 SELECT
     COUNT(*),
     COALESCE(SUM(CASE WHEN cache_status IN ('l1_hit', 'l2_hit') THEN 1 ELSE 0 END), 0),
+    COALESCE(SUM(CASE WHEN cache_status != 'bypass' THEN 1 ELSE 0 END), 0),
     COALESCE(SUM(prompt_tokens), 0),
     COALESCE(SUM(completion_tokens), 0),
     COALESCE(SUM(cached_tokens), 0),
@@ -27,6 +28,7 @@ WHERE ts_utc >= ?`
 	err := s.db.QueryRowContext(ctx, aggQ, sinceUTC).Scan(
 		&sum.TotalRequests,
 		&sum.CacheHits,
+		&sum.CacheEligibleRequests,
 		&sum.PromptTokens,
 		&sum.CompletionTokens,
 		&sum.CachedTokens,
@@ -46,6 +48,9 @@ WHERE ts_utc >= ?`
 	if sum.TotalRequests > 0 {
 		sum.CacheHitRate = float64(sum.CacheHits) / float64(sum.TotalRequests)
 		sum.FreePoolUtilizationPct = float64(freeRequests) * 100.0 / float64(sum.TotalRequests)
+	}
+	if sum.CacheEligibleRequests > 0 {
+		sum.EligibleCacheHitRate = float64(sum.CacheHits) / float64(sum.CacheEligibleRequests)
 	}
 
 	const latQ = `SELECT total_ms, proxy_overhead_ms FROM requests_log WHERE ts_utc >= ?`

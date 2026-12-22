@@ -15,7 +15,7 @@ Canonical milestone roadmap for Local LLM Router & Semantic Cache Proxy. Complet
 - **Depends on:** M36
 - **Done when:** Bandit/shadow stats and `/metrics/summary` percentiles are cached, `TestRetryAfterClampedToCallerDeadline` is deterministic, `cmd/router-mcp` has tests, and fresh `repo-health` returns `GREEN`.
 - [x] M37.1 — Periodically cache bandit/shadow stats and `/metrics/summary` percentiles ([plan](plans/LLRP-Plan-Cache-Hot-Path-Stats-2026-12.plan.md)).
-- [ ] M37.2 — Separate cache-eligible hit rate from bypassed requests + deterministic clock in `TestRetryAfterClampedToCallerDeadline` ([plan](plans/LLRP-Plan-Cache-Hit-Rate-And-Retry-Clock-2026-12.plan.md)).
+- [x] M37.2 — Separate cache-eligible hit rate from bypassed requests + deterministic clock in `TestRetryAfterClampedToCallerDeadline` ([plan](plans/LLRP-Plan-Cache-Hit-Rate-And-Retry-Clock-2026-12.plan.md)).
 - [ ] M37.3 — Add `cmd/router-mcp` lifecycle tests + fresh `repo-health` re-audit (`GREEN` exit gate) ([plan](plans/LLRP-Plan-Router-MCP-Tests-And-Health-Gate-2026-12.plan.md)).
 
 ## Upcoming Milestones
