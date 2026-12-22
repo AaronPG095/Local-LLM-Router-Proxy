@@ -62,7 +62,11 @@ func wireAll(o wireOptions, store wireEnvStore, out io.Writer) error {
 			continue
 		}
 		if _, ok := paths[c.path]; !ok {
-			paths[c.path] = snapshotFile(c.path)
+			snapshot, err := snapshotFile(c.path)
+			if err != nil {
+				return fmt.Errorf("snapshot %s: %w", c.path, err)
+			}
+			paths[c.path] = snapshot
 		}
 	}
 	if err := updateWireSnapshot(o.SnapshotPath, paths, store); err != nil {
@@ -87,12 +91,15 @@ func wireAll(o wireOptions, store wireEnvStore, out io.Writer) error {
 	return nil
 }
 
-func snapshotFile(path string) fileSnapshot {
+func snapshotFile(path string) (fileSnapshot, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return fileSnapshot{}
+		if os.IsNotExist(err) {
+			return fileSnapshot{Existed: false}, nil
+		}
+		return fileSnapshot{}, err
 	}
-	return fileSnapshot{Existed: true, Content: string(b)}
+	return fileSnapshot{Existed: true, Content: string(b)}, nil
 }
 
 func writeSnapshot(path string, s wireSnapshot) error {
@@ -227,7 +234,8 @@ func updateTOMLKey(lines []string, start int, nextSection func(string) bool, key
 	seen := false
 	for i := start + 1; i < end; i++ {
 		trim := strings.TrimSpace(lines[i])
-		if strings.HasPrefix(trim, key) && strings.Contains(trim, "=") {
+		k, _, ok := strings.Cut(trim, "=")
+		if ok && strings.TrimSpace(k) == key {
 			lines[i] = fmt.Sprintf("%s = %q", key, value)
 			seen = true
 		}

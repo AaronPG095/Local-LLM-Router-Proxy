@@ -135,6 +135,18 @@ func TestWireRestoreRemovesNewFilesAndRequiresSnapshot(t *testing.T) {
 	}
 }
 
+func TestWireCodexCommandDoesNotOverwriteCommandArgs(t *testing.T) {
+	const originalArgs = `command_args = ["--keep", "value"]`
+	src := "[mcp_servers.llm_router]\n" + originalArgs + "\n"
+	got := wireCodexTOML(src, "llm-router-mcp", "http://localhost:9000")
+	if !strings.Contains(got, originalArgs) {
+		t.Fatalf("command_args changed while wiring command:\n%s", got)
+	}
+	if !strings.Contains(got, `command = "llm-router-mcp"`) {
+		t.Fatalf("command was not added:\n%s", got)
+	}
+}
+
 func TestWireAllMergesExistingSnapshot(t *testing.T) {
 	root := t.TempDir()
 	home, work := filepath.Join(root, "home"), filepath.Join(root, "project")

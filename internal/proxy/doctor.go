@@ -97,6 +97,14 @@ func buildDoctorReport(cfg *config.Config, health map[string]ProviderHealth, che
 		}
 	}
 	now := time.Now()
+	if target, ok := freePoolLocalFallback(cfg); ok {
+		report.LocalFallback.Provider = target.Provider
+		report.LocalFallback.Model = target.Model
+		if checkLocal != nil && checkLocal(cfg.Providers[target.Provider].BaseURL) {
+			report.LocalFallback.Ready = true
+			report.LocalFallback.Reason = "eligible"
+		}
+	}
 	providerNames := make(map[string]struct{}, len(cfg.Providers))
 	for name := range cfg.Providers {
 		providerNames[name] = struct{}{}
@@ -119,22 +127,27 @@ func buildDoctorReport(cfg *config.Config, health map[string]ProviderHealth, che
 		}
 		p.FreePoolEligible = p.Reason == "eligible"
 		p.Status = "warn"
-		if p.FreePoolEligible {
+		localFallback := name == "ollama" && report.LocalFallback.Ready
+		if provider, ok := cfg.Providers[name]; ok && p.Reason == "not_attested" && isLoopbackBaseURL(provider.BaseURL) {
+			localFallback = true
+		}
+		if p.FreePoolEligible || localFallback || p.Reason == "excluded_from_free_pool" {
 			p.Status = "ok"
 		}
 		report.Providers = append(report.Providers, p)
 	}
 	slices.SortFunc(report.Providers, func(a, b DoctorProvider) int { return strings.Compare(a.Name, b.Name) })
 
-	if target, ok := freePoolLocalFallback(cfg); ok {
-		report.LocalFallback.Provider = target.Provider
-		report.LocalFallback.Model = target.Model
-		if checkLocal != nil && checkLocal(cfg.Providers[target.Provider].BaseURL) {
-			report.LocalFallback.Ready = true
-			report.LocalFallback.Reason = "eligible"
-		}
-	}
 	return report
+}
+
+func isLoopbackBaseURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" {
+		return false
+	}
+	host := strings.Trim(u.Hostname(), "[]")
+	return strings.EqualFold(host, "localhost") || net.ParseIP(host) != nil && net.ParseIP(host).IsLoopback()
 }
 
 func doctorHealth(ctx context.Context, client *http.Client, server config.ServerConfig) map[string]ProviderHealth {

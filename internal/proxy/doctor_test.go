@@ -118,3 +118,46 @@ func TestDoctorReportReadyForStrict(t *testing.T) {
 		t.Fatal("strict readiness passed with report error")
 	}
 }
+
+func TestDoctorStrictAllowsHealthyLocalAndExcludedProviders(t *testing.T) {
+	const keyEnv = "LLRP_DOCTOR_STRICT_KEY"
+	t.Setenv(keyEnv, "fixture-key")
+	cfg := &config.Config{
+		Providers: map[string]config.ProviderConfig{
+			"ollama": {Type: "openai_compatible", BaseURL: "http://127.0.0.1:11434/v1"},
+			"cloud":  {APIKeyEnv: keyEnv},
+			"subq":   {APIKeyEnv: keyEnv},
+		},
+	}
+	for _, name := range []string{"cloud", "subq"} {
+		cfg.FreeCloud.AttestedProviders = append(cfg.FreeCloud.AttestedProviders, config.AttestedFreeProviderConfig{
+			Name: name, APIKeyEnv: keyEnv, NoBillingAttested: true, Models: []string{"test-model"},
+			ExcludeFromFreePool: name == "subq",
+		})
+	}
+	ready := BuildDoctorReport(cfg, nil, func(string) bool { return true })
+	if !ready.ReadyForStrict() {
+		t.Fatalf("healthy local, eligible cloud, and excluded provider should pass strict: %+v", ready)
+	}
+	for _, provider := range ready.Providers {
+		if provider.Status != "ok" {
+			t.Errorf("%s status = %q, want ok", provider.Name, provider.Status)
+		}
+	}
+
+	cfg.Providers["missing"] = config.ProviderConfig{}
+	cfg.FreeCloud.AttestedProviders = append(cfg.FreeCloud.AttestedProviders, config.AttestedFreeProviderConfig{
+		Name: "missing", APIKeyEnv: "LLRP_DOCTOR_STRICT_MISSING", NoBillingAttested: true, Models: []string{"test-model"},
+	})
+	t.Setenv("LLRP_DOCTOR_STRICT_MISSING", "")
+	missing := BuildDoctorReport(cfg, nil, func(string) bool { return true })
+	if missing.ReadyForStrict() {
+		t.Fatal("missing cloud credential should fail strict readiness")
+	}
+
+	cfg.Providers["unattested-cloud"] = config.ProviderConfig{APIKeyEnv: keyEnv}
+	unattested := BuildDoctorReport(cfg, nil, func(string) bool { return true })
+	if unattested.ReadyForStrict() {
+		t.Fatal("unattested cloud provider should fail strict readiness")
+	}
+}
