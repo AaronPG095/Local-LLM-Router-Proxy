@@ -1,13 +1,15 @@
 ---
 title: Plan - Feature: Report Timestamps And Response Errors
-ticket:
-status: draft
+ticket: local://LLRP:LLRP-Plan-Report-Timestamps-And-Response-Errors-2026-12
+status: planned
 priority: 
 state: 
 due: 
 appetite: 
 version: 
 impact: 
+devTicketKey: LLRP:LLRP-Plan-Report-Timestamps-And-Response-Errors-2026-12
+agent: Codex
 ---
 # Report Timestamps And Response Errors
 
