@@ -1,13 +1,15 @@
 ---
 title: Plan - Feature: Draft Verify And Reload Safety
-ticket:
-status: draft
+ticket: local://LLRP:LLRP-Plan-Draft-Verify-And-Reload-Safety-2026-12
+status: planned
 priority: 
 state: 
 due: 
 appetite: 
 version: 
 impact: 
+devTicketKey: LLRP:LLRP-Plan-Draft-Verify-And-Reload-Safety-2026-12
+agent: Codex
 ---
 # Draft Verify And Reload Safety
 
