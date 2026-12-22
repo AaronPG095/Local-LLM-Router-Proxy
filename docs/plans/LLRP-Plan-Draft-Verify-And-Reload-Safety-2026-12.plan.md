@@ -13,6 +13,12 @@ agent: Codex
 branch: feat/m36-3-draft-verify-reload-safety
 worktree: Local-LLM-Router-Proxy
 startedAt: 2026-12-22
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: gpt-6.3-astra
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: d5d86368be45a0677c3097e7e8cd96198e2deed4efd65c4dc65d9e07ddc6d91f
 ---
 # Draft Verify And Reload Safety
 
@@ -57,3 +63,4 @@ Milestone 36.3 (`docs/ROADMAP.md`). Clears P1 `draft_and_verify` and reload/trig
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-22 17:38 UTC, Codex (review: pass): LLRP_DRAFT_FILE cleanup, shared cacheEmbedder TrigramEmbedder reload preservation, and 350L limits verified [reviewer: gpt-6.3-astra]
