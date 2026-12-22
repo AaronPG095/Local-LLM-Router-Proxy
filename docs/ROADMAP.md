@@ -4,30 +4,21 @@ Canonical milestone roadmap for Local LLM Router & Semantic Cache Proxy. Complet
 
 ## Current Status
 
-- **Latest shipped:** M35 (Security, Privacy & Data Correctness (Era 17)).
-- **Active milestone:** M36 (Live Wiring Completion for M31–M33 Capabilities (Era 17)).
+- **Latest shipped:** M36 (Live Wiring Completion for M31–M33 Capabilities (Era 17)).
+- **Active milestone:** M37 (Hot-Path Performance, Cache Telemetry & Verification Gate (Era 17)).
 
 ## Active Milestone
 
-### M36 — Live Wiring Completion for M31–M33 Capabilities (Era 17)
-- **Status:** In Progress
-- **Goal:** Wire dead M31–M33 production paths (`ExecuteHedged`, model discovery/diff, draft-aware `draft_and_verify`, and reload-safe `TrigramEmbedder`).
-- **Depends on:** M35
-- **Done when:** Hedging, model discovery/diff, draft verification, and hot-reload trigram fallback are live and covered by unit/integration tests.
-- [x] M36.1 — Wire `ExecuteHedged` into live free-pool dispatch with streaming/reservation invariant tests ([PR #116](https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/116)).
-- [x] M36.2 — Wire `DiscoverOllamaModels`, `DiscoverOpenAIModels`, and `DiffModels` into `StartStewardLoop` and `llm-router steward` ([plan](plans/LLRP-Plan-Wire-Model-Discovery-Steward-2026-12.plan.md)).
-- [x] M36.3 — Fix `draft_and_verify` draft-aware verification + preserve `TrigramEmbedder` and atomic snapshot access across hot-reloads ([plan](plans/LLRP-Plan-Draft-Verify-And-Reload-Safety-2026-12.plan.md)).
-
-## Upcoming Milestones
-
 ### M37 — Hot-Path Performance, Cache Telemetry & Verification Gate (Era 17)
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Remove per-request SQL bottlenecks, report cache-eligible hit rate accurately, eliminate timer flake, add `cmd/router-mcp` tests, and pass a fresh `repo-health` `GREEN` re-audit.
 - **Depends on:** M36
 - **Done when:** Bandit/shadow stats and `/metrics/summary` percentiles are cached, `TestRetryAfterClampedToCallerDeadline` is deterministic, `cmd/router-mcp` has tests, and fresh `repo-health` returns `GREEN`.
 - [ ] M37.1 — Periodically cache bandit/shadow stats and `/metrics/summary` percentiles ([plan](plans/LLRP-Plan-Cache-Hot-Path-Stats-2026-12.plan.md)).
 - [ ] M37.2 — Separate cache-eligible hit rate from bypassed requests + deterministic clock in `TestRetryAfterClampedToCallerDeadline` ([plan](plans/LLRP-Plan-Cache-Hit-Rate-And-Retry-Clock-2026-12.plan.md)).
 - [ ] M37.3 — Add `cmd/router-mcp` lifecycle tests + fresh `repo-health` re-audit (`GREEN` exit gate) ([plan](plans/LLRP-Plan-Router-MCP-Tests-And-Health-Gate-2026-12.plan.md)).
+
+## Upcoming Milestones
 
 ### M13 — Hard-Stopped Trial Credit Pool
 - **Status:** Deferred
@@ -38,6 +29,15 @@ Canonical milestone roadmap for Local LLM Router & Semantic Cache Proxy. Complet
 - [ ] M13.1 — Evaluate/onboard remaining hard-stopped trial providers (e.g., AWS Free Plan Bedrock) when needed.
 
 ## Recently Shipped
+
+### M36 — Live Wiring Completion for M31–M33 Capabilities (Era 17)
+- **Status:** Shipped
+- **Goal:** Wire dead M31–M33 production paths (`ExecuteHedged`, model discovery/diff, draft-aware `draft_and_verify`, and reload-safe `TrigramEmbedder`).
+- **Depends on:** M35
+- **Done when:** Hedging, model discovery/diff, draft verification, and hot-reload trigram fallback are live and covered by unit/integration tests.
+- [x] M36.1 — Wire `ExecuteHedged` into live free-pool dispatch with streaming/reservation invariant tests ([PR #116](https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/116)).
+- [x] M36.2 — Wire `DiscoverOllamaModels`, `DiscoverOpenAIModels`, and `DiffModels` into `StartStewardLoop` and `llm-router steward` ([plan](plans/LLRP-Plan-Wire-Model-Discovery-Steward-2026-12.plan.md)).
+- [x] M36.3 — Fix `draft_and_verify` draft-aware verification + preserve `TrigramEmbedder` and atomic snapshot access across hot-reloads ([plan](plans/LLRP-Plan-Draft-Verify-And-Reload-Safety-2026-12.plan.md)).
 
 ### M35 — Security, Privacy & Data Correctness (Era 17)
 - **Status:** Shipped
