@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Wire Hedged Free-Pool Dispatch
 ticket: local://LLRP:LLRP-Plan-Wire-Hedged-Free-Pool-Dispatch-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewSession: gpt-6.3-astra
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 9eabaed598302116cf13e8285444c798e992a1e075fa95094fef38d75b331b2c
+pr: https://github.com/AaronPG095/Local-LLM-Router-Proxy/pull/116
 ---
 # Wire Hedged Free-Pool Dispatch
 
