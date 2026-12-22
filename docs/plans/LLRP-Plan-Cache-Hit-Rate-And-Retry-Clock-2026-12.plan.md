@@ -13,6 +13,12 @@ agent: Codex
 branch: feat/m37-2-cache-hit-rate-retry-clock
 worktree: Local-LLM-Router-Proxy
 startedAt: 2026-12-22
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: gpt-6.3-astra
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: f5611f2e57f3de1f7a5d766b43e450641aa6688a067f22ce229a3251d308ed63
 ---
 # Cache Hit Rate And Retry Clock
 
@@ -56,3 +62,4 @@ Milestone 37.2 (`docs/ROADMAP.md`). Clears P1 cache telemetry denominator and ti
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-22 17:51 UTC, Codex (review: pass): Eligible cache hit rate excludes bypasses, Retry-After test accepts 0-2s, all Go files <= 338L [reviewer: gpt-6.3-astra]
