@@ -195,7 +195,7 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 	fallbackAttempts := 0
 	var skipReasons []string
 	if !handledByFreeCloud {
-		resp, winner, fallbackAttempts, skipReasons, err = executeWithFallbackReport(r.Context(), candidates, s.tracker, st.cfg.Providers, func(t router.RouteTarget) (*http.Request, error) {
+		buildReq := func(t router.RouteTarget) (*http.Request, error) {
 			pCfg, exists := st.cfg.Providers[t.Provider]
 			if !exists {
 				return nil, fmt.Errorf("provider %q not configured", t.Provider)
@@ -226,7 +226,8 @@ func (s *Server) handleOpenAIChat(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			return upReq, nil
-		}, client, dispatch)
+		}
+		resp, winner, fallbackAttempts, skipReasons, err = dispatchHedgedFreePool(r.Context(), expandedFreePool, private, isStream, candidates, buildReq, client, s.tracker, st.cfg.Providers, dispatch, w.Header())
 		if err != nil {
 			setSkipReasonsHeader(w, skipReasons)
 			writeDispatchError(w, err)

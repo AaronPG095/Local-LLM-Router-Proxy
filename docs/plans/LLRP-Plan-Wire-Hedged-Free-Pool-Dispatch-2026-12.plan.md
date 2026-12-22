@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Wire Hedged Free-Pool Dispatch
 ticket: local://LLRP:LLRP-Plan-Wire-Hedged-Free-Pool-Dispatch-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -10,6 +10,9 @@ version:
 impact: 
 devTicketKey: LLRP:LLRP-Plan-Wire-Hedged-Free-Pool-Dispatch-2026-12
 agent: Codex
+branch: feat/m36-1-wire-hedged-dispatch
+worktree: Local-LLM-Router-Proxy
+startedAt: 2026-12-22
 ---
 # Wire Hedged Free-Pool Dispatch
 

@@ -56,7 +56,7 @@ func ExecuteHedged[T any](ctx context.Context, hedgeDelay time.Duration, primary
 					return result.value, true, nil
 				}
 				cancelBackup()
-				return result.value, backupStarted, nil
+				return result.value, false, nil
 			}
 			if !backupStarted {
 				launchBackup()
@@ -72,7 +72,7 @@ func ExecuteHedged[T any](ctx context.Context, hedgeDelay time.Duration, primary
 							return other.value, true, nil
 						}
 						cancelBackup()
-						return other.value, true, nil
+						return other.value, false, nil
 					}
 					return zero, true, other.err
 				case <-ctx.Done():
