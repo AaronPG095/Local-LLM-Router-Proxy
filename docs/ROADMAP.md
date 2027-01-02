@@ -13,6 +13,14 @@ Canonical milestone roadmap for Local LLM Router & Semantic Cache Proxy. Complet
 
 ## Upcoming Milestones
 
+### M38 — Unified Ledger Emission & Cache-Hit Diagnosis *(System Radar, `2027-01-02`)*
+- **Status:** Deferred
+- **Goal:** Verify/emit redacted `router` events into `.adw/events.jsonl` and diagnose the low cache-hit rate (`1/92 = 1.09%`) and tail latency (`p95_total_ms=17065`) once request volume warrants optimization.
+- **Depends on:** M37
+- **Done when:** Redacted `router` ledger emission is verified against `AI-Dev-Workflow`'s contract (`13.3.0`), and cache-hit/latency diagnosis runs once volume exceeds `500` requests / 28d or paid fallbacks turn non-zero.
+- [ ] M38.1 — Verify/wire redacted `router` event emission to `.adw/events.jsonl` (coordinate contract with `AI-Dev-Workflow` `13.3.0`).
+- [ ] M38.2 — Diagnose cache-hit rate (`1.09%`) and `p95` latency (`17.1s`) when 28d volume exceeds `500` requests.
+
 ### M13 — Hard-Stopped Trial Credit Pool
 - **Status:** Deferred
 - **Goal:** Re-evaluate remaining hard-stopped trial credit providers (e.g., AWS Bedrock Free Plan) if free-pool capacity requires expansion.
